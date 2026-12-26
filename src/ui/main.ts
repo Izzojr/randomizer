@@ -14,7 +14,7 @@ import { QUARTA, QUINTA } from "../giochi/generazioni.ts";
 import type { Profilo } from "../giochi/profili.ts";
 // Dentro la pagina, non in un file a parte: così funziona anche aprendo la versione in un file solo.
 import Generatore from "../random/worker.ts?worker&inline";
-import { mascotte, PS } from "./creature.ts";
+import { disegna, figurina, mascotte, PS, type NomeCreatura } from "./creature.ts";
 import scena from "./scena.svg?raw";
 import type { Richiesta, Risposta } from "../random/worker.ts";
 
@@ -50,6 +50,7 @@ for (const el of document.querySelectorAll<HTMLElement>("[data-testo]")) {
 }
 
 trova("#scena").innerHTML = scena;
+document.querySelectorAll<SVGGElement>("[data-creatura]").forEach((g) => { g.innerHTML = disegna(g.dataset.creatura as NomeCreatura); });
 
 const ingresso = trova<HTMLInputElement>("#rom");
 const esito = trova("#esito");
@@ -72,11 +73,31 @@ const aiutoLivelli = trova("#livelli-aiuto");
 const esperienza = trova<HTMLSelectElement>("#esperienza");
 const codice = trova<HTMLInputElement>("#codice");
 
-/** Disegni delle carte: colore (o "-" se resta com'è) e misura di sei incontri o sei avversari. */
-const DISEGNI = {
-  percorsi: { 1: "-5 -5 -5 -5 -5 -5", 2: "-5 -5 -5 -5 -5 a6", 3: "f4 f5 e5 f5 e4 a7", 4: "a4 b6 c5 d5 e6 b4", 5: "d3 a9 c4 b8 e3 x9", 6: "f5 b6 c6 a5 e6 d6" },
-  lotte: { 0: "-5 -5 -5", 1: "e2 e3 e3", 2: "b5 c5 b6", 3: "c6 a7 a7 a8", 4: "a8 a9 x9 a9 x9 x9" },
-} as const;
+/** Disegni delle carte: chi compare ("-" davanti se resta quello originale) e quanto è grande. */
+const IN_VOLO = new Set(["aquilone", "sonnivolo", "ombrellino", "falena"]);
+const DISEGNI: Record<"giorno" | "notte" | "lotte", Record<number, string>> = {
+  giorno: {
+    1: "-vasolino5 -stivalo5 -farolo5 -fucinello5 -volpesole5 -vasolino5",
+    2: "-vasolino5 -stivalo5 -farolo5 -volpesole5 -vasolino5 fucinello7",
+    3: "vasolino5 stivalo6 vasolino6 volpesole7 stivalo5 vasolino7",
+    4: "fucinello6 farolo6 vasolino5 aquilone5 stivalo5 volpesole6",
+    5: "vasolino4 isolona9 aquilone5 fornacione8 stivalo4 volpesole7",
+    6: "volpesole6 fucinello6 stivalo6 farolo6 vasolino6 aquilone6",
+  },
+  // Di notte escono altre creature: spettri, falene e lanterne.
+  notte: {
+    1: "-lucciolo5 -ombrellino5 -sonnivolo5 -volpeluna5 -falena5 -lucciolo5",
+    2: "-lucciolo5 -ombrellino5 -sonnivolo5 -volpeluna5 -falena5 muschione7",
+    3: "lucciolo5 sonnivolo6 ombrellino6 volpeluna7 falena5 sonnivolo7",
+    4: "volpeluna6 ombrellino5 lucciolo5 farolo6 sonnivolo5 muschione6",
+    5: "lucciolo4 isolona9 falena5 fornacione8 ombrellino4 muschione8",
+    6: "volpeluna6 sonnivolo6 falena6 lucciolo6 ombrellino6 muschione6",
+  },
+  lotte: {
+    0: "-farolo6 -fucinello6 -stivalo6", 1: "vasolino6 stivalo6 lucciolo6", 2: "farolo7 fucinello7 volpesole7",
+    3: "volpesole8 volpeluna8 farolo8 muschione8", 4: "volpeluna8 muschione9 falena8 isolona9 fucinello8 fornacione9",
+  },
+};
 
 scala("percorsi", (l) => testi.livelliPercorsi[`${l as Livello}`], LIVELLI, PREDEFINITE.percorsi);
 scala("lotte", (l) => testi.livelliLotte[`${l as LivelloLotte}`], LIVELLI_LOTTE, PREDEFINITE.lotte);
@@ -107,11 +128,11 @@ function punti(descrizione: () => Descrizione): HTMLElement {
 function disegno(nome: "percorsi" | "lotte", livello: Livello | LivelloLotte): HTMLElement {
   const el = crea("span", "", "disegno");
   el.setAttribute("aria-hidden", "true");
-  for (const [colore, misura] of (DISEGNI[nome] as Record<number, string>)[livello]!.split(" ")) {
-    const segno = crea("i", "", colore);
-    segno.style[nome === "lotte" ? "height" : "width"] = nome === "lotte" ? `${Number(misura) * 10}%` : `${Number(misura) * 0.4 + 0.4}rem`;
-    el.append(segno);
-  }
+  el.innerHTML = (nome === "lotte" ? ["lotte"] as const : ["giorno", "notte"] as const).map((quando) =>
+    `<span class="${quando}">${DISEGNI[quando][livello]!.split(" ").map((voce) => {
+      const [, grigio, chi, misura] = /^(-?)(\D+)(\d)$/.exec(voce)!;
+      return figurina(chi as NomeCreatura, grigio ? "grigio" : IN_VOLO.has(chi!) ? "alto" : "").replace("<svg", `<svg style="--misura:${misura}"`);
+    }).join("")}</span>`).join("");
   return el;
 }
 

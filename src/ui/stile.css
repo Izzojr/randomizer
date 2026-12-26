@@ -36,9 +36,8 @@
   --erba-lontana: #459c4a;
   --erba-media: #2c8446;
   --erba-vicina: #14593c;
-  --creatura: #4a2f73;
-  --creatura-luce: #7a55b0;
-  --occhi: #ffffff;
+  --carta: #a5d65f;
+  --carta-erba: #2c8446;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -71,10 +70,16 @@
     --erba-lontana: #1a4b3c;
     --erba-media: #143d31;
     --erba-vicina: #0d1f19;
-    --creatura: #2b1b48;
-    --creatura-luce: #503680;
-    --occhi: #ffe27a;
+    --carta: #35608a;
+    --carta-erba: #143d31;
   }
+}
+
+/* Di giorno e di notte escono creature diverse. */
+.notte { display: none; }
+@media (prefers-color-scheme: dark) {
+  .giorno { display: none; }
+  .notte { display: inline; }
 }
 
 * { box-sizing: border-box; min-width: 0; }
@@ -187,7 +192,7 @@ h1 {
   font: inherit; color: var(--testo); cursor: pointer;
   background: var(--riquadro); border: 4px solid var(--bordo); border-radius: 0.8rem 0.8rem 2rem 0.8rem;
 }
-.figura { display: grid; align-items: end; background: linear-gradient(#7fd0ea, #fff3c4 60%, #5fb04c 60%); }
+.figura { display: grid; align-items: end; background: linear-gradient(var(--cielo-alto), var(--cielo-basso) 60%, var(--prato) 60%); }
 .figura svg { display: block; width: 100%; margin-bottom: -1px; }
 .scheda { display: block; padding: 0.9rem 1.2rem 1.1rem 1rem; }
 .partenze strong { display: block; font-size: 1.6rem; line-height: 1.1; font-weight: 700; }
@@ -223,31 +228,21 @@ h1 {
   float: right; font: 600 0.875rem/1.6 "Atkinson Hyperlegible Next Variable", sans-serif;
   padding: 0 0.55rem; border-radius: 1rem; background: var(--accento); color: var(--su-accento);
 }
-.disegno { display: flex; align-items: flex-end; gap: 0.45rem; height: 4.25rem; padding: 0 1rem; background: #a5d65f; }
-.disegno i { display: block; background: #a9b5ad; }
-.percorsi .disegno { border-bottom: 0.7rem solid #2c8446; }
-.percorsi .disegno i { position: relative; flex: none; aspect-ratio: 1.15; border-radius: 50% 50% 0 0; }
-.percorsi .disegno i::after {
-  content: ""; position: absolute; inset: 32% 20% 34%;
-  background: radial-gradient(circle, #10261d 28%, #ffffff 32% 62%, transparent 66%) 0 0 / 50% 100%;
+.disegno { display: block; height: 5rem; }
+.disegno > span { display: flex; height: 100%; align-items: flex-end; gap: 0.3rem; padding: 0 0.9rem; }
+.disegno > .notte { display: none; }
+@media (prefers-color-scheme: dark) {
+  .disegno > .giorno { display: none; }
+  .disegno > .notte { display: flex; }
 }
-.lotte .disegno { background: radial-gradient(ellipse 46% 1.1rem at 50% calc(100% - 0.5rem), #dcbc77 98%, transparent) , repeating-linear-gradient(115deg, #8fd0e6 0 1.4rem, #a6dcee 1.4rem 2.8rem); justify-content: center; padding-bottom: 0.5rem; }
-.lotte .disegno i { position: relative; flex: none; width: 2rem; min-height: 1.7rem; border-radius: 45% 45% 25% 25%; }
-.lotte .disegno i::before {
-  content: ""; position: absolute; left: 0; right: 0; top: -0.4rem; height: 0.9rem; background: inherit;
-  clip-path: polygon(4% 0, 38% 60%, 62% 60%, 96% 0, 92% 100%, 8% 100%);
-}
-.lotte .disegno i::after {
-  content: ""; position: absolute; left: 12%; right: 12%; top: 0.6rem; height: 0.75rem;
-  background: radial-gradient(circle, #10261d 28%, #ffffff 32% 62%, transparent 66%) 0 0 / 50% 100%;
-}
-.disegno .a { background: #e8482f; }
-.disegno .b { background: #2467c4; }
-.disegno .c { background: #ffd23c; }
-.disegno .d { background: #6a3fa0; }
-.disegno .e { background: #ffffff; }
-.disegno .f { background: #14593c; }
-.disegno .x { background: #10261d; }
+.disegno svg { display: block; flex: 0 1 auto; min-width: 0; overflow: visible; }
+.disegno .grigio { filter: grayscale(1) contrast(0.7) brightness(1.15); opacity: 0.8; }
+.percorsi .disegno { background: var(--carta); border-bottom: 0.7rem solid var(--carta-erba); }
+.percorsi .disegno svg { width: calc(var(--misura) * 0.42rem + 0.45rem); }
+.percorsi .disegno .alto { margin-bottom: 0.45rem; }
+.lotte .disegno { background: radial-gradient(ellipse 46% 1.1rem at 50% calc(100% - 0.5rem), #dcbc77 98%, transparent), repeating-linear-gradient(115deg, #8fd0e6 0 1.4rem, #a6dcee 1.4rem 2.8rem); }
+.lotte .disegno > span { justify-content: center; padding-bottom: 0.4rem; }
+.lotte .disegno svg { width: calc(var(--misura) * 0.46rem); }
 
 /* Altre scelte */
 .campi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1.5rem 2rem; margin-top: 1.5rem; }
