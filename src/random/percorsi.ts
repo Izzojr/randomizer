@@ -4,8 +4,7 @@ import { inAcqua, mosso, posti, raro, type Posto } from "../dati/incontri.ts";
 import { BABY, LEGGENDARI, nuota, SOLO_ACQUA, type Specie } from "../dati/specie.ts";
 import { efficacia } from "../dati/tipi.ts";
 import { analizzaFamiglie, tettoForza, type Famiglie } from "./famiglie.ts";
-import { curvaSelvatici } from "./strategia.ts";
-import { scala } from "./livelli.ts";
+import { curvaSelvatici, scala } from "./livelli.ts";
 import type { Opzioni } from "./opzioni.ts";
 import { casuale, type Casuale } from "./rng.ts";
 

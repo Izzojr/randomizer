@@ -1,6 +1,6 @@
-# Randomizer per la quinta generazione
+# Erba Alta
 
-Pagina web in italiano e inglese che rimescola Pokémon Nero, Bianco, Nero 2 e Bianco 2 direttamente nel browser. Non si installa niente e la ROM non lascia mai il tuo dispositivo.
+Il randomizer per i giochi Pokémon: una pagina web in italiano e inglese che rimescola Pokémon Nero, Bianco, Nero 2 e Bianco 2 direttamente nel browser. Non si installa niente e la ROM non lascia mai il tuo dispositivo.
 
 *A web randomizer for Pokémon Black, White, Black 2 and White 2, in Italian and English. Nothing to install, and your ROM never leaves your device.*
 

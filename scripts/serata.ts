@@ -25,7 +25,7 @@ const [cartellaOrigine = "../Originale", cartellaUscita = "../Lavoro"] = process
 /** Le ROM da provare. "veloce": avversari al livello 3; alla prima palestra una strategia e un regalo. */
 const PROVE = [
   { nome: "PROVA-VELOCE2", codice: "P3.L2.E1.G0.W0.X0.A1.N2.R0.S0.VELOCE2", veloce: true },
-  { nome: "HARDCORE7", codice: "P6.L4.E1.G0.W10.X1.A0.N0.R1.S0.HARDCORE7", veloce: false },
+  { nome: "HARDCORE8", codice: "P6.L4.E1.G0.W10.X1.A0.N0.R1.S0.HARDCORE8", veloce: false },
 ];
 const LIVELLO_VELOCE = 3;
 /** Kadabra al livello 36: sale di un livello e deve diventare Alakazam, senza scambio. */

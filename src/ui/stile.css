@@ -1,4 +1,5 @@
 @import "@fontsource-variable/gabarito";
+@import "@fontsource-variable/pixelify-sans";
 @import "@fontsource-variable/atkinson-hyperlegible-next";
 
 /* Di giorno (tema chiaro) e di notte (tema scuro): stessa scena, altri colori. */
@@ -15,6 +16,8 @@
   --su-accento: #10261d;
   --pericolo: #b3261e;
   --chiusura: #0f4630;
+  --cornice: #4a2f73;
+  --cornice-luce: #b79be0;
 
   --cielo-alto: #7fd0ea;
   --cielo-basso: #fff3c4;
@@ -48,6 +51,8 @@
     --su-scelto: #0d1f19;
     --pericolo: #ff9d92;
     --chiusura: #071410;
+    --cornice: #b79be0;
+    --cornice-luce: #503680;
 
     --cielo-alto: #10204a;
     --cielo-basso: #35608a;
@@ -82,11 +87,25 @@ body {
   font: 1.0625rem/1.5 "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
   overflow-x: clip;
 }
-h1, h2, legend, summary, .carica strong, .partenze strong, .scelta strong, .principale, .scarica {
-  font-family: "Gabarito Variable", system-ui, sans-serif;
+.carica strong, .scelta strong, .giochi, summary, .principale, .scarica { font-family: "Gabarito Variable", system-ui, sans-serif; }
+/* I caratteri a pixel dei giochi, solo dove il testo è grande e corto. */
+h1, h2, legend, .partenze strong, .ps b, .dialogo {
+  font-family: "Pixelify Sans Variable", "Gabarito Variable", system-ui, sans-serif;
+  font-variant-ligatures: none;
 }
-h1, h2, legend { line-height: 1.08; font-weight: 750; text-wrap: balance; }
-h2, legend { font-size: clamp(1.7rem, 1.3rem + 1.6vw, 2.4rem); margin: 0; padding: 0; }
+h1, h2, legend { line-height: 1.05; font-weight: 700; text-wrap: balance; }
+h2, legend { font-size: clamp(1.9rem, 1.4rem + 2vw, 2.8rem); margin: 0; padding: 0; }
+/* Il riquadro in cui i personaggi parlano. */
+.dialogo {
+  position: relative; padding: 0.9rem 2.6rem 1rem 1.2rem; font-size: 1.3rem; line-height: 1.35; font-weight: 500;
+  color: var(--testo); background: var(--fondo); border: 4px solid var(--cornice); border-radius: 0.9rem;
+  box-shadow: inset 0 0 0 3px var(--cornice-luce);
+}
+.dialogo::after {
+  content: ""; position: absolute; right: 1rem; bottom: 0.9rem; border: 0.45rem solid transparent; border-top: 0.6rem solid var(--pericolo); border-bottom: 0;
+  animation: avanti 1s steps(2, jump-none) infinite;
+}
+@keyframes avanti { to { transform: translateY(0.25rem); } }
 p { margin: 0.5rem 0 0; max-width: 62ch; text-wrap: pretty; }
 small { font-size: 0.9375rem; line-height: 1.4; }
 fieldset { border: 0; margin: 0; }
@@ -105,7 +124,20 @@ legend + * { clear: both; }
 .copertina .fascia { min-height: min(46rem, 94svh); padding-bottom: 11rem; }
 #scena { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
 #scena svg { display: block; width: 100%; height: 100%; }
-h1 { font-size: clamp(2.3rem, 1.5rem + 3.6vw, 4rem); margin: 0; max-width: 13ch; }
+/* Sul telefono la scena sta in fondo, così i riquadri non coprono la creatura. */
+@media (max-width: 47.99rem) {
+  #scena svg { position: absolute; bottom: 0; height: 36rem; overflow: visible; }
+}
+h1 {
+  margin: 0; font-size: clamp(3.8rem, 2.4rem + 7vw, 7.5rem); line-height: 0.95; color: #ffffff;
+  -webkit-text-stroke: 0.14em #14593c; paint-order: stroke fill; filter: drop-shadow(0 0.07em 0 #10261d);
+}
+.sottotitolo { margin-top: 0.9rem; font-size: 1.25rem; font-weight: 600; color: var(--testo); }
+.giochi { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0 0; padding: 0; list-style: none; font-size: 1.1rem; font-weight: 600; line-height: 1; }
+.giochi li { padding: 0.35rem 0.8rem 0.4rem; border-radius: 0.4rem; border: 2px solid #10261d; background: #ffffff; color: #10261d; }
+.giochi .nero { background: #2b2b33; color: #ffffff; }
+.giochi .nero2 { background: #2b2b33; color: #ffffff; box-shadow: inset 0 -0.3rem 0 #2467c4; }
+.giochi .bianco2 { box-shadow: inset 0 -0.3rem 0 #e8482f; }
 .lingua { display: flex; gap: 0.25rem; width: fit-content; margin: 0 0 1.25rem auto; padding: 0.25rem; border-radius: 999px; background: var(--fondo); }
 .lingua button {
   min-height: 2.5rem; padding: 0.3rem 0.95rem; border: 0; border-radius: 999px; cursor: pointer;
@@ -116,14 +148,14 @@ h1 { font-size: clamp(2.3rem, 1.5rem + 3.6vw, 4rem); margin: 0; max-width: 13ch;
 @media (min-width: 48rem) {
   .lingua { position: absolute; top: 1.25rem; right: max(1rem, 5vw, calc((100% - 72rem) / 2)); margin: 0; }
 }
-.introduzione { font-size: 1.2rem; max-width: 34ch; margin-top: 1rem; }
+.introduzione { max-width: 30rem; margin-top: 1.3rem; }
 .privacy {
   width: fit-content; max-width: 30rem; margin-top: 1.2rem; padding: 0.5rem 0.9rem;
   border-radius: 0.75rem; background: var(--fondo); font-size: 0.9375rem;
 }
 .privacy + .privacy { margin-top: 0.6rem; }
 .privacy a { color: inherit; }
-.carica { max-width: 30rem; margin-top: 1.75rem; border-radius: 1.25rem; background: var(--fondo); box-shadow: 0 0.4rem 0 var(--erba-vicina); }
+.carica { max-width: 30rem; margin-top: 1rem; border-radius: 1.25rem; background: var(--fondo); box-shadow: 0 0.4rem 0 var(--erba-vicina); }
 .carica input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .carica label {
   display: flex; align-items: center; gap: 1rem; padding: 1.1rem 1.25rem; cursor: pointer;
@@ -145,16 +177,25 @@ h1 { font-size: clamp(2.3rem, 1.5rem + 3.6vw, 4rem); margin: 0; max-width: 13ch;
 @keyframes sbircia { 0%, 55%, 100% { transform: translateY(0); } 68%, 80% { transform: translateY(58px); } }
 @keyframes occhiolino { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
 
-/* Punti di partenza */
-.partenze { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; margin-top: 1.5rem; }
+/* Punti di partenza: la mascotte cresce e i PS che ti restano calano */
+.partenze { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1rem; margin-top: 1.5rem; }
 .partenze button {
-  position: relative; display: grid; align-content: start;
-  padding: 1.25rem 1.4rem; text-align: left; font: inherit; color: var(--testo); cursor: pointer;
-  background: var(--riquadro); border: 3px solid transparent; border-radius: 1.25rem;
+  position: relative; display: grid; grid-template-columns: clamp(6rem, 26%, 9rem) 1fr; overflow: hidden; padding: 0; text-align: left;
+  font: inherit; color: var(--testo); cursor: pointer;
+  background: var(--riquadro); border: 4px solid var(--bordo); border-radius: 0.8rem 0.8rem 2rem 0.8rem;
 }
-.partenze strong { display: block; font-size: 1.5rem; line-height: 1.2; margin-bottom: 0.3rem; }
-.partenze button:hover { border-color: var(--bordo); }
-.partenze button[aria-pressed="true"] { background: var(--scelto); color: var(--su-scelto); }
+.figura { display: grid; align-items: end; background: linear-gradient(#7fd0ea, #fff3c4 60%, #5fb04c 60%); }
+.figura svg { display: block; width: 100%; margin-bottom: -1px; }
+.scheda { display: block; padding: 0.9rem 1.2rem 1.1rem 1rem; }
+.partenze strong { display: block; font-size: 1.6rem; line-height: 1.1; font-weight: 700; }
+.ps { display: flex; align-items: center; gap: 0.5rem; max-width: 15rem; margin: 0.45rem 0 0.55rem; padding: 0.15rem 0.3rem 0.15rem 0.55rem; border-radius: 1rem; background: #10261d; }
+.ps b { font-size: 1rem; line-height: 1.1; font-weight: 700; color: #ffc62e; }
+.ps i { flex: 1; height: 0.6rem; border-radius: 1rem; background: linear-gradient(90deg, var(--vita, #4fd17c) var(--ps), #44584e var(--ps)); }
+#difficile .ps i { --vita: #ffc62e; }
+#hardcore .ps i { --vita: #ff5a3c; }
+.partenze button:hover { border-color: var(--cornice); }
+.partenze button[aria-pressed="true"] { background: var(--cornice); color: var(--fondo); border-color: var(--cornice); }
+.partenze button[aria-pressed="true"]:hover { border-color: var(--cornice-luce); }
 
 /* Scale: una carta per livello, con un disegno di cosa cambia */
 .scala { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 0.9rem; margin-top: 1.5rem; }
@@ -164,14 +205,13 @@ h1 { font-size: clamp(2.3rem, 1.5rem + 3.6vw, 4rem); margin: 0; max-width: 13ch;
   position: relative; display: grid; grid-template-rows: auto 1fr; overflow: hidden; cursor: pointer;
   background: var(--fondo); border: 3px solid var(--bordo); border-radius: 1.1rem;
 }
-.scelta:hover { border-color: var(--scelto); }
+.scelta:hover { border-color: var(--cornice); }
 .scelta input { position: absolute; opacity: 0; }
-.scelta:has(:checked) { background: var(--scelto); color: var(--su-scelto); border-color: var(--scelto); }
+.scelta:has(:checked) { background: var(--cornice); color: var(--fondo); border-color: var(--cornice); }
 .scelta:has(:focus-visible) { outline: 3px solid var(--testo); outline-offset: 3px; }
 .scelta > span:last-child { padding: 0.8rem 1rem 1rem; }
 .scelta strong { display: block; font-size: 1.3rem; line-height: 1.2; margin-bottom: 0.2rem; }
 .scelta small { display: block; }
-.partenze em { position: absolute; top: 1.35rem; right: 1.4rem; }
 .scelta em, .partenze em {
   float: right; font: 600 0.875rem/1.6 "Atkinson Hyperlegible Next Variable", sans-serif;
   padding: 0 0.55rem; border-radius: 1rem; background: var(--accento); color: var(--su-accento);
@@ -184,8 +224,16 @@ h1 { font-size: clamp(2.3rem, 1.5rem + 3.6vw, 4rem); margin: 0; max-width: 13ch;
   content: ""; position: absolute; inset: 32% 20% 34%;
   background: radial-gradient(circle, #10261d 28%, #ffffff 32% 62%, transparent 66%) 0 0 / 50% 100%;
 }
-.lotte .disegno { background: #9fd3c4; }
-.lotte .disegno i { flex: 1; max-width: 2.4rem; border-radius: 0.35rem 0.35rem 0 0; }
+.lotte .disegno { background: radial-gradient(ellipse 46% 1.1rem at 50% calc(100% - 0.5rem), #dcbc77 98%, transparent) , repeating-linear-gradient(115deg, #8fd0e6 0 1.4rem, #a6dcee 1.4rem 2.8rem); justify-content: center; padding-bottom: 0.5rem; }
+.lotte .disegno i { position: relative; flex: none; width: 2rem; min-height: 1.7rem; border-radius: 45% 45% 25% 25%; }
+.lotte .disegno i::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -0.4rem; height: 0.9rem; background: inherit;
+  clip-path: polygon(4% 0, 38% 60%, 62% 60%, 96% 0, 92% 100%, 8% 100%);
+}
+.lotte .disegno i::after {
+  content: ""; position: absolute; left: 12%; right: 12%; top: 0.6rem; height: 0.75rem;
+  background: radial-gradient(circle, #10261d 28%, #ffffff 32% 62%, transparent 66%) 0 0 / 50% 100%;
+}
 .disegno .a { background: #e8482f; }
 .disegno .b { background: #2467c4; }
 .disegno .c { background: #ffd23c; }
@@ -267,11 +315,11 @@ footer a { color: inherit; }
 @media (max-width: 1000px) { .astro { transform: translate(330px, -110px) scale(0.8); } .stelle { display: none; } }
 @media (max-width: 640px) {
   .astro { transform: translate(350px, -130px) scale(0.75); }
-  .copertina .fascia { min-height: 0; padding-bottom: 13rem; }
+  .copertina .fascia { min-height: 0; padding-bottom: 14.5rem; }
   .barra { gap: 0.75rem; }
   .barra p { font-size: 0.875rem; }
   .principale { padding-inline: 1rem; font-size: 1.05rem; }
   .azioni .scarica { width: 100%; text-align: center; }
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
-@media (prefers-reduced-motion: reduce) { .nascosto, .occhi { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .nascosto, .occhi, .dialogo::after { animation: none; } }

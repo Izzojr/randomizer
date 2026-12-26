@@ -5,6 +5,7 @@ import { debolezze, efficacia } from "../dati/tipi.ts";
 import type { Tappa } from "../giochi/profili.ts";
 import { soglia, tettoForza, type Famiglie } from "./famiglie.ts";
 import type { Stile } from "./giocatore.ts";
+import { curva } from "./livelli.ts";
 import { SCOMODE } from "./mosse-studiate.ts";
 import type { Casuale } from "./rng.ts";
 import {
@@ -19,19 +20,6 @@ export const POCHE_RISORSE = 20;
 const LIVELLO_AVVIATI = 28;
 
 export type Grado = "normale" | "scelto" | "rivale" | "boss";
-
-/**
- * Livelli della Hardcore: [dopo la percentuale scelta, finale]; in mezzo si procede in linea retta.
- * Con +10% Komor passa da 13 a 20, Velia da 18 a 27, il Campione da 59 a 85.
- */
-const CURVA = [[1, 1], [5, 6], [7, 10], [9, 13], [10, 17], [14, 20], [20, 27], [26, 35], [33, 44], [43, 58], [53, 69], [64, 83], [65, 85], [100, 100]] as const;
-export function curva(livello: number): number {
-  const k = Math.max(1, CURVA.findIndex(([x]) => livello <= x));
-  const [[x0, y0], [x1, y1]] = [CURVA[k - 1]!, CURVA[k]!];
-  return Math.round(y0 + (y1 - y0) * (livello - x0) / (x1 - x0));
-}
-/** I selvatici salgono la metà: così allenarsi non richiede ore, ma restano sotto gli allenatori. */
-export const curvaSelvatici = (livello: number) => Math.round((livello + curva(livello)) / 2);
 
 type Grandezze = readonly (readonly [number, number])[];
 export interface Regole {

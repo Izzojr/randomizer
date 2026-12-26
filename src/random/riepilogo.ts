@@ -1,5 +1,7 @@
 import { nomeTappa, riempi, TESTI, type Lingua } from "../i18n/lingua.ts";
 import type { Riepilogo } from "./genera.ts";
+import { PREZZO_EVOLUZIONI } from "../dati/negozi.ts";
+import { strumentiPerEvolvere } from "./evoluzioni.ts";
 import { difficoltaDi } from "./opzioni.ts";
 import type { ZonaCambiata } from "./percorsi.ts";
 
@@ -30,7 +32,8 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it"): string {
     riempi(t.aggiunte, { valore: testi.aggiunteScelte[o.lotte === 0 ? "nessuno" : o.aggiunte] }),
     riempi(t.leggendari, { valore: testi.leggendariScelte[o.leggendari] }),
     riempi(t.livelli, {
-      valore: o.livelli === 0 ? testi.originali : `${o.livelli > 0 ? "+" : ""}${o.livelli}%`,
+      valore: [o.lotte === 4 ? "Hardcore" : "", o.livelli === 0 ? "" : `${o.livelli > 0 ? "+" : ""}${o.livelli}%`]
+        .filter(Boolean).join(" ") || testi.originali,
     }),
     riempi(t.negozi, { valore: r.negozi.length > 0 ? testi.negoziScelte.riforniti : testi.negoziScelte.originali }),
     riempi(t.esperienza, { valore: testi.esperienzaScelte[o.esperienza] }),
@@ -73,6 +76,14 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it"): string {
         : strumento(e.valore);
       righe.push(riempi(t[e.come], { da: nome(e.da), a: nome(e.a), valore }));
     }
+    const luoghi: Record<string, string> = t.luoghi;
+    const inVendita = new Set(r.venditaEvoluzioni.flatMap((v) => v.oggetti.map((x) => x.id)));
+    const daTrovare = strumentiPerEvolvere(r.evoluzioni).filter((id) => !inVendita.has(id));
+    if (r.venditaEvoluzioni.length > 0) {
+      righe.push("", riempi(t.doveStrumenti, { prezzo: PREZZO_EVOLUZIONI }));
+      for (const v of r.venditaEvoluzioni) righe.push(`${luoghi[v.negozio]}: ${v.oggetti.map((x) => strumento(x.id)).join(", ")}.`);
+    }
+    if (daTrovare.length > 0) righe.push(riempi(t.strumentiDaTrovare, { elenco: daTrovare.map(strumento).join(", ") }));
   }
 
   const zone = new Map(r.zone.filter((z) => z.cambi.length > 0).map((z) => [z.zona, z]));

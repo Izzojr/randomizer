@@ -4,14 +4,15 @@ import { apriNarc } from "../src/core/narc.ts";
 import { passo, postiSquadra } from "../src/dati/allenatori.ts";
 import { posti } from "../src/dati/incontri.ts";
 import { leggiMosse } from "../src/dati/mosse.ts";
-import { arricchisciMeandri, PREZZI, rifornisci } from "../src/dati/negozi.ts";
+import { arricchisciMeandri, PREZZI, PREZZO_EVOLUZIONI, rifornisci, vendiEvoluzioni } from "../src/dati/negozi.ts";
 import { BABY, leggiSpecie, LEGGENDARI } from "../src/dati/specie.ts";
 import { debolezze, efficacia, TIPI } from "../src/dati/tipi.ts";
 import { analizzaFamiglie } from "../src/random/famiglie.ts";
 import { generaRom } from "../src/random/genera.ts";
-import { curva, curvaSelvatici, grandezza, mosseHardcore, REGOLE } from "../src/random/strategia.ts";
+import { curva, curvaSelvatici, livelloAllenatore } from "../src/random/livelli.ts";
+import { grandezza, mosseHardcore, REGOLE } from "../src/random/strategia.ts";
 import { generaLotte } from "../src/random/lotte.ts";
-import { codiceDa, DIFFICOLTA, opzioniDa, PREDEFINITE, type Opzioni } from "../src/random/opzioni.ts";
+import { codiceDa, DIFFICOLTA, opzioniDa, PREDEFINITE, type Opzioni, VARIAZIONI_LIVELLI } from "../src/random/opzioni.ts";
 import { generaPercorsi } from "../src/random/percorsi.ts";
 import { testoRiepilogo } from "../src/random/riepilogo.ts";
 import { allenatori, evoluzioni, incontri, romDiGioco, statistiche } from "./dati-finti.ts";
@@ -107,6 +108,18 @@ describe("Hardcore", () => {
     }
   });
 
+  it("la percentuale scelta si aggiunge ai livelli della Hardcore", () => {
+    expect([13, 59].map((l) => livelloAllenatore(l, 4, 10))).toEqual([20, 85]);
+    expect([13, 59].map((l) => livelloAllenatore(l, 2, 10))).toEqual([14, 65]);
+    for (const l of [5, 12, 30, 59]) {
+      for (const [i, v] of VARIAZIONI_LIVELLI.entries()) {
+        const altri = VARIAZIONI_LIVELLI.slice(i + 1).map((w) => livelloAllenatore(l, 4, w));
+        expect(Math.min(101, ...altri)).toBeGreaterThanOrEqual(livelloAllenatore(l, 4, v));
+        expect(livelloAllenatore(l, 4, v)).toBeLessThanOrEqual(100);
+      }
+    }
+  });
+
   it("le mosse coprono più tipi, seguono il ruolo e non sono troppo forti all'inizio", () => {
     const s = { ...specie[1]!, tipi: [0], attacco: 80, macchine: new Uint8Array(16) };
     const fatto = mosseHardcore(s, 12, mosse, "potenziamento", false);
@@ -161,6 +174,23 @@ describe("negozi", () => {
     expect(u16(oggetti.file[50]!, 0) * 10).toBe(PREZZI[50]);
     expect(merce.file[0]).toEqual(new Uint8Array(14).fill(1)); // il banco principale resta
     expect(() => rifornisci(merce, new Uint8Array(40), oggetti, dove)).toThrow();
+  });
+
+  it("gli strumenti per evolvere si aggiungono al venditore di aromi, senza togliergli niente", () => {
+    const aromi = Uint8Array.from([314, 254, 318].flatMap((id) => [id & 255, id >> 8]));
+    const merce = narc(Array.from({ length: 32 }, (_, i) => (i === 22 ? aromi : new Uint8Array(14).fill(1))));
+    const quantita = new Uint8Array(40).fill(7);
+    quantita[4 + 22] = 3;
+    const oggetti = strumenti();
+    const { dimensioni, elenco } = vendiEvoluzioni(merce, quantita, oggetti, dove, [233, 221, 84])!;
+    expect(Array.from({ length: 6 }, (_, i) => u16(merce.file[22]!, i * 2))).toEqual([314, 254, 318, 233, 221, 84]);
+    expect(dimensioni[4 + 22]).toBe(6);
+    expect(elenco).toEqual([{ negozio: "22", oggetti: [233, 221, 84].map((id) => ({ id, prezzo: PREZZO_EVOLUZIONI })) }]);
+    expect(u16(oggetti.file[50]!, 0)).toBe(0); // gli altri prezzi non cambiano
+    // Se il negozio non è quello previsto non si tocca niente.
+    const altro = narc(Array.from({ length: 32 }, () => new Uint8Array(14).fill(1)));
+    expect(vendiEvoluzioni(altro, new Uint8Array(40).fill(7), oggetti, dove, [233])).toBeNull();
+    expect(altro.file[22]).toEqual(new Uint8Array(14).fill(1));
   });
 
   it("nei Meandri mette oggetti da vendere solo dove se li aspetta", () => {

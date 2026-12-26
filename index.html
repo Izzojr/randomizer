@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>Randomizer per la quinta generazione</title>
+    <title>Erba Alta, il randomizer per i giochi Pokémon</title>
     <meta name="description" content="Pokémon selvatici, lotte e livelli nuovi per Nero, Bianco, Nero 2 e Bianco 2. In italiano, nel browser, senza installare niente: la ROM resta sul tuo dispositivo." />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23234a36'/%3E%3Cpath d='M6 27q2-12 5-17 2 8 1 17zm7 0q1-15 5-22 2 11 0 22zm7 0q2-11 6-15 1 8-1 15z' fill='%238fd06a'/%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23a5d65f'/%3E%3Cpath d='M8 13L6 3q6 2 8 6zM24 13l2-10q-6 2-8 6z' fill='%237a55b0'/%3E%3Cpath d='M5 30Q4 8 16 8t11 22z' fill='%234a2f73'/%3E%3Cg fill='%23fff'%3E%3Cellipse cx='12' cy='17' rx='2.6' ry='3.4'/%3E%3Cellipse cx='20' cy='17' rx='2.6' ry='3.4'/%3E%3C/g%3E%3Cpath d='M0 32v-8l3-4 2 5 4-4 2 5 5-4 4 4 3-5 3 4 4-5 2 4v8z' fill='%2314593c'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/src/ui/stile.css" />
   </head>
   <body>
@@ -19,7 +19,12 @@
             <button type="button" lang="en" data-lingua="en">English</button>
           </div>
           <h1 data-testo="titolo"></h1>
-          <p class="introduzione" data-testo="introduzione"></p>
+          <p class="sottotitolo" data-testo="sottotitolo"></p>
+          <ul class="giochi">
+            <li class="nero" data-testo="giocoNero"></li><li class="bianco" data-testo="giocoBianco"></li>
+            <li class="nero2" data-testo="giocoNero2"></li><li class="bianco2" data-testo="giocoBianco2"></li>
+          </ul>
+          <p class="dialogo introduzione" data-testo="introduzione"></p>
           <div class="carica" id="zona">
             <input id="rom" type="file" accept=".nds" aria-describedby="rom-aiuto" />
             <label for="rom">
@@ -57,7 +62,7 @@
           <h2 id="t-altro" data-testo="altreScelte"></h2>
           <div class="campi">
             <label class="campo"><strong data-testo="livelli"></strong><select id="livelli"></select>
-              <small data-testo="livelliAiuto"></small></label>
+              <small id="livelli-aiuto"></small></label>
 
             <label class="campo"><strong data-testo="aggiunte"></strong><select id="aggiunte"></select>
               <small data-testo="aggiunteAiuto"></small></label>

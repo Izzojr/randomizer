@@ -16,6 +16,10 @@ export interface EvoluzioneCambiata {
   valore: number;
 }
 
+/** Gli strumenti che servono per le evoluzioni cambiate, ognuno una volta sola. */
+export const strumentiPerEvolvere = (cambiate: readonly EvoluzioneCambiata[]): number[] =>
+  [...new Set(cambiate.filter((e) => e.come === "strumento" || e.come === "pietra").map((e) => e.valore))];
+
 /** Sostituisce ogni evoluzione per scambio con una ottenibile da soli. Modifica `narc.file`. */
 export function senzaScambi(narc: Narc): EvoluzioneCambiata[] {
   const cambiate: EvoluzioneCambiata[] = [];

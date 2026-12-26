@@ -22,21 +22,32 @@ export interface NegozioNuovo {
   oggetti: { id: number; prezzo: number }[];
 }
 
-/** Assortimento dei banchi secondari: numero del negozio -> strumenti, dal più semplice al più forte. */
-const ASSORTIMENTO: Readonly<Record<number, readonly number[]>> = {
-  27: [155, ...STATI, 50],
-  30: [155, ...STATI, 50, 251, 239, 249, 243, 275],
-  28: [14, 6, 155, 158, 50, 251, 241, 244, 238, 275],
-  9: [14, 6, 8, 158, 157, 50, 275, 538, 82, 83, 84, 85],
-  11: [6, 8, 13, 158, 157, 50, 275, 538, 268, 80, 81],
-  31: [14, 8, 13, 158, 157, 50, 237, 242, 107, 108, 109],
-  13: [13, 10, 15, 158, 157, 50, 234, 221, 233, 235],
-  14: [13, 10, 15, 158, 157, 50, 234, 270, 226, 227, 252],
-  18: [11, 7, 158, 157, 50, 234, 270, ...PIETRE.slice(0, 4)],
-  29: [11, 7, 6, 158, 157, 50, 234, 270, 220, 287, 297],
-  15: [13, 15, 10, 158, 157, 50, 234, 270, 275],
-  16: [13, 15, 10, 158, 157, 50, 234, 270, 275],
-};
+/** Assortimento dei banchi secondari, nell'ordine del viaggio: numero del negozio e strumenti, dal più semplice al più forte. */
+const ASSORTIMENTO: readonly (readonly [number, readonly number[]])[] = [
+  [27, [155, ...STATI, 50]],
+  [30, [155, ...STATI, 50, 251, 239, 249, 243, 275]],
+  [28, [14, 6, 155, 158, 50, 251, 241, 244, 238, 275]],
+  [9, [14, 6, 8, 158, 157, 50, 275, 538, 82, 83, 84, 85]],
+  [11, [6, 8, 13, 158, 157, 50, 275, 538, 268, 80, 81]],
+  [31, [14, 8, 13, 158, 157, 50, 237, 242, 107, 108, 109]],
+  [18, [11, 7, 158, 157, 50, 234, 270, ...PIETRE.slice(0, 4)]],
+  [14, [13, 10, 15, 158, 157, 50, 234, 270, 226, 227, 252]],
+  [29, [11, 7, 6, 158, 157, 50, 234, 270, 220, 287, 297]],
+  [15, [13, 15, 10, 158, 157, 50, 234, 270, 275]],
+  [16, [13, 15, 10, 158, 157, 50, 234, 270, 275]],
+  [13, [13, 10, 15, 158, 157, 50, 234, 221, 233, 235]],
+];
+
+/**
+ * Gli strumenti per le evoluzioni senza scambi si comprano tutti a Libecciopoli, a metà viaggio: dal venditore di
+ * aromi del mercato, che c'è in tutti e quattro i giochi e vende cose che non servono quasi a nessuno.
+ */
+const AROMI = [254, 255, 314, 315, 316, 317, 318, 319, 320];
+const MESSAGGI = [137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148];
+const VENDITORE_AROMI = 22;
+export const PREZZO_EVOLUZIONI = 2100;
+/** Quanti oggetti può mostrare un negozio: è lo spazio che gli riserva il gioco. */
+const MASSIMO_IN_VENDITA = 45;
 
 /**
  * Meandri Nascosti: 16 oggetti in vista e 16 nascosti per file, che ricompaiono camminando.
@@ -58,25 +69,26 @@ export function arricchisciMeandri(meandri: Narc): void {
   });
 }
 
-function aggiornaPrezzi(oggetti: Narc): void {
-  for (const [id, prezzo] of Object.entries(PREZZI)) {
-    const voce = oggetti.file[Number(id)]?.slice();
+function aggiornaPrezzi(oggetti: Narc, prezzi: readonly (readonly [number, number])[]): void {
+  for (const [id, prezzo] of prezzi) {
+    const voce = oggetti.file[id]?.slice();
     if (!voce || voce.length < 2) throw new ErroreRom("formato_inatteso", `Strumento ${id} assente.`);
     scriviU16(voce, 0, prezzo / 10);
-    oggetti.file[Number(id)] = voce;
+    oggetti.file[id] = voce;
   }
 }
+const PREZZI_RIFORNITI = Object.entries(PREZZI).map(([id, prezzo]) => [Number(id), prezzo] as const);
+const prezziEvoluzioni = (strumenti: readonly number[]) => strumenti.map((id) => [id, PREZZO_EVOLUZIONI] as const);
 const conPrezzi = (merce: readonly number[], oggetti: Narc) => merce.map((id) => ({ id, prezzo: u16(oggetti.file[id]!, 0) * 10 }));
 
 /** Riempie i negozi e aggiorna i prezzi. Restituisce anche il file delle dimensioni modificato. */
 export function rifornisci(
   negozi: Narc, dimensioni: Byte, oggetti: Narc, dove: DatiNegozi,
 ): { dimensioni: Byte; elenco: NegozioNuovo[] } {
-  aggiornaPrezzi(oggetti);
+  aggiornaPrezzi(oggetti, PREZZI_RIFORNITI);
   const nuove = dimensioni.slice();
   const elenco: NegozioNuovo[] = [];
-  for (const [chiave, merce] of Object.entries(ASSORTIMENTO)) {
-    const n = Number(chiave);
+  for (const [n, merce] of ASSORTIMENTO) {
     const vecchio = negozi.file[n];
     // Le dimensioni stanno anche in un secondo file: se non coincidono, non è il formato previsto.
     if (!vecchio || nuove[dove.inizioDimensioni + n] !== vecchio.length / 2) {
@@ -86,13 +98,34 @@ export function rifornisci(
     merce.forEach((id, i) => scriviU16(file, i * 2, id));
     negozi.file[n] = file;
     nuove[dove.inizioDimensioni + n] = merce.length;
-    elenco.push({
-      negozio: chiave, oggetti: conPrezzi(merce, oggetti),
-    });
+    elenco.push({ negozio: String(n), oggetti: conPrezzi(merce, oggetti) });
   }
   return { dimensioni: nuove, elenco };
 }
 
+/**
+ * Mette in vendita gli strumenti per evolvere, in fondo alla merce che c'è già. Se il negozio non è quello previsto
+ * non tocca niente e restituisce null.
+ */
+export function vendiEvoluzioni(
+  negozi: Narc, dimensioni: Byte, oggetti: Narc, dove: DatiNegozi, strumenti: readonly number[],
+): { dimensioni: Byte; elenco: NegozioNuovo[] } | null {
+  const vecchio = negozi.file[VENDITORE_AROMI];
+  const quanti = dove.inizioDimensioni + VENDITORE_AROMI;
+  if (!vecchio || dimensioni[quanti] !== vecchio.length / 2) return null;
+  const merce = Array.from({ length: vecchio.length / 2 }, (_, i) => u16(vecchio, i * 2));
+  const nuova = [...new Set([...merce, ...strumenti])];
+  if (!merce.some((id) => AROMI.includes(id)) || nuova.length > MASSIMO_IN_VENDITA) return null;
+  aggiornaPrezzi(oggetti, prezziEvoluzioni(strumenti));
+  const file = new Uint8Array(nuova.length * 2);
+  nuova.forEach((id, i) => scriviU16(file, i * 2, id));
+  negozi.file[VENDITORE_AROMI] = file;
+  const nuove = dimensioni.slice();
+  nuove[quanti] = nuova.length;
+  return { dimensioni: nuove, elenco: [{ negozio: String(VENDITORE_AROMI), oggetti: conPrezzi(strumenti, oggetti) }] };
+}
+
+const [CENTRO_LIBECCIOPOLI, VENDITORE_AROMI_PRIMI] = [11, 21];
 /**
  * Nero e Bianco: banchi secondari -> strumenti, dal più utile. Un elenco non può allungarsi, quindi se ne
  * usano tanti quanti erano quelli originali.
@@ -109,10 +142,17 @@ const ASSORTIMENTO_PRIMI: Readonly<Record<number, readonly number[]>> = {
 const [POKE_BALL, POZIONE] = [4, 17];
 const ULTIMO_STRUMENTO = 638;
 
+export interface MerceVoluta {
+  /** Vero per cambiare tutti i banchi secondari. */
+  riforniti: boolean;
+  /** Strumenti per evolvere da mettere in vendita. */
+  evoluzioni: readonly number[];
+}
+
 /** Cambia la merce nell'overlay già decompresso. `base`: indirizzo a cui il gioco lo carica. */
 export function rifornisciPrimi(
-  codice: Byte, base: number, oggetti: Narc, dove: NegoziNelCodice,
-): { codice: Byte; elenco: NegozioNuovo[] } {
+  codice: Byte, base: number, oggetti: Narc, dove: NegoziNelCodice, { riforniti, evoluzioni }: MerceVoluta,
+): { codice: Byte; elenco: NegozioNuovo[]; evoluzioni: NegozioNuovo[] } {
   const nuovo = codice.slice();
   const banchi = Array.from({ length: dove.quanti }, (_, n) => {
     const quanti = codice[dove.quantita + n] ?? 0;
@@ -128,13 +168,27 @@ export function rifornisciPrimi(
   if (![POKE_BALL, POZIONE].every((id) => banchi[0]!.merce.includes(id))) {
     throw new ErroreRom("formato_inatteso", "Il primo negozio non è quello previsto.");
   }
-  aggiornaPrezzi(oggetti);
-  const elenco = Object.entries(ASSORTIMENTO_PRIMI).map(([chiave, voluta]) => {
-    const { pos, merce: vecchia } = banchi[Number(chiave)]!;
-    // Se c'è più posto del previsto, in fondo resta la merce di prima.
-    const merce = [...new Set([...voluta, ...vecchia])].slice(0, vecchia.length);
-    merce.forEach((id, i) => scriviU16(nuovo, pos + i * 2, id));
+  aggiornaPrezzi(oggetti, [...(riforniti ? PREZZI_RIFORNITI : []), ...prezziEvoluzioni(evoluzioni)]);
+  const esponi = (n: number, merce: readonly number[]) => merce.forEach((id, i) => scriviU16(nuovo, banchi[n]!.pos + i * 2, id));
+
+  // Qui gli elenchi non si allungano: gli strumenti per evolvere prendono il posto di aromi e messaggi.
+  const daVendere = [...evoluzioni];
+  const vendite: NegozioNuovo[] = [];
+  for (const n of [VENDITORE_AROMI_PRIMI, CENTRO_LIBECCIOPOLI]) {
+    const merce = banchi[n]!.merce.map((id) => (AROMI.includes(id) || MESSAGGI.includes(id) ? daVendere.shift() ?? id : id));
+    const messi = evoluzioni.filter((id) => merce.includes(id) && !banchi[n]!.merce.includes(id));
+    if (messi.length === 0) continue;
+    banchi[n]!.merce = merce;
+    esponi(n, merce);
+    vendite.push({ negozio: `nero${n}`, oggetti: conPrezzi(messi, oggetti) });
+  }
+
+  const elenco = !riforniti ? [] : Object.entries(ASSORTIMENTO_PRIMI).map(([chiave, voluta]) => {
+    const { merce: vecchia } = banchi[Number(chiave)]!;
+    // Prima gli strumenti per evolvere appena messi; se c'è più posto del previsto, in fondo resta la merce di prima.
+    const merce = [...new Set([...vecchia.filter((id) => evoluzioni.includes(id)), ...voluta, ...vecchia])].slice(0, vecchia.length);
+    esponi(Number(chiave), merce);
     return { negozio: `nero${chiave}`, oggetti: conPrezzi(merce, oggetti) };
   });
-  return { codice: nuovo, elenco };
+  return { codice: nuovo, elenco, evoluzioni: vendite };
 }

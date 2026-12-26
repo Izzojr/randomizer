@@ -9,7 +9,7 @@ export type LivelloLotte = 0 | 1 | 2 | 3 | 4;
 export const LIVELLI_LOTTE: readonly LivelloLotte[] = [0, 1, 2, 3, 4];
 
 export const LEGGENDARI_SCELTE = ["auto", "si", "no"] as const;
-export const VARIAZIONI_LIVELLI = [-10, 0, 10, 20, 30] as const;
+export const VARIAZIONI_LIVELLI = [-10, 0, 10, 20, 30, 40, 50] as const;
 /** Pokémon in più per gli allenatori. "auto" dipende dalle Lotte. L'ordine conta: è nel codice. */
 export const AGGIUNTE_SCELTE = ["auto", "nessuno", "uno", "due", "crescente"] as const;
 /** L'ordine conta: è nel codice. Con "scelti" valgono i numeri in `starterScelti`. */
@@ -93,7 +93,7 @@ export function codiceDa(o: Opzioni): string {
 
 /** Nei codici più vecchi mancano "A", "N", "R" e "S": valgono come automatico, automatico, nessuno e originali. */
 export function opzioniDa(codice: string): Opzioni | null {
-  const m = /^P([1-6])\.L([0-4])\.E([01])\.G([0-2])\.W(-10|0|10|20|30)\.X([0-2])(?:\.A([0-4]))?(?:\.N([0-2]))?(?:\.R([01]))?(?:\.S([0-2]|3-\d{1,3}-\d{1,3}-\d{1,3}))?\.([A-Za-z0-9]{1,20})$/
+  const m = /^P([1-6])\.L([0-4])\.E([01])\.G([0-2])\.W(-10|0|10|20|30|40|50)\.X([0-2])(?:\.A([0-4]))?(?:\.N([0-2]))?(?:\.R([01]))?(?:\.S([0-2]|3-\d{1,3}-\d{1,3}-\d{1,3}))?\.([A-Za-z0-9]{1,20})$/
     .exec(codice.trim());
   if (!m) return null;
   const [starter, ...scelti] = (m[10] ?? "0").split("-").map(Number);

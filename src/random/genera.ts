@@ -8,7 +8,9 @@ import { costruisciRom, margine, type Pezzo } from "../core/patch.ts";
 import { CON_MOSSE, CON_STRUMENTO, postiSquadra } from "../dati/allenatori.ts";
 import { posti } from "../dati/incontri.ts";
 import { luoghiDelleZone } from "../dati/luoghi.ts";
-import { arricchisciMeandri, rifornisci, rifornisciPrimi, type NegozioNuovo } from "../dati/negozi.ts";
+import {
+  arricchisciMeandri, rifornisci, rifornisciPrimi, vendiEvoluzioni, type MerceVoluta, type NegozioNuovo,
+} from "../dati/negozi.ts";
 import { leggiMosse } from "../dati/mosse.ts";
 import { correggiIntelligenza } from "../dati/intelligenza.ts";
 import { aggiungiRegalo, rigaDelRegalo, scriptMedaglia, type Regalo } from "../dati/regali.ts";
@@ -20,7 +22,7 @@ import {
 import { leggiNomi, leggiTesto } from "../dati/testo.ts";
 import type { DatiStarter, NegoziNelCodice, NomeArchivio, Profilo } from "../giochi/profili.ts";
 import { velocizzaEsperienza } from "./esperienza.ts";
-import { senzaScambi, type EvoluzioneCambiata } from "./evoluzioni.ts";
+import { senzaScambi, strumentiPerEvolvere, type EvoluzioneCambiata } from "./evoluzioni.ts";
 import { analizzaFamiglie } from "./famiglie.ts";
 import { luoghiPerTappa, preparaSfidanti } from "./giocatore.ts";
 import { generaLotte, tipoDiSquadra, type RiepilogoLotte } from "./lotte.ts";
@@ -42,6 +44,8 @@ export interface Riepilogo {
   negozi: NegozioNuovo[];
   /** Vero se i negozi andavano riforniti ma in questa ROM non è stato possibile. */
   negoziAssenti: boolean;
+  /** Dove si comprano gli strumenti per le evoluzioni senza scambi. */
+  venditaEvoluzioni: NegozioNuovo[];
   /** Gli avversari in vantaggio preferiscono l'attacco più forte. */
   attaccoMigliore: boolean;
   /** Pokémon in regalo e dopo quale boss arrivano. */
@@ -149,25 +153,37 @@ export async function generaRom(
   if (scelte && (intelligenza.attaccoMigliore || intelligenza.aperture)) modifiche.set(idIntelligenza!, salvaNarc(scelte));
 
   let negozi: NegozioNuovo[] = [];
+  let venditaEvoluzioni: NegozioNuovo[] = [];
   const riforniti = o.negozi === "riforniti" || (o.negozi === "auto" && o.lotte === 4);
-  if (riforniti && "overlay" in profilo.negozi) {
-    const fatto = await negoziNelCodice(rom, profilo.negozi);
+  const perEvolvere = strumentiPerEvolvere(cambiate);
+  if ("overlay" in profilo.negozi) {
+    const fatto = riforniti || perEvolvere.length > 0
+      ? await negoziNelCodice(rom, profilo.negozi, { riforniti, evoluzioni: perEvolvere }) : null;
     if (fatto) {
       negozi = fatto.elenco;
+      venditaEvoluzioni = fatto.evoluzioni;
       fatto.file.forEach((dati, id) => modifiche.set(id, dati));
       altri.push(fatto.voce);
     }
-  } else if (riforniti && !("overlay" in profilo.negozi)) {
+  } else {
     const { merce, dimensioni, strumenti } = profilo.negozi;
-    const [idMerce, idDimensioni, idStrumenti] = [merce, dimensioni, strumenti].map((p) => idDi(rom, p)) as
-      [number, number, number];
-    const narcMerce = apriNarc(await leggiFile(rom, idMerce));
-    const narcStrumenti = apriNarc(await leggiFile(rom, idStrumenti));
-    const fatto = rifornisci(narcMerce, await leggiFile(rom, idDimensioni), narcStrumenti, profilo.negozi);
-    negozi = fatto.elenco;
-    modifiche.set(idMerce, salvaNarc(narcMerce));
-    modifiche.set(idDimensioni, fatto.dimensioni);
-    modifiche.set(idStrumenti, salvaNarc(narcStrumenti));
+    const [idMerce, idDimensioni, idStrumenti] = [merce, dimensioni, strumenti].map((p) => (
+      riforniti ? idDi(rom, p) : rom.percorsi.get(p)));
+    if (idMerce !== undefined && idDimensioni !== undefined && idStrumenti !== undefined && (riforniti || perEvolvere.length > 0)) {
+      const narcMerce = apriNarc(await leggiFile(rom, idMerce));
+      const narcStrumenti = apriNarc(await leggiFile(rom, idStrumenti));
+      let quantita = await leggiFile(rom, idDimensioni);
+      if (riforniti) ({ dimensioni: quantita, elenco: negozi } = rifornisci(narcMerce, quantita, narcStrumenti, profilo.negozi));
+      const vendita = perEvolvere.length > 0 ? vendiEvoluzioni(narcMerce, quantita, narcStrumenti, profilo.negozi, perEvolvere) : null;
+      if (vendita) ({ dimensioni: quantita, elenco: venditaEvoluzioni } = vendita);
+      if (riforniti || vendita) {
+        modifiche.set(idMerce, salvaNarc(narcMerce));
+        modifiche.set(idDimensioni, quantita);
+        modifiche.set(idStrumenti, salvaNarc(narcStrumenti));
+      }
+    }
+  }
+  if (riforniti && !("overlay" in profilo.negozi)) {
     const idMeandri = idDi(rom, profilo.negozi.meandri);
     const meandri = apriNarc(await leggiFile(rom, idMeandri));
     arricchisciMeandri(meandri);
@@ -190,6 +206,7 @@ export async function generaRom(
       starter,
       negozi,
       negoziAssenti: riforniti && negozi.length === 0,
+      venditaEvoluzioni,
       attaccoMigliore: intelligenza.attaccoMigliore,
       regali: regali.map(({ medaglia, specie: s, livello }) => ({ tappa: profilo.tappe[medaglia]!.nome, specie: s, livello })),
       limiti,
@@ -308,8 +325,8 @@ async function voceOverlay(rom: Rom, numero: number): Promise<{ inizio: number; 
  * negozi restano quelli originali e le istruzioni lo dicono: il resto della ROM si crea lo stesso.
  */
 export async function negoziNelCodice(
-  rom: Rom, dove: NegoziNelCodice,
-): Promise<{ elenco: NegozioNuovo[]; file: Map<number, Byte>; voce: Pezzo } | null> {
+  rom: Rom, dove: NegoziNelCodice, voluta: MerceVoluta,
+): Promise<{ elenco: NegozioNuovo[]; evoluzioni: NegozioNuovo[]; file: Map<number, Byte>; voce: Pezzo } | null> {
   try {
     const { inizio, voce } = await voceOverlay(rom, dove.overlay);
     const id = idFile(voce);
@@ -317,11 +334,12 @@ export async function negoziNelCodice(
     const compresso = overlayCompresso(voce);
     const idStrumenti = idDi(rom, dove.strumenti);
     const strumenti = apriNarc(await leggiFile(rom, idStrumenti));
-    const { codice, elenco } = rifornisciPrimi(compresso ? apriBlz(vecchio) : vecchio, u32(voce, 4), strumenti, dove);
+    const { codice, elenco, evoluzioni } = rifornisciPrimi(
+      compresso ? apriBlz(vecchio) : vecchio, u32(voce, 4), strumenti, dove, voluta);
     const nuovo = compresso ? chiudiBlz(codice) : codice;
     if (nuovo.length > vecchio.length + await margine(rom, rom.fat[id]!.fine)) return null;
     return {
-      elenco, file: new Map([[id, nuovo], [idStrumenti, salvaNarc(strumenti)]]),
+      elenco, evoluzioni, file: new Map([[id, nuovo], [idStrumenti, salvaNarc(strumenti)]]),
       voce: { inizio, dati: compresso ? voceCompressa(voce, nuovo.length) : voce },
     };
   } catch (e) {

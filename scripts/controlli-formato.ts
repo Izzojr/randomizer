@@ -11,6 +11,8 @@ import { rigaDelRegalo, scriptMedaglia } from "../src/dati/regali.ts";
 import { cambiaPunti, STARTER_ORIGINALI, trovaTipi } from "../src/dati/starter.ts";
 import { leggiNomi, leggiTesto } from "../src/dati/testo.ts";
 import type { NomeArchivio, Profilo } from "../src/giochi/profili.ts";
+import { vendiEvoluzioni } from "../src/dati/negozi.ts";
+import { senzaScambi, strumentiPerEvolvere } from "../src/random/evoluzioni.ts";
 import { negoziNelCodice } from "../src/random/genera.ts";
 
 type Verifica = (nome: string, ok: boolean, dettaglio?: string, facoltativa?: boolean) => void;
@@ -128,9 +130,18 @@ export async function controllaFormati(rom: Rom, profilo: Profilo, verifica: Ver
     const tipi = storia ? trovaTipi(testi, storia, profilo.starter.riga) : null;
     verifica("Testi sui tipi degli starter", tipi !== null, tipi ? [11, 9, 10].map((t) => tipi[t]).join(", ") : "", true);
   }
+  const perEvolvere = strumentiPerEvolvere(senzaScambi(await apri("evoluzioni")));
   if ("overlay" in profilo.negozi) {
-    const negozi = await negoziNelCodice(rom, profilo.negozi);
+    const negozi = await negoziNelCodice(rom, profilo.negozi, { riforniti: true, evoluzioni: perEvolvere });
     verifica("Negozi", negozi !== null, negozi ? `${negozi.elenco.length} si possono rifornire` : "restano quelli originali", true);
+    const venduti = negozi?.evoluzioni.flatMap((v) => v.oggetti).length ?? 0;
+    verifica("Strumenti per evolvere", venduti === perEvolvere.length, `${venduti} su ${perEvolvere.length} in vendita`, true);
+  } else {
+    const { merce, dimensioni, strumenti } = profilo.negozi;
+    const file = async (percorso: string) => leggiFile(rom, idDi(rom, percorso));
+    const vendita = vendiEvoluzioni(
+      apriNarc(await file(merce)), await file(dimensioni), apriNarc(await file(strumenti)), profilo.negozi, perEvolvere);
+    verifica("Strumenti per evolvere", vendita !== null, vendita ? "in vendita a Libecciopoli" : "il venditore di aromi non è quello previsto", true);
   }
   if (profilo.regali) {
     const storia = apriNarc(await leggiFile(rom, idDi(rom, profilo.regali.storia))).file[profilo.regali.file];

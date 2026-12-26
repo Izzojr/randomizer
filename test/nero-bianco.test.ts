@@ -27,7 +27,7 @@ function codice(): Byte {
   }
   let pos = 0x51000;
   for (let n = 0; n < dove.quanti; n++) {
-    const merce = n === 0 ? [4, 17, 18] : Array.from({ length: 5 + (n % 5) }, (_, i) => 328 + n + i);
+    const merce = n === 0 ? [4, 17, 18] : n === 21 ? [314, 254, 318] : n === 11 ? [6, 8, 137, 138, 139, 140, 141] : Array.from({ length: 5 + (n % 5) }, (_, i) => 328 + n + i);
     dati[dove.quantita + n] = merce.length;
     scriviU32(dati, dove.indirizzi + n * 4, BASE + pos);
     merce.forEach((id, i) => scriviU16(dati, pos + i * 2, id));
@@ -35,6 +35,7 @@ function codice(): Byte {
   }
   return dati;
 }
+const TUTTO = { riforniti: true, evoluzioni: [] };
 const strumenti = () => Array.from({ length: 639 }, () => new Uint8Array(36));
 
 /** Come fa il gioco: legge e scrive nella stessa memoria, dalla fine. */
@@ -100,7 +101,7 @@ describe("Nero e Bianco", () => {
   it("cambia la merce senza allungare gli elenchi", () => {
     const prima = codice();
     const oggetti = apriNarc(fintoNarc(strumenti()));
-    const { codice: dopo, elenco } = rifornisciPrimi(prima, BASE, oggetti, dove);
+    const { codice: dopo, elenco } = rifornisciPrimi(prima, BASE, oggetti, dove, TUTTO);
     expect(elenco.length).toBeGreaterThan(5);
     for (const { negozio, oggetti: venduti } of elenco) {
       const n = Number(negozio.replace("nero", ""));
@@ -115,10 +116,31 @@ describe("Nero e Bianco", () => {
     expect(u16(oggetti.file[50]!, 0) * 10).toBe(PREZZI[50]);
   });
 
+  it("mette in vendita gli strumenti per evolvere al posto di aromi e messaggi", () => {
+    const evoluzioni = [221, 226, 227, 233, 235];
+    const merceDi = (dati: Byte, n: number) => {
+      const pos = u32(dati, dove.indirizzi + n * 4) - BASE;
+      return Array.from({ length: dati[dove.quantita + n]! }, (_, i) => u16(dati, pos + i * 2));
+    };
+    const soli = rifornisciPrimi(codice(), BASE, apriNarc(fintoNarc(strumenti())), dove, { riforniti: false, evoluzioni });
+    expect(soli.elenco).toEqual([]);
+    expect(merceDi(soli.codice, 21)).toEqual([221, 226, 227]);
+    expect(merceDi(soli.codice, 11)).toEqual([6, 8, 233, 235, 139, 140, 141]);
+    expect(soli.evoluzioni.map((v) => [v.negozio, v.oggetti.map((x) => x.id)])).toEqual([["nero21", [221, 226, 227]], ["nero11", [233, 235]]]);
+    for (let n = 0; n < dove.quanti; n++) {
+      if (n !== 21 && n !== 11) expect(merceDi(soli.codice, n)).toEqual(merceDi(codice(), n));
+    }
+    // Insieme ai negozi riforniti restano tutti in vendita.
+    const insieme = rifornisciPrimi(codice(), BASE, apriNarc(fintoNarc(strumenti())), dove, { riforniti: true, evoluzioni });
+    const venduti = [...merceDi(insieme.codice, 21), ...merceDi(insieme.codice, 11)];
+    for (const id of evoluzioni) expect(venduti).toContain(id);
+    expect(merceDi(insieme.codice, 11)).toContain(50); // Caramella Rara
+  });
+
   it("aggiorna l'overlay compresso, e lascia i negozi originali se qualcosa non torna", async () => {
     const prova = async (dati: Byte) => {
       const rom = romDiGioco(nero, { [dove.strumenti]: strumenti() }, { 21: [chiudiBlz(dati), true] });
-      return negoziNelCodice(await apriRom(new Blob([rom])), dove);
+      return negoziNelCodice(await apriRom(new Blob([rom])), dove, TUTTO);
     };
     const fatto = (await prova(codice()))!;
     const nuovo = fatto.file.get(21)!;

@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from "vitest/config";
 const PROGETTO = `https://github.com/${process.env.GITHUB_REPOSITORY ?? "Izzojr/randomizer"}`;
 
 const AVVISO = `
-  Randomizer per la quinta generazione, versione di prova in un file solo.
+  Erba Alta, randomizer per i giochi Pokémon: versione di prova in un file solo.
   Licenza GPL-3.0-or-later. Codice sorgente: ${PROGETTO}
   Comprende dati ricavati da Universal Pokémon Randomizer FVX (GPL-3.0): https://github.com/upr-fvx/universal-pokemon-randomizer-fvx
 `;

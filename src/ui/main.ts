@@ -1,6 +1,7 @@
 import { ErroreRom } from "../core/errori.ts";
 import { ispeziona } from "../core/ispezione.ts";
 import { LINGUE, riempi, TESTI, type Lingua, type Testi } from "../i18n/lingua.ts";
+import { livelloAllenatore } from "../random/livelli.ts";
 import {
   AGGIUNTE_SCELTE, DIFFICOLTA, difficoltaDi, ESPERIENZA_SCELTE, LEGGENDARI_SCELTE, LIVELLI, LIVELLI_LOTTE, NEGOZI_SCELTE,
   nuovoSeme, opzioniDa, PREDEFINITE, STARTER_SCELTE, VARIAZIONI_LIVELLI,
@@ -14,6 +15,7 @@ import type { Profilo } from "../giochi/profili.ts";
 import { STARTER_ORIGINALI } from "../dati/starter.ts";
 // Dentro la pagina, non in un file a parte: così funziona anche aprendo la versione in un file solo.
 import Generatore from "../random/worker.ts?worker&inline";
+import { mascotte, PS } from "./creature.ts";
 import scena from "./scena.svg?raw";
 import type { Richiesta, Risposta } from "../random/worker.ts";
 
@@ -67,6 +69,7 @@ const scelti = trova("#starter-scelti");
 const negozi = trova<HTMLSelectElement>("#negozi");
 const leggendari = trova<HTMLSelectElement>("#leggendari");
 const livelli = trova<HTMLSelectElement>("#livelli");
+const aiutoLivelli = trova("#livelli-aiuto");
 const esperienza = trova<HTMLSelectElement>("#esperienza");
 const codice = trova<HTMLInputElement>("#codice");
 
@@ -83,7 +86,7 @@ for (const v of STARTER_SCELTE) starter.add(opzione(() => testi.starterScelte[v]
 for (const v of NEGOZI_SCELTE) negozi.add(opzione(() => testi.negoziScelte[v], v));
 for (const v of LEGGENDARI_SCELTE) leggendari.add(opzione(() => testi.leggendariScelte[v], v));
 for (const v of VARIAZIONI_LIVELLI) {
-  livelli.add(opzione(() => nomeLivelli(v), String(v), v === 0));
+  livelli.add(opzione(() => nomeLivelli(v, 0), String(v), v === 0));
 }
 for (const v of ESPERIENZA_SCELTE) esperienza.add(opzione(() => testi.esperienzaScelte[v], v));
 
@@ -217,8 +220,17 @@ const tasti = (Object.keys(DIFFICOLTA) as Difficolta[]).map((nome) => {
   const tasto = crea("button", "") as HTMLButtonElement;
   tasto.type = "button";
   tasto.id = nome;
-  tasto.append(crea("strong", () => testi.difficolta[nome].nome), crea("span", () => testi.difficolta[nome].testo));
-  if (difficoltaDi(PREDEFINITE) === nome) tasto.prepend(crea("em", () => testi.consigliato));
+  const figura = crea("span", "", "figura");
+  figura.innerHTML = mascotte(nome);
+  const ps = crea("span", "", "ps");
+  ps.setAttribute("aria-hidden", "true");
+  const barra = crea("i", "");
+  barra.style.setProperty("--ps", `${PS[nome]}%`);
+  ps.append(crea("b", () => testi.ps), barra);
+  const scheda = crea("span", "", "scheda");
+  scheda.append(crea("strong", () => testi.difficolta[nome].nome), ps, crea("span", () => testi.difficolta[nome].testo));
+  if (difficoltaDi(PREDEFINITE) === nome) scheda.prepend(crea("em", () => testi.consigliato));
+  tasto.append(figura, scheda);
   trova(".partenze").append(tasto);
   return [tasto, nome] as const;
 });
@@ -242,13 +254,14 @@ function aggiorna() {
   scelti.hidden = attuali.starter !== "scelti";
   // Con le squadre originali non si aggiunge nessuno.
   aggiunte.disabled = attuali.lotte === 0;
+  aiutoLivelli.textContent = aiutoSuiLivelli(attuali);
   const attuale = difficoltaDi(attuali);
   for (const [tasto, nome] of tasti) tasto.setAttribute("aria-pressed", String(nome === attuale));
   const testo = codice.value.trim();
   const o = testo ? opzioniDa(testo) : attuali;
   riassunto.textContent = o
     ? (testo ? `${testi.daCodice}. ` : "") + nomeDifficolta(o) + riempi(testi.riassunto, {
-      percorsi: testi.livelliPercorsi[o.percorsi].nome, lotte: testi.livelliLotte[o.lotte].nome, livelli: nomeLivelli(o.livelli),
+      percorsi: testi.livelliPercorsi[o.percorsi].nome, lotte: testi.livelliLotte[o.lotte].nome, livelli: nomeLivelli(o.livelli, o.lotte),
     })
     : testi.codiceErrato;
 }
@@ -258,7 +271,7 @@ const tastiLingua = [...document.querySelectorAll<HTMLButtonElement>("[data-ling
 function mostraLingua() {
   testi = TESTI[lingua];
   document.documentElement.lang = lingua;
-  document.title = testi.titolo;
+  document.title = testi.titoloPagina;
   for (const tasto of tastiLingua) tasto.setAttribute("aria-pressed", String(tasto.dataset.lingua === lingua));
   for (const [el, testo] of scritte) {
     if (el.isConnected) el.textContent = testo();
@@ -363,13 +376,24 @@ function scelte(): Opzioni {
   };
 }
 
+/** Due esempi concreti: un boss dell'inizio e uno della fine, ai livelli del gioco originale. */
+const [BOSS_INIZIO, BOSS_FINE] = [13, 59];
+function aiutoSuiLivelli({ lotte, livelli: percentuale }: Opzioni): string {
+  if (lotte !== 4 && percentuale === 0) return testi.livelliUguali;
+  const [inizio, fine] = [BOSS_INIZIO, BOSS_FINE].map((l) => livelloAllenatore(l, lotte, percentuale));
+  const esempio = riempi(testi.livelliEsempio, { inizio: inizio!, fine: fine!, prima: BOSS_INIZIO, dopo: BOSS_FINE });
+  return lotte === 4 ? `${testi.livelliHardcore} ${esempio}` : esempio;
+}
+
 function nomeDifficolta(o: Opzioni): string {
   const nome = difficoltaDi(o);
   return `${nome ? testi.difficolta[nome].nome : testi.personalizzata}. `;
 }
 
-function nomeLivelli(v: number): string {
-  return v === 0 ? testi.originali : `${v > 0 ? "+" : ""}${v}%`;
+/** La Hardcore ha livelli suoi, più alti: la percentuale si aggiunge a quelli. */
+function nomeLivelli(v: number, lotte: number): string {
+  const percentuale = v === 0 ? "" : `${v > 0 ? "+" : ""}${v}%`;
+  return lotte === 4 ? `Hardcore ${percentuale}`.trim() : percentuale || testi.originali;
 }
 
 function fine() {
