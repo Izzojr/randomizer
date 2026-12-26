@@ -89,6 +89,17 @@ export async function margine(rom: Rom, fine: number): Promise<number> {
   return occupato < 0 ? limite - fine : occupato;
 }
 
+/** Posto da lasciare ai file che crescono sempre, come squadre e script. */
+const RISERVA = 0x80000;
+/** Vero se il file può diventare lungo così: al suo posto, oppure in fondo senza togliere spazio agli altri. */
+export async function puoCrescere(rom: Rom, id: number, lunghezza: number): Promise<boolean> {
+  const { inizio, fine } = rom.fat[id]!;
+  if (await entraSulPosto(rom, fine, inizio + lunghezza)) return true;
+  const spazio = await spazioLibero(rom);
+  const arrivo = spazio.inizio + lunghezza + RISERVA;
+  return arrivo <= spazio.fine && await vuoto(rom, spazio.inizio, arrivo);
+}
+
 /** Vero se tra il file e il successivo c'è abbastanza riempimento. */
 async function entraSulPosto(rom: Rom, fine: number, nuovaFine: number): Promise<boolean> {
   return nuovaFine <= fine + await margine(rom, fine);
@@ -98,13 +109,16 @@ async function verificaVuoto(rom: Rom, inizio: number, fine: number, limite: num
   if (fine > limite) {
     throw new ErroreRom("spazio_esaurito", "Non c'è più spazio leggibile in modalità DS.");
   }
-  // Una ROM accorciata può finire prima: la parte mancante è vuota per definizione.
-  const dati = await leggi(rom.blob, Math.min(inizio, rom.blob.size), Math.min(fine, rom.blob.size));
-  if (dati.length === 0) return;
-  const riempimento = dati[0];
-  if ((riempimento !== 0xff && riempimento !== 0) || dati.some((b) => b !== riempimento)) {
+  if (!await vuoto(rom, inizio, fine)) {
     throw new ErroreRom("spazio_esaurito", `Lo spazio a 0x${inizio.toString(16)} non è vuoto.`);
   }
+}
+
+async function vuoto(rom: Rom, inizio: number, fine: number): Promise<boolean> {
+  // Una ROM accorciata può finire prima: la parte mancante è vuota per definizione.
+  const dati = await leggi(rom.blob, Math.min(inizio, rom.blob.size), Math.min(fine, rom.blob.size));
+  const riempimento = dati[0] ?? 0;
+  return (riempimento === 0xff || riempimento === 0) && dati.every((b) => b === riempimento);
 }
 
 function componi(originale: Blob, pezzi: Pezzo[]): Blob {

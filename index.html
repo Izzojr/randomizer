@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>Erba Alta, il randomizer per i giochi Pokémon</title>
-    <meta name="description" content="Pokémon selvatici, lotte e livelli nuovi per Nero, Bianco, Nero 2 e Bianco 2. In italiano, nel browser, senza installare niente: la ROM resta sul tuo dispositivo." />
+    <meta name="description" content="Pokémon selvatici, lotte e livelli nuovi per Diamante, Perla, Platino, Nero, Bianco, Nero 2 e Bianco 2. In italiano, nel browser, senza installare niente: la ROM resta sul tuo dispositivo." />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23a5d65f'/%3E%3Cpath d='M8 13L6 3q6 2 8 6zM24 13l2-10q-6 2-8 6z' fill='%237a55b0'/%3E%3Cpath d='M5 30Q4 8 16 8t11 22z' fill='%234a2f73'/%3E%3Cg fill='%23fff'%3E%3Cellipse cx='12' cy='17' rx='2.6' ry='3.4'/%3E%3Cellipse cx='20' cy='17' rx='2.6' ry='3.4'/%3E%3C/g%3E%3Cpath d='M0 32v-8l3-4 2 5 4-4 2 5 5-4 4 4 3-5 3 4 4-5 2 4v8z' fill='%2314593c'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/src/ui/stile.css" />
   </head>
@@ -21,10 +21,12 @@
           <h1 data-testo="titolo"></h1>
           <p class="sottotitolo" data-testo="sottotitolo"></p>
           <ul class="giochi">
+            <li class="diamante" data-testo="giocoDiamante"></li><li class="perla" data-testo="giocoPerla"></li><li class="platino" data-testo="giocoPlatino"></li>
             <li class="nero" data-testo="giocoNero"></li><li class="bianco" data-testo="giocoBianco"></li>
             <li class="nero2" data-testo="giocoNero2"></li><li class="bianco2" data-testo="giocoBianco2"></li>
           </ul>
           <p class="dialogo introduzione" data-testo="introduzione"></p>
+          <noscript><p class="dialogo">Per usare questa pagina attiva JavaScript nel browser. / Please enable JavaScript to use this page.</p></noscript>
           <div class="carica" id="zona">
             <input id="rom" type="file" accept=".nds" aria-describedby="rom-aiuto" />
             <label for="rom">

@@ -5,6 +5,7 @@ import { scriviU16, u16, type Byte } from "../core/binario.ts";
 import { CON_MOSSE, CON_STRUMENTO, passo, postiSquadra } from "../dati/allenatori.ts";
 import type { DatiMosse } from "../dati/mosse.ts";
 import type { Specie } from "../dati/specie.ts";
+import type { Generazione } from "../giochi/generazioni.ts";
 import type { LimitiSquadre, Tappa } from "../giochi/profili.ts";
 import { evolvi, tettoForza, type Famiglie } from "./famiglie.ts";
 import type { Sfidanti } from "./giocatore.ts";
@@ -12,10 +13,10 @@ import { scala } from "./livelli.ts";
 import { byteMigliore } from "./natura.ts";
 import type { Opzioni } from "./opzioni.ts";
 import { casuale, type Casuale } from "./rng.ts";
-import { combattente, LIBERO, type Campo, type Membro } from "./stima.ts";
+import { combattente, LIBERO, STRUMENTI, type Campo, type Membro } from "./stima.ts";
 import {
-  abilitaMigliore, curaDaBoss, grandezza, possibiliIn, LEGGENDARI_MAGGIORI, LEGGENDARI_MINORI, mosseHardcore, scegliHardcore, strumentoHardcore,
-  usaMt, type Grado, type Regole,
+  abilitaMigliore, curaDaBoss, grandezza, possibiliIn, LEGGENDARI_MAGGIORI, LEGGENDARI_MINORI, mosseHardcore, scegliHardcore,
+  strumentoComune, strumentoHardcore, usaMt, type Grado, type Regole,
 } from "./strategia.ts";
 import {
   comeApre, postoDiGuida, quantiSfruttano, scegliStile, scegliStruttura, sfrutta, type NomeStruttura, type Struttura,
@@ -25,6 +26,8 @@ import {
 export const INTELLIGENZA_PIENA = 7;
 /** Bit 9: al primo turno prepara il campo o si potenzia (vedi `src/dati/intelligenza.ts`). Sta nel secondo byte. */
 export const INTELLIGENZA_APERTURE = 2;
+/** Quarta generazione, bit 3: al primo turno preferisce le mosse che potenziano. C'è già nel gioco, lo usa Luciano. */
+const SUBITO_POTENZIAMENTI = 8;
 /** Bit delle lotte in coppia: va conservato. */
 export const IN_COPPIA = 0x80;
 /** Scarto accettato fra il risultato stimato e quello voluto. */
@@ -49,6 +52,7 @@ export interface Mondo {
   usate: Map<NomeStruttura, number>;
   /** Vero se gli avversari sanno preparare il campo con una mossa. */
   aperture: boolean;
+  generazione: Generazione;
 }
 export interface MemoriaRivale {
   caso: Casuale;
@@ -67,6 +71,9 @@ export interface Studiata {
   stima?: number;
   strategia?: NomeStruttura;
 }
+
+/** L'Evolcondensa esiste solo dalla quinta generazione. */
+const conEvolcondensa = (m: Mondo) => m.generazione.ultimoStrumento >= STRUMENTI.evolcondensa;
 
 export function squadraStudiata(
   m: Mondo, id: number, scheda: Byte, squadra: Byte, tipo: number | null, memoria: MemoriaRivale | undefined,
@@ -96,7 +103,7 @@ export function squadraStudiata(
   // Nelle lotte con più allenatori ognuno usa pochi Pokémon: niente strategie di squadra.
   const estrazione = casuale(o.seme, `strategia/${id}`);
   const strategia = (esclusa: Struttura | null) => (limiti.insieme.includes(id) ? null : scegliStruttura(
-    { grado, livello: Math.max(...finali), tipo, quanti: posti.length, esclusa }, m.pool, m.famiglie, m.mosse, estrazione, m.usate, m.aperture,
+    { grado, livello: Math.max(...finali), tipo, quanti: posti.length, esclusa, evolcondensa: conEvolcondensa(m) }, m.pool, m.famiglie, m.mosse, estrazione, m.usate, m.aperture,
   ));
   const dove = m.appuntamenti.get(id);
   const cureIniziali = grado !== "boss" ? 0 : dove?.culmine && dove.lega ? regole.cureCampione : dove?.lega ? regole.cureLega : regole.cure;
@@ -134,8 +141,10 @@ export function squadraStudiata(
   nuovaScheda[0] = scheda[0]! | CON_MOSSE | CON_STRUMENTO;
   nuovaScheda[3] = scelta.length;
   nuovaScheda[12] = (scheda[12]! & IN_COPPIA) | INTELLIGENZA_PIENA;
-  if (struttura) nuovaScheda[13] = scheda[13]! | INTELLIGENZA_APERTURE;
-  nuovaScheda[17] = Math.min(255, Math.round(scheda[17]! * regole.premio));
+  if (struttura && m.aperture) nuovaScheda[13] = scheda[13]! | INTELLIGENZA_APERTURE;
+  // Se lo script delle aperture non si può correggere, resta quello del gioco: vale solo per il primo Pokémon.
+  if (m.generazione.numero === 4 && !m.aperture && struttura?.nome === "potenziamento") nuovaScheda[12]! |= SUBITO_POTENZIAMENTI;
+  if (m.generazione.premioInScheda) nuovaScheda[17] = Math.min(255, Math.round(scheda[17]! * regole.premio));
   if (boss) for (let k = 0; k < 4; k++) scriviU16(nuovaScheda, 4 + k * 2, k < cure ? curaDaBoss(Math.max(...finali)) : 0);
   return {
     scheda: nuovaScheda, squadra: nuova, aggiunti: quanti,
@@ -159,6 +168,7 @@ function scegliUno(
   const finale = grado === "boss" && m.regole.leggendariNelFinale ? dove?.finale : undefined;
   const ricerca = {
     grado, livello, tipo, usati, tipiUsati, qualita, campo: struttura?.campo ?? LIBERO,
+    evolcondensa: conEvolcondensa(m),
     copre: grado === "boss" && tipo !== null && i >= 1 && i <= coperture(quanti, finale === "compagno") - fuori,
   };
   // Nel finale un solo leggendario: l'ultimo Pokémon di Ghecis e del Campione, uno dei compagni per gli altri.
@@ -244,13 +254,16 @@ function arma(
     // Chi porta il clima solo entrando in lotta non spreca un turno.
     if (voluto === "apertura" && struttura!.abilita === abilita) voluto = "disturbo";
     const { mosse, ruolo } = mosseHardcore(s, livello, m.mosse, voluto, usaMt(livello), { campo, apre: struttura?.apre ?? [] });
-    const strumento = strumentoHardcore(
-      s, livello, grado, ruolo, i === ultimo ? "ultimo" : i === 0 ? "primo" : "mezzo",
-      m.mosse.mossa(mosse[0] ?? 0).tipo, strumenti, struttura?.strumento,
-    );
+    const prima = m.mosse.mossa(mosse[0] ?? 0);
+    const strumento = grado === "normale"
+      ? strumentoComune(s, livello, prima, i === ultimo, strumenti, casuale(m.o.seme, `strumento/${id}/${i}`))
+      : strumentoHardcore(
+        s, livello, ruolo, i === ultimo ? "ultimo" : i === 0 ? "primo" : "mezzo", prima.tipo, strumenti, struttura?.strumento,
+        m.generazione.ultimoStrumento,
+      );
     let byte = grado === "boss" ? valoriBoss ?? 255 : grado === "normale" ? (livello < 13 ? inizio : normali) : forti;
     let natura: number[] | undefined;
-    if (grado === "boss" && valoriBoss === null) ({ byte, natura } = byteMigliore(pesiNatura(m.mosse, mosse, campo.distorta), livello, numero, id, classe));
+    if (grado === "boss" && valoriBoss === null) ({ byte, natura } = byteMigliore(pesiNatura(m.mosse, mosse, campo.distorta), livello, numero, id, classe, m.generazione.natura));
     return {
       specie: numero, livello, mosse, strumento, abilita, posto, byte,
       valori: Math.floor(byte * 31 / 255), allenamento: 0, ...(natura ? { natura } : {}),

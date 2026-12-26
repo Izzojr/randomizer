@@ -19,6 +19,15 @@ export const MT: readonly number[] = [
   421, 371, 514, 416, 397, 148, 444, 521, 86, 360, 14, 522, 244, 523, 524, 157,
   404, 525, 526, 398, 138, 447, 207, 365, 369, 164, 430, 433, 528, 249, 555,
 ];
+/** Mosse delle MT01-92 di Diamante, Perla e Platino. */
+export const MT_QUARTA: readonly number[] = [
+  264, 337, 352, 347, 46, 92, 258, 339, 331, 237, 241, 269, 58, 59, 63, 113,
+  182, 240, 202, 219, 218, 76, 231, 85, 87, 89, 216, 91, 94, 247, 280, 104,
+  115, 351, 53, 188, 201, 126, 317, 332, 259, 263, 290, 156, 213, 168, 211, 285,
+  289, 315, 355, 411, 412, 206, 362, 374, 451, 203, 406, 409, 261, 318, 373, 153,
+  421, 371, 278, 416, 397, 148, 444, 419, 86, 360, 14, 446, 244, 445, 399, 157,
+  404, 214, 363, 398, 138, 447, 207, 365, 369, 164, 430, 433,
+];
 
 export interface Mossa {
   tipo: number;
@@ -38,6 +47,10 @@ export interface DatiMosse {
   note(specie: number, livello: number): number[];
   /** Potenza della più forte tra le ultime quattro: quelle che conosce chi non ha mosse assegnate. */
   potenza: PotenzaMassima;
+  /** Mosse delle MT, nell'ordine della tabella di compatibilità. */
+  mt: readonly number[];
+  /** Posto della MT Cuordileone; null se il gioco non ce l'ha. */
+  cuordileone: number | null;
 }
 
 /** Colpi minimi e massimi nello stesso byte. Con "da 2 a 5" la media del gioco è 3. */
@@ -47,7 +60,9 @@ function colpiMedi(dato: number): number {
 }
 
 /** Voci di `mosseApprese`: mossa e livello, 2 byte ciascuno. */
-export function leggiMosse(mosseApprese: Narc, mosse: Narc): DatiMosse {
+export function leggiMosse(
+  mosseApprese: Narc, mosse: Narc, { mt, cuordileone }: Pick<DatiMosse, "mt" | "cuordileone"> = { mt: MT, cuordileone: MT.indexOf(MOSSA_CUORDILEONE) },
+): DatiMosse {
   const mossa = (numero: number): Mossa => {
     const d = mosse.file[numero];
     return {
@@ -73,7 +88,7 @@ export function leggiMosse(mosseApprese: Narc, mosse: Narc): DatiMosse {
     return [...new Set(elenco.filter(([, l]) => l <= livello).map(([m]) => m))];
   };
   return {
-    mossa, note,
+    mossa, note, mt, cuordileone,
     potenza: (specie, livello) => Math.max(0, ...note(specie, livello).slice(-4).map((m) => mossa(m).potenza)),
   };
 }

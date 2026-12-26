@@ -2,9 +2,6 @@ import { MOSSA_CUORDILEONE, type DatiMosse } from "../dati/mosse.ts";
 import { impara, type Specie } from "../dati/specie.ts";
 import { tettoPotenza } from "./famiglie.ts";
 
-/** MT83, Cuordileone: il bit è il numero della MT meno uno. */
-const BIT_CUORDILEONE = 82;
-
 /** Mosse che fanno saltare un turno, non mandano KO, sacrificano chi le usa o funzionano solo in casi rari. */
 export const SCOMODE: ReadonlySet<number> = new Set([
   13, 19, 49, 63, 76, 91, 120, 130, 138, 143, 153, 173, 248, 264, 291, 307, 308, 338, 340, 353, 387, 416,
@@ -35,7 +32,7 @@ export function mosseStudiate(s: Specie, livello: number, dati: DatiMosse, boss 
     return x.categoria > 0 && x.potenza >= 20 && x.potenza <= tetto && !SCOMODE.has(m);
   }).sort((a, b) => valore(b) - valore(a) || a - b);
   const utili = UTILI.filter((m) => note.includes(m));
-  if (utili.length === 0 && impara(s, BIT_CUORDILEONE)) utili.push(MOSSA_CUORDILEONE);
+  if (utili.length === 0 && dati.cuordileone !== null && impara(s, dati.cuordileone)) utili.push(MOSSA_CUORDILEONE);
 
   const scelte: number[] = [];
   const tipi = new Set<number>();

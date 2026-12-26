@@ -3,7 +3,7 @@ import type { Narc } from "../core/narc.ts";
 import { CON_MOSSE, CON_STRUMENTO, passo, postiSquadra } from "../dati/allenatori.ts";
 import type { DatiMosse } from "../dati/mosse.ts";
 import { BABY, LEGGENDARI, type Specie } from "../dati/specie.ts";
-import { STARTER_ORIGINALI } from "../dati/starter.ts";
+import { QUINTA, type Generazione } from "../giochi/generazioni.ts";
 import type { LimitiSquadre } from "../giochi/profili.ts";
 import {
   analizzaFamiglie, evolvi, pisoForza, pisoPotenza, tettoForza, tettoPotenza, type Famiglie,
@@ -32,7 +32,7 @@ export interface RiepilogoLotte {
 
 const NESSUN_LIMITE: LimitiSquadre = { primeLotte: [], insieme: [], boss: [], fissi: [] };
 const NESSUNA_MOSSA: DatiMosse = {
-  mossa: () => ({ tipo: 0, categoria: 0, potenza: 0, precisione: 0, priorita: 0, colpi: 1 }), note: () => [], potenza: () => 50,
+  mossa: () => ({ tipo: 0, categoria: 0, potenza: 0, precisione: 0, priorita: 0, colpi: 1 }), note: () => [], potenza: () => 50, mt: [], cuordileone: null,
 };
 
 export interface Contesto {
@@ -46,6 +46,7 @@ export interface Contesto {
   appuntamenti?: ReadonlyMap<number, Appuntamento>;
   /** Vero se gli script del gioco sono stati corretti e gli avversari sanno preparare il campo. */
   aperture?: boolean;
+  generazione?: Generazione;
 }
 
 /** I boss sono più forti degli altri, e il loro ultimo Pokémon ancora di più. */
@@ -69,6 +70,8 @@ const VALORI_FINALE = 250;
 const [POSTI_CURE, RICARICA_TOTALE] = [[4, 6, 8, 10], 23] as const;
 /** Sotto questo livello chi gioca ha solo lo starter: gli allenatori restano semplici. */
 const LIVELLO_STUDIATE = 6;
+/** Da questo livello niente baby, nemmeno con la Facile. */
+const LIVELLO_ADULTI = 20;
 /** Da questo livello l'ultimo Pokémon ha una bacca che cura. */
 const LIVELLO_BACCHE = 10;
 const BACCARANCIA = 155;
@@ -80,11 +83,8 @@ export function tipoDiSquadra(squadra: readonly Specie[]): number | null {
   return squadra[0]!.tipi.find((t) => squadra.every((s) => s.tipi.includes(t))) ?? null;
 }
 
-/** Starter della quinta generazione, evoluzioni comprese: tre specie per linea. */
-const [PRIMO_STARTER, ULTIMO_STARTER] = [495, 503];
-
 interface Memoria extends MemoriaRivale {
-  /** Linea dello starter: 0 Snivy, 1 Tepig, 2 Oshawott. */
+  /** Linea dello starter: 0 Erba, 1 Fuoco, 2 Acqua. */
   linea: number;
 }
 
@@ -93,16 +93,17 @@ interface Memoria extends MemoriaRivale {
  * sono la stessa persona nella stessa partita. Restituisce gli allenatori in ordine
  * di livello, ognuno con la memoria condivisa delle scelte.
  */
-function trovaRivali(record: Narc, squadre: Narc, seme: string): [number, Memoria][] {
+function trovaRivali(record: Narc, squadre: Narc, seme: string, primo: number, soloQuesti?: readonly number[]): [number, Memoria][] {
   const memorie = new Map<string, Memoria>();
   const rivali: [number, Memoria, number][] = [];
   for (let id = 1; id < record.file.length && id < squadre.file.length; id++) {
+    if (soloQuesti && !soloQuesti.includes(id)) continue;
     const squadra = squadre.file[id]!;
     const posizioni = postiSquadra(record.file[id]!, squadra);
     const starter = posizioni.map((pos) => u16(squadra, pos + 4))
-      .find((s) => s >= PRIMO_STARTER && s <= ULTIMO_STARTER);
+      .find((s) => s >= primo && s < primo + 9); // tre linee da tre specie
     if (starter === undefined) continue;
-    const linea = Math.floor((starter - PRIMO_STARTER) / 3);
+    const linea = Math.floor((starter - primo) / 3);
     const chiave = `${record.file[id]![1]}/${linea}`;
     const memoria = memorie.get(chiave) ?? { linea, caso: casuale(seme, `rivale/${chiave}`), scelte: new Map() };
     memorie.set(chiave, memoria);
@@ -180,14 +181,17 @@ function scegliAvversario(
     (s) => famiglie.livelloMinimo[s.id]! <= r.livelloEvoluzioni && s.forza <= tettoForza(livello),
   );
   const leali = (s: Specie) => mosse.potenza(s.id, livello) <= tettoPotenza(livello);
-  const minacciosi = (s: Specie) => r.deboli || (!BABY.has(s.id) && s.forza >= pisoForza(livello) &&
+  // Anche con la Facile chi sfida deve poter attaccare: una lotta contro Ruggito e basta non diverte nessuno.
+  const attacca = (s: Specie) => mosse.potenza(s.id, livello) > 0;
+  const minacciosi = (s: Specie) => (r.deboli ? livello < LIVELLO_ADULTI || !BABY.has(s.id) : !BABY.has(s.id) && s.forza >= pisoForza(livello) &&
     mosse.potenza(s.id, livello) >= pisoPotenza(livello) && Math.max(s.attacco, s.attaccoSpeciale) >= 45);
   const delTipo = (s: Specie) => r.tipo === null || s.tipi.includes(r.tipo);
   const varia = (s: Specie) => r.tipo !== null || !s.tipi.some((t) => r.tipiUsati.has(t));
   const nuovi = (s: Specie) => !r.usati.has(s.id);
   // Dai criteri completi a quelli minimi: il tipo degli specialisti è l'ultimo a cadere.
   const gradini: ((s: Specie) => boolean)[][] = [
-    [delTipo, nuovi, leali, minacciosi, varia], [delTipo, nuovi, leali, minacciosi], [delTipo, nuovi, leali], [delTipo, leali], [delTipo], [leali], [],
+    [delTipo, nuovi, leali, attacca, minacciosi, varia], [delTipo, nuovi, leali, attacca, minacciosi], [delTipo, nuovi, leali, attacca],
+    [delTipo, leali, attacca], [delTipo, attacca], [leali, attacca], [delTipo], [],
   ];
   const candidate = gradini.map((g) => possibili.filter((s) => g.every((f) => f(s)))).find((x) => x.length > 0) ?? pool;
   // Tutte quelle vicine alla forza voluta, con un minimo per la varietà.
@@ -206,15 +210,15 @@ function scegliAvversario(
 export function generaLotte(
   record: Narc, squadre: Narc, specie: readonly Specie[], o: Opzioni,
   {
-    mosse = NESSUNA_MOSSA, limiti = NESSUN_LIMITE, starter = STARTER_ORIGINALI, sfidanti = null, appuntamenti = new Map(),
-    aperture = false,
+    mosse = NESSUNA_MOSSA, limiti = NESSUN_LIMITE, generazione = QUINTA, starter = generazione.starter, sfidanti = null,
+    appuntamenti = new Map(), aperture = false,
   }: Contesto = {},
 ): RiepilogoLotte {
   const { potenza } = mosse;
   const riepilogo: RiepilogoLotte = {
     allenatori: 0, livelliCambiati: 0, sostituiti: 0, aggiunti: 0, squadre: [],
   };
-  const starterNuovi = starter.some((s, i) => s !== STARTER_ORIGINALI[i]);
+  const starterNuovi = starter.some((s, i) => s !== generazione.starter[i]);
   if (o.lotte === 0 && o.livelli === 0 && !starterNuovi) return riepilogo;
   const casuali = o.lotte > 0;
   const pool = poolSpecie(specie, o.leggendari === "si");
@@ -222,13 +226,13 @@ export function generaLotte(
   const regole = REGOLE[o.lotte];
   const mondo: Mondo | null = regole ? {
     o, regole, specie, pool, leggendari: poolSpecie(specie, true).filter((s) => LEGGENDARI.has(s.id)),
-    famiglie, mosse, limiti, sfidanti, appuntamenti, usate: new Map(), aperture,
+    famiglie, mosse, limiti, sfidanti, appuntamenti, usate: new Map(), aperture, generazione,
   } : null;
 
   // Prima i rivali, dalla lotta più facile alla più difficile: ogni squadra parte dalla precedente.
-  const rivali = new Map(casuali || starterNuovi ? trovaRivali(record, squadre, o.seme) : []);
+  const rivali = new Map(casuali || starterNuovi ? trovaRivali(record, squadre, o.seme, generazione.starter[0], limiti.rivali) : []);
   for (const { linea, scelte } of rivali.values()) {
-    scelte.set(famiglie.famiglia[STARTER_ORIGINALI[linea]!]!, starter[linea]!);
+    scelte.set(famiglie.famiglia[generazione.starter[linea]!]!, starter[linea]!);
   }
   const tutti = Array.from({ length: Math.min(record.file.length, squadre.file.length) }, (_, id) => id);
   const ordine = [...rivali.keys(), ...tutti.filter((id) => id > 0 && !rivali.has(id))];
@@ -239,7 +243,7 @@ export function generaLotte(
   /** Il rivale si tiene il Pokémon: contano anche le mosse che imparerà nelle prossime lotte. */
   const onestoFinoA15 = (s: number, da: number) => {
     for (let l = da; l < 16; l++) if (potenza(s, l) > tettoPotenza(l)) return false;
-    return o.lotte === 1 || (!BABY.has(s) && potenza(s, da) >= pisoPotenza(da));
+    return o.lotte === 1 ? potenza(s, da) > 0 : !BABY.has(s) && potenza(s, da) >= pisoPotenza(da);
   };
 
   for (const id of ordine) {
@@ -255,7 +259,7 @@ export function generaLotte(
     const livelliPrima = posizioni.map((pos) => squadra[pos + 2]!);
     const massimo = Math.max(...livelliPrima);
     // Il tipo si legge prima delle aggiunte: due copie dello stesso Pokémon non fanno uno specialista.
-    const tipo = tipoDiSquadra(posizioni.flatMap((pos) => specie[u16(squadra, pos + 4)] ?? []));
+    const tipo = limiti.temi?.[id] ?? tipoDiSquadra(posizioni.flatMap((pos) => specie[u16(squadra, pos + 4)] ?? []));
     if (massimo <= 1) continue; // voci segnaposto del gioco
     if (mondo && !fisso && !primaLotta) {
       const fatta = squadraStudiata(
@@ -404,6 +408,12 @@ export function generaLotte(
       const nuovaScheda = scheda.slice();
       nuovaScheda[0] = assegna ? scheda[0]! | CON_MOSSE : scheda[0]! & ~CON_MOSSE;
       record.file[id] = nuovaScheda;
+    } else if (casuali && !fisso && posizioni.some((pos) => !attaccaDaSolo(squadra, pos, mosse))) {
+      // Il rivale si tiene i suoi Pokémon: se uno resterebbe senza attacchi, le mosse si scrivono.
+      squadre.file[id] = conMosse(squadra, scheda[0]!, posizioni.map((pos) => conUnAttacco(u16(squadra, pos + 4), squadra[pos + 2]!, mosse)));
+      const nuovaScheda = scheda.slice();
+      nuovaScheda[0] = scheda[0]! | CON_MOSSE;
+      record.file[id] = nuovaScheda;
     } else if (casuali && !fisso && scheda[0]! & CON_MOSSE) {
       squadre.file[id] = senzaMosse(squadra, scheda[0]!, posizioni.length);
       const nuovaScheda = scheda.slice();
@@ -415,6 +425,19 @@ export function generaLotte(
   }
   riepilogo.squadre.sort((a, b) => a.allenatore - b.allenatore);
   return riepilogo;
+}
+
+/** Vero se tra le mosse che il gioco gli darebbe c'è un attacco, o se non ne conosce nessuno. */
+function attaccaDaSolo(squadra: Uint8Array, pos: number, mosse: DatiMosse): boolean {
+  const [id, livello] = [u16(squadra, pos + 4), squadra[pos + 2]!];
+  return mosse.potenza(id, livello) > 0 || !mosse.note(id, livello).some((m) => mosse.mossa(m).potenza > 0);
+}
+/** Le ultime quattro mosse, con almeno un attacco: l'ultimo che ha imparato. */
+function conUnAttacco(id: number, livello: number, mosse: DatiMosse): number[] {
+  const note = mosse.note(id, livello);
+  const attacco = note.filter((m) => mosse.mossa(m).potenza > 0).at(-1);
+  const ultime = note.slice(-4);
+  return attacco === undefined || ultime.includes(attacco) ? ultime : [attacco, ...note.slice(-3)];
 }
 
 /** Aggiunge le mosse e una bacca che cura all'ultimo (nel finale a tutti), a chi non ha già uno strumento. */

@@ -41,23 +41,25 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it"): string {
   ];
 
   if (r.starter) {
-    righe.push(riempi(t.starter, { elenco: r.starter.map(nome).join(", ") }), "");
+    righe.push(riempi(t.starter, { elenco: r.starter.map(nome).join(", ") }), ...(r.nomiVecchi ? [t.nomiVecchi] : []), "");
+  } else if (r.starterAssenti) {
+    righe.push(t.starterAssenti, "");
   }
 
   if (r.limiti.length > 0) {
     righe.push(t.limiti, ...r.limiti.map((l) => riempi(t.limite, { ...l, nome: tappa(l.nome) })), "");
   }
   if (r.attaccoMigliore) righe.push(t.attaccoMigliore, "");
-  if (r.lotte.squadre.some((s) => s.strategia)) righe.push(t.strategie, "");
+  if (r.lotte.squadre.some((s) => s.strategia)) righe.push(r.aperture ? t.strategie : t.strategieSemplici, "");
   if (r.regali.length > 0) {
-    righe.push(riempi(t.regalo, { elenco: r.regali.map((x) => tappa(x.tappa)).join(", ") }), "");
+    righe.push(riempi(r.regaliConMt ? t.regaloConMt : t.regalo, { elenco: r.regali.map((x) => tappa(x.tappa)).join(", ") }), "");
   } else if (o.regali) {
     righe.push(t.regaliAssenti, "");
   }
   if (r.negozi.length > 0) {
     const luoghi: Record<string, string> = t.luoghi;
     righe.push(t.merce);
-    if (!r.negozi.some((n) => n.negozio.startsWith("nero"))) righe.push(t.meandri);
+    if (!r.negozi.some((n) => /^(nero|sinnoh)/.test(n.negozio))) righe.push(t.meandri);
     for (const n of r.negozi) {
       righe.push(`${luoghi[n.negozio]}: ${n.oggetti.map((x) => `${strumento(x.id)} ${x.prezzo}₽`).join(", ")}`);
     }
@@ -89,20 +91,27 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it"): string {
   const zone = new Map(r.zone.filter((z) => z.cambi.length > 0).map((z) => [z.zona, z]));
   righe.push("", zone.size > 0 ? t.selvatici : t.selvaticiInvariati);
   if (zone.size > 0) {
+    const speciali: Record<string, string> = t.speciali;
+    const nomeZona = (z: number) => r.luoghi.get(z) ?? speciali[r.speciali.get(z) ?? ""] ?? `${t.zona} ${z + 1}`;
     const inViaggio = r.viaggio.map((v) => ({ titolo: riempi(t.prima, { tappa: tappa(v.tappa).toUpperCase() }), zone: v.zone }));
-    const viste = new Set(inViaggio.flatMap((v) => v.zone));
+    const viste = new Set([...inViaggio.flatMap((v) => v.zone), ...r.speciali.keys()]);
     const altre = [...zone.keys()].filter((z) => !viste.has(z));
-    for (const { titolo, zone: qui } of [...inViaggio, { titolo: t.altriLuoghi, zone: altre }]) {
-      const luoghi = raccogli(qui.flatMap((z) => zone.get(z) ?? []), (z) => r.luoghi.get(z) ?? `${t.zona} ${z + 1}`);
+    // I luoghi speciali dicono già da soli se si pesca.
+    const nomiSpeciali = new Set(Object.values(speciali));
+    for (const { titolo, zone: qui } of [
+      ...inViaggio, { titolo: t.altriLuoghi, zone: altre }, { titolo: t.titoloSpeciali, zone: [...r.speciali.keys()] },
+    ]) {
+      const luoghi = raccogli(qui.flatMap((z) => zone.get(z) ?? []), nomeZona);
       if (luoghi.size === 0) continue;
       righe.push("", titolo);
       for (const [luogo, cambi] of luoghi) {
         const elenco = (acqua: boolean) => [...cambi.values()].filter((c) => c.acqua === acqua)
           .map((c) => `${nome(c.da)} -> ${nome(c.a)}`).join(", ");
-        const parti = [elenco(false), elenco(true) && `${t.inAcqua} ${elenco(true)}`].filter(Boolean);
+        const parti = [elenco(false), elenco(true) && (nomiSpeciali.has(luogo) ? elenco(true) : `${t.inAcqua} ${elenco(true)}`)].filter(Boolean);
         righe.push(`${luogo}: ${parti.join(". ")}`);
       }
     }
+    if (r.specialiOriginali) righe.push("", t.specialiOriginali);
     righe.push("");
   }
   righe.push(riempi(t.mn, r.mn), "");

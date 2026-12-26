@@ -6,7 +6,8 @@ export type CodiceErrore =
   | "narc_non_valido"
   | "formato_inatteso"
   | "spazio_esaurito"
-  | "modifica_non_valida";
+  | "modifica_non_valida"
+  | "starter_inesistente";
 
 /** Errore previsto: l'interfaccia ne traduce il codice, il dettaglio serve a chi sviluppa. */
 export class ErroreRom extends Error {

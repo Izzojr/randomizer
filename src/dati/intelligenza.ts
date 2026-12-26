@@ -12,12 +12,12 @@ const C = {
 } as const;
 /** Script che valuta i danni, dentro l'archivio dell'intelligenza artificiale. */
 export const VALUTA_ATTACCHI = 1;
-const DANNO_MAGGIORE = 2;
+export const DANNO_MAGGIORE = 2;
 const DOPPIA = 4;
 const QUADRUPLA = 5;
-const PREMIO = 2;
+export const PREMIO = 2;
 /** Su 256: ogni tanto l'avversario sceglie altro, come nel gioco originale, così non è prevedibile. */
-const SENZA_PREMIO = 51;
+export const SENZA_PREMIO = 51;
 
 /** In origine il premio c'è solo contro una debolezza quadrupla (e il 31% delle volte manca). */
 const ORIGINALE = [C.seEfficacia, 0, QUADRUPLA, 0, 0, 0, 2, 0, 0, 0, C.fine, 0];
@@ -51,18 +51,18 @@ export function preferisciAttaccoMigliore(script: Byte): Byte | null {
 
 /** Script delle aperture: lo usa chi ha il bit 9 (vedi `INTELLIGENZA_APERTURE`). */
 export const APERTURE = 9;
-const CHI_ATTACCA = 1;
+export const CHI_ATTACCA = 1;
 /** Effetti delle mosse che cambiano il clima, con il numero del clima. */
-const EFFETTI_CLIMA = [[137, 1], [136, 2], [164, 3], [115, 4]] as const;
-const DISTORTOZONA = 259;
+export const EFFETTI_CLIMA = [[137, 1], [136, 2], [164, 3], [115, 4]] as const;
+export const DISTORTOZONA = 259;
 /** Riflesso, Schermoluce, Punte, Fielepunte e Levitoroccia. */
-const EFFETTI_CAMPO = [65, 35, 112, 249, 266];
+export const EFFETTI_CAMPO = [65, 35, 112, 249, 266];
 /** Danzaspada, Agilità, Congiura, Granfisico, Calmamente, Dragodanza, Eledanza, Gettaguscio, Codadiluce. */
-const EFFETTI_POTENZIANTI = [50, 52, 53, 208, 211, 212, 290, 308, 321];
+export const EFFETTI_POTENZIANTI = [50, 52, 53, 208, 211, 212, 290, 308, 321];
 /** Un attacco che manda KO vale 4 punti in più: il clima viene prima, schermi e trappole dopo. */
-const PUNTI = { clima: 5, campo: 3, potenzia: 2 } as const;
+export const PUNTI = { clima: 5, campo: 3, potenzia: 2 } as const;
 /** Su 256: chi si potenzia sempre appena entra sarebbe prevedibile. */
-const NON_SI_POTENZIA = 90;
+export const NON_SI_POTENZIA = 90;
 /** Con pochi PS non conviene preparare niente. */
 const PS_MINIMI = 40;
 

@@ -9,10 +9,9 @@ import {
 } from "../random/opzioni.ts";
 import { apriNarc } from "../core/narc.ts";
 import { idDi, leggiFile, type Rom } from "../core/nds.ts";
-import { ULTIMA_SPECIE } from "../dati/specie.ts";
-import { leggiNomi } from "../dati/testo.ts";
+import { nomiDa } from "../dati/nomi.ts";
+import { QUARTA, QUINTA } from "../giochi/generazioni.ts";
 import type { Profilo } from "../giochi/profili.ts";
-import { STARTER_ORIGINALI } from "../dati/starter.ts";
 // Dentro la pagina, non in un file a parte: così funziona anche aprendo la versione in un file solo.
 import Generatore from "../random/worker.ts?worker&inline";
 import { mascotte, PS } from "./creature.ts";
@@ -141,22 +140,23 @@ function scala(
 
 /** I nomi arrivano dalla ROM, quindi sono nella lingua del gioco. */
 async function preparaStarter(rom: Rom, profilo: Profilo) {
-  const nomi = leggiNomi(
-    apriNarc(await leggiFile(rom, idDi(rom, profilo.archivi.testi))), profilo.testi.specie, ULTIMA_SPECIE + 1,
-  );
+  negozi.value = PREDEFINITE.negozi;
+  negozi.disabled = false;
   starter.value = PREDEFINITE.starter;
+  scelti.hidden = true;
+  const generazione = profilo.generazione === 4 ? QUARTA : QUINTA;
+  const nomi = nomiDa(apriNarc(await leggiFile(rom, idDi(rom, profilo.archivi.testi))), profilo, "specie");
   starter.disabled = false;
   starter.querySelector<HTMLOptionElement>('[value="scelti"]')!.disabled = !nomi;
   scrivi(trova("#starter-aiuto"), () => testi.starterAiuto);
-  negozi.value = PREDEFINITE.negozi;
-  negozi.disabled = false;
-  scrivi(trova("#negozi-aiuto"), () => ("overlay" in profilo.negozi ? testi.negoziAiutoPrimi : testi.negoziAiuto));
-  regali.disabled = !profilo.regali;
-  scrivi(trova("#regali-aiuto"), () => (profilo.regali ? testi.regaliAiuto : testi.regaliNo));
-  scelti.hidden = true;
-  const elenco = (nomi ?? []).slice(0, ULTIMA_SPECIE + 1).map((nome, id) => ({ nome, id })).slice(1)
+  scrivi(trova("#negozi-aiuto"), () => (profilo.generazione === 4 ? testi.negoziAiutoQuarta
+    : "overlay" in profilo.negozi ? testi.negoziAiutoPrimi : testi.negoziAiuto));
+  const senzaRegali = profilo.generazione === 5 && !profilo.regali;
+  regali.disabled = senzaRegali;
+  scrivi(trova("#regali-aiuto"), () => (senzaRegali ? testi.regaliNo : profilo.generazione === 4 ? testi.regaliAiutoQuarta : testi.regaliAiuto));
+  const elenco = (nomi ?? []).slice(0, generazione.ultimaSpecie + 1).map((nome, id) => ({ nome, id })).slice(1)
     .sort((a, b) => a.nome.localeCompare(b.nome));
-  scelti.replaceChildren(...STARTER_ORIGINALI.map((originale, i) => {
+  scelti.replaceChildren(...generazione.starter.map((originale, i) => {
     const campo = crea("label", "", "campo");
     const menu = document.createElement("select");
     for (const { nome, id } of elenco) menu.add(new Option(nome, String(id), id === originale, id === originale));

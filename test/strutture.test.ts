@@ -18,7 +18,7 @@ const pokemon = (id: number, altro: Partial<Specie> = {}): Specie => ({
 });
 const dati = (note: (specie: number) => number[]): DatiMosse => ({
   mossa: (m) => ({ tipo: m === ACQUAGETTO ? ACQUA : 0, categoria: m === ACQUAGETTO ? 2 : 0, potenza: m === ACQUAGETTO ? 80 : 0, precisione: 100, priorita: 0, colpi: 1 }),
-  note: (s) => note(s), potenza: () => 80,
+  note: (s) => note(s), potenza: () => 80, mt: [], cuordileone: null,
 });
 
 describe("clima", () => {
@@ -50,7 +50,7 @@ describe("strategie di squadra", () => {
   const famiglie = analizzaFamiglie(specie);
   const conPioggia = dati((s) => (s <= 4 ? [ACQUAGETTO, PIOGGIADANZA] : [ACQUAGETTO]));
   const scegli = (seme: string, altro = {}, d = conPioggia) => scegliStruttura(
-    { grado: "boss", livello: 40, tipo: null, quanti: 6, esclusa: null, ...altro }, specie.slice(1), famiglie, d, casuale(seme, "x"), new Map(), true,
+    { grado: "boss", livello: 40, tipo: null, quanti: 6, esclusa: null, evolcondensa: true, ...altro }, specie.slice(1), famiglie, d, casuale(seme, "x"), new Map(), true,
   );
   const cento = Array.from({ length: 200 }, (_, i) => `S${i}`);
 

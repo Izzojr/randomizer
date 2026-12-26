@@ -1,7 +1,7 @@
 // Starter della quinta generazione. Punti da modificare ricavati da Universal Pokémon Randomizer FVX
 // (GPL-3.0). L'idea di conservare l'intestazione dei disegni e di scurire la tavolozza della
 // silhouette viene dal randomizer di Boundless Black 2 (Mancussso, FariVII PatcherHub).
-import { scriviU16, scriviU32, u16, u32, type Byte } from "../core/binario.ts";
+import { scriviU16, scriviU32, u16, type Byte } from "../core/binario.ts";
 import { apriBlz, apriLz11 } from "../core/compressione.ts";
 import { ErroreRom } from "../core/errori.ts";
 import type { Narc } from "../core/narc.ts";
@@ -222,18 +222,3 @@ export function cambiaTipi(
   }
   return testo;
 }
-
-/** Toglie il segno di compressione dalla voce dell'overlay. */
-export function voceNonCompressa(voce: Uint8Array): Byte {
-  const nuova = voce.slice() as Byte;
-  nuova[31] = voce[31]! & ~1;
-  return nuova;
-}
-/** Voce di un overlay che resta compresso, con la nuova lunghezza. */
-export function voceCompressa(voce: Uint8Array, lunghezza: number): Byte {
-  const nuova = voce.slice() as Byte;
-  scriviU32(nuova, 28, lunghezza | voce[31]! << 24);
-  return nuova;
-}
-export const overlayCompresso = (voce: Uint8Array) => (voce[31]! & 1) === 1;
-export const idFile = (voce: Uint8Array) => u32(voce, 24);

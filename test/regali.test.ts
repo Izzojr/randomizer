@@ -5,7 +5,8 @@ import { aggiungiRegalo, rigaDelRegalo, scriptMedaglia } from "../src/dati/regal
 import { leggiSpecie, LEGGENDARI } from "../src/dati/specie.ts";
 import { analizzaFamiglie, tettoForza } from "../src/random/famiglie.ts";
 import { codiceDa, DIFFICOLTA, difficoltaDi, opzioniDa, PREDEFINITE, type Opzioni } from "../src/random/opzioni.ts";
-import { MEDAGLIE_CON_REGALO, scegliRegali } from "../src/random/regali.ts";
+import { QUINTA } from "../src/giochi/generazioni.ts";
+import { scegliRegali } from "../src/random/regali.ts";
 import { testoBoss, testoRiepilogo } from "../src/random/riepilogo.ts";
 import { generaRom } from "../src/random/genera.ts";
 import { evoluzioni, romDiGioco, statistiche } from "./dati-finti.ts";
@@ -81,7 +82,7 @@ describe("regali dopo le palestre", () => {
   it("sceglie Pokémon forti, diversi e adatti al livello", () => {
     const specie = leggiSpecie(narc(statistiche()), narc(evoluzioni()));
     const famiglie = analizzaFamiglie(specie);
-    const occasioni = MEDAGLIE_CON_REGALO.map((medaglia, i) => ({ medaglia, livello: 25 + i * 15, prossimoTipo: i }));
+    const occasioni = QUINTA.tappeConRegalo.map((medaglia, i) => ({ medaglia, livello: 25 + i * 15, prossimoTipo: i }));
     const visti = new Set<string>();
     for (let n = 0; n < 20; n++) {
       const regali = scegliRegali(occasioni, specie, famiglie, opzioni({ seme: `R${n}` }), { starter: [10], selvatici: new Set() });

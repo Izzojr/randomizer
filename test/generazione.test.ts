@@ -393,7 +393,7 @@ describe("rivale e prime lotte", () => {
   const conLinee = leggiSpecie(narc(statistiche()), narc(vere));
   const parenti = analizzaFamiglie(conLinee);
   const conPotenza = (potenza: DatiMosse["potenza"]): DatiMosse => ({
-    mossa: () => ({ tipo: 0, categoria: 1, potenza: 50, precisione: 100, priorita: 0, colpi: 1 }), note: () => [33], potenza,
+    mossa: () => ({ tipo: 0, categoria: 1, potenza: 50, precisione: 100, priorita: 0, colpi: 1 }), note: () => [33], potenza, mt: [], cuordileone: null,
   });
   const genera = (seme: string, potenza?: DatiMosse["potenza"], altre: Partial<Opzioni> = {}, starter = [40, 10, 20]) => {
     const record = narc([new Uint8Array(16), ...lotte.map((l) => l.record)]);
@@ -486,6 +486,19 @@ describe("avversari temibili", () => {
           expect(potenza(p.specie)).toBe(50);
           expect(specie[p.specie]!.forza).toBeGreaterThanOrEqual(pisoForza(p.livello));
         }
+      }
+    }
+  });
+
+  it("con la Facile sono deboli, ma nessuno resta senza attacchi", () => {
+    const potenza = (id: number) => (id % 3 === 0 ? 0 : 40);
+    const mosse = { ...leggiMosse(narc([]), narc([])), potenza };
+    for (const seme of SEMI) {
+      const a = allenatori();
+      const r = generaLotte(narc(a.map((x) => x.record)), narc(a.map((x) => x.squadra)), specie, opzioni({ lotte: 1, seme }), { mosse });
+      for (const p of r.squadre.flatMap((s) => s.pokemon)) {
+        expect(potenza(p.specie)).toBe(40);
+        if (p.livello >= 20) expect(BABY.has(p.specie)).toBe(false);
       }
     }
   });
@@ -786,7 +799,7 @@ describe("starter", () => {
     });
   });
   const conLinee = leggiSpecie(narc(dati), narc(catena));
-  const scegli = (altre: Partial<Opzioni>) => scegliStarter(conLinee, opzioni(altre), () => 40);
+  const scegli = (altre: Partial<Opzioni>) => scegliStarter(conLinee, opzioni(altre), () => 40, 649);
 
   it("originali, equilibrati, a sorpresa o scelti a mano", () => {
     expect(scegli({})).toBeNull();

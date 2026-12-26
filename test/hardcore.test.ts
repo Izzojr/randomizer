@@ -78,6 +78,25 @@ describe("Hardcore", () => {
     }
   });
 
+  it("chi non sa attaccare resta fuori e gli allenatori comuni non hanno tutti lo stesso strumento", () => {
+    // Le specie pari conoscono solo il potenziamento.
+    const inermi = { ...mosse, note: (id: number, livello: number) => (id % 2 === 0 ? [14] : mosse.note(id, livello)), mt: [] };
+    const visti = new Set<number>();
+    for (const [lotte, seme] of [[3, "A"], [4, "B"]] as const) {
+      const a = allenatori();
+      const [record, squadre] = [narc(a.map((x) => x.record)), narc(a.map((x) => x.squadra))];
+      generaLotte(record, squadre, specie, opzioni({ seme, lotte }), { mosse: inermi, limiti: { primeLotte: [], insieme: [], boss: [6], fissi: [] } });
+      record.file.forEach((scheda, i) => {
+        if (i === 0) return;
+        for (const p of postiSquadra(scheda, squadre.file[i]!)) {
+          expect(u16(squadre.file[i]!, p + 4) % 2).toBe(1);
+          if (i !== 6) visti.add(u16(squadre.file[i]!, p + 8));
+        }
+      });
+    }
+    expect(visti.size).toBeGreaterThanOrEqual(8);
+  });
+
   it("la prima lotta del rivale è alla pari e solo con attacchi", () => {
     const { record, squadre, prima } = genera("A");
     const [scheda, s] = [record.file[5]!, squadre.file[5]!];

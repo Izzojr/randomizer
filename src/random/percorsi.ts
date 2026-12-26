@@ -53,9 +53,12 @@ interface Contesto {
   palestra: { tipo: number; utili: Set<number> } | null;
 }
 
-/** Modifica `narc.file`: un file per zona. Con `viaggio` le zone si riempiono nell'ordine in cui si visitano. */
+/**
+ * Modifica `narc.file`: un file per zona. Con `viaggio` le zone si riempiono nell'ordine in cui si visitano.
+ * `premi`: zone con un incontro difficile da trovare, che quindi è sempre una specie ambita.
+ */
 export function generaPercorsi(
-  narc: Narc, specie: readonly Specie[], o: Opzioni, viaggio: readonly TrattoDiViaggio[] = [],
+  narc: Narc, specie: readonly Specie[], o: Opzioni, viaggio: readonly TrattoDiViaggio[] = [], premi: ReadonlySet<number> = new Set(),
 ): ZonaCambiata[] {
   if (o.percorsi === 1 && o.livelli === 0) return [];
   const famiglie = analizzaFamiglie(specie);
@@ -103,7 +106,7 @@ export function generaPercorsi(
       const id = u16(dati, p.pos) & 0x7ff;
       if (!specie[id] || o.percorsi === 1 || (o.percorsi === 2 && !raro(p))) continue;
       const voce = daCambiare.get(chiaveDi(p)) ??
-        { originale: specie[id], livello: 100, rara: true, insolita: true, acqua: inAcqua(p) };
+        { originale: specie[id], livello: 100, rara: true, insolita: true, acqua: inAcqua(p), premio: premi.has(zona) };
       voce.livello = Math.min(voce.livello, dati[p.pos + 2]!);
       voce.rara &&= raro(p);
       voce.insolita &&= raro(p) || mosso(p);
@@ -140,6 +143,7 @@ interface Incontro {
   /** Solo in posti rari o "mossi". */
   insolita: boolean;
   acqua: boolean;
+  premio: boolean;
 }
 
 /** Applica un criterio, ma solo se resta almeno una specie. */
@@ -149,7 +153,7 @@ function sePossibile(elenco: Specie[], criterio: (s: Specie) => boolean): Specie
 }
 
 function sostituto(
-  { originale, livello, rara, insolita, acqua }: Incontro, famiglieQui: ReadonlySet<number>,
+  { originale, livello, rara, insolita, acqua, premio }: Incontro, famiglieQui: ReadonlySet<number>,
   { opzioni, pool, famiglie, usi, palestra }: Contesto, caso: Casuale,
 ): number {
   const usata = (s: Specie) => usi.get(s.id) ?? 0;
@@ -165,6 +169,11 @@ function sostituto(
   const aTema = (s: Specie) => opzioni.percorsi === 4 || opzioni.percorsi === 5 || acqua || s.tipi.some((t) => originale.tipi.includes(t));
   const nuovaFamiglia = (s: Specie) => !famiglieQui.has(famiglie.famiglia[s.id]!);
 
+  if (premio) {
+    const gemme = adatte.filter((s) => famiglie.gemme.has(s.id));
+    const meno = Math.min(...gemme.map(usata));
+    if (gemme.length > 0) return caso.scegli(gemme.filter((s) => usata(s) === meno)).id;
+  }
   if (rara && opzioni.percorsi >= 3 && livello >= 8 && livello <= 40 && caso.numero() < PROBABILITA_GEMMA) {
     const gemme = adatte.filter(
       (s) => famiglie.gemme.has(s.id) && aTema(s) && nuovaFamiglia(s) && usata(s) === 0,

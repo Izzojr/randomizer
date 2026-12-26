@@ -1,5 +1,5 @@
 // Squadre studiate: regole di Difficile e Hardcore. La seconda è pensata per la Hardcore Nuzlocke.
-import { MOSSA_CUORDILEONE, MT, type DatiMosse } from "../dati/mosse.ts";
+import { MOSSA_CUORDILEONE, type DatiMosse } from "../dati/mosse.ts";
 import { BABY, impara, LEGGENDARI, type Specie } from "../dati/specie.ts";
 import { debolezze, efficacia } from "../dati/tipi.ts";
 import type { Tappa } from "../giochi/profili.ts";
@@ -71,7 +71,7 @@ const DIFFICILE: Regole = {
   cureCampione: 3,
   premio: 1.2,
   stile: "comune",
-  obiettivi: [1, 1.2, 1.4, 2.3, 3, 5.8, 5, 4.3, 4.2, 1.6],
+  obiettivi: [1, 1.2, 1.4, 2.3, 3, 5.8, 5, 4.3, 4.2, 2],
   obiettiviLega: { compagno: 2.9, asso: 0.4 },
   leggendariNelFinale: false,
 };
@@ -95,7 +95,7 @@ const HARDCORE: Regole = {
   premio: 1.5,
   stile: "nuzlocke",
   obiettivi: [-0.8, 0.4, 0.2, 0, 0, -0.3, -0.1, 0.1, -1, -0.1],
-  obiettiviLega: { compagno: 3, asso: 2 },
+  obiettiviLega: { compagno: 4.6, asso: 2 },
   leggendariNelFinale: true,
 };
 export const REGOLE: Partial<Record<number, Regole>> = { 3: DIFFICILE, 4: HARDCORE };
@@ -129,7 +129,7 @@ const STRUMENTI_ALTRUI: ReadonlySet<number> = new Set([168, 343, 374]);
 export function repertorio(s: Specie, livello: number, dati: DatiMosse, conMt: boolean): readonly number[] {
   return ricorda(REPERTORI, dati, (s.id * 128 + livello) * 2 + Number(conMt), () => {
     const mosse = [...dati.note(s.id, livello)];
-    if (conMt) MT.forEach((m, bit) => { if (impara(s, bit) && !mosse.includes(m)) mosse.push(m); });
+    if (conMt) dati.mt.forEach((m, bit) => { if (impara(s, bit) && !mosse.includes(m)) mosse.push(m); });
     return mosse;
   });
 }
@@ -162,6 +162,10 @@ function attacchiDi(s: Specie, livello: number, dati: DatiMosse, mosse: readonly
     return [{ m, tipo, categoria, valore }];
   }).sort((a, b) => b.valore - a.valore || a.m - b.m);
 }
+
+/** Vero se a quel livello ha almeno un attacco che vale un turno: Magikarp con Splash e Ditto restano fuori. */
+export const haAttacchi = (s: Specie, livello: number, dati: DatiMosse) =>
+  attacchiDi(s, livello, dati, repertorio(s, livello, dati, usaMt(livello))).length > 0;
 
 /** Quanto è pericolosa una specie a quel livello: danno, resistenza e velocità. */
 export function pericolo(s: Specie, livello: number, dati: DatiMosse, conMt: boolean, campo = LIBERO): number {
@@ -227,7 +231,7 @@ const DA_EVOLCONDENSA: ReadonlySet<number> = new Set([82, 112, 113, 233, 356]);
 /** Oltre questo ritardo un Pokémon che poteva evolversi stona. */
 const RITARDO = 5;
 /** Vero per chi a quel livello dovrebbe già essere evoluto. */
-export const incompleto = (s: Specie, livello: number) => !DA_EVOLCONDENSA.has(s.id) &&
+export const incompleto = (s: Specie, livello: number, evolcondensa = true) => !(evolcondensa && DA_EVOLCONDENSA.has(s.id)) &&
   s.evoluzioni.some((e) => { const x = soglia(e); return x !== null && x + RITARDO <= livello; });
 
 /** Abilità che contano in una lotta uno contro uno, con un voto; le altre valgono 2. */
@@ -288,11 +292,13 @@ export interface Ricerca {
   leggendario?: number;
   /** Il campo su cui combatte la squadra, se ha una strategia. */
   campo?: Campo;
+  /** Falso se nel gioco non c'è Evolcondensa. */
+  evolcondensa?: boolean;
 }
 
 /** Chi può stare in una squadra di quel livello: evoluto quanto basta, non troppo forte e senza abilità dannose. */
-export function possibiliIn(r: Pick<Ricerca, "grado" | "livello" | "campo" | "leggendario">, pool: readonly Specie[], famiglie: Famiglie): Specie[] {
-  return pool.filter((s) => !BABY.has(s.id) && !incompleto(s, r.livello) && !zavorrato(s, r.campo?.clima ?? 0) &&
+export function possibiliIn(r: Pick<Ricerca, "grado" | "livello" | "campo" | "leggendario" | "evolcondensa">, pool: readonly Specie[], famiglie: Famiglie): Specie[] {
+  return pool.filter((s) => !BABY.has(s.id) && !incompleto(s, r.livello, r.evolcondensa) && !zavorrato(s, r.campo?.clima ?? 0) &&
     (r.leggendario === undefined || (LEGGENDARI.has(s.id) && s.forza <= r.leggendario)) &&
     famiglie.livelloMinimo[s.id]! <= r.livello + (r.grado === "boss" ? 3 : 0) &&
     s.forza <= tettoForza(r.livello) + (r.grado === "boss" && r.livello > POCHE_RISORSE ? 40 : 0));
@@ -303,7 +309,7 @@ export function scegliHardcore(
   r: Ricerca, pool: readonly Specie[], famiglie: Famiglie, caso: Casuale, dati: DatiMosse, regole: Regole,
 ): number {
   const conMt = usaMt(r.livello);
-  const possibili = possibiliIn(r, pool, famiglie).filter((s) => !r.usati.has(s.id));
+  const possibili = possibiliIn(r, pool, famiglie).filter((s) => !r.usati.has(s.id) && haAttacchi(s, r.livello, dati));
   const nemici = r.tipo === null ? [] : debolezze(r.tipo);
   const copre = (s: Specie) => nemici.some((n) => efficacia(n, s.tipi) < 1 &&
     attacchiDi(s, r.livello, dati, repertorio(s, r.livello, dati, conMt)).some((a) => efficacia(a.tipo, [n]) > 1));
@@ -329,27 +335,53 @@ export function scegliHardcore(
 /** Le MT danno a tutti attacchi di tipi diversi; nel primissimo percorso ancora no. */
 export const usaMt = (livello: number) => livello >= 7;
 
-/** Uno strumento per Pokémon; nella stessa squadra non si ripetono, bacche a parte. */
+/** La bacca che dimezza un colpo superefficace, nell'ordine dei tipi; contro il Normale non serve. */
+const BACCA_CONTRO: readonly number[] = [0, 189, 192, 190, 191, 195, 194, 196, 199, 184, 185, 187, 186, 193, 188, 197, 198];
+const [MUSCOLBANDA, SAGGIOCCHIALI, ABILCINTURA] = [266, 267, 268];
+/**
+ * Lo strumento di un allenatore qualunque: cambia da uno all'altro e cresce con il viaggio. Niente strumenti che
+ * dipendono dalla fortuna, come Rapidartigli: deciderebbero loro la lotta.
+ */
+export function strumentoComune(
+  s: Specie, livello: number, attacco: { tipo: number; categoria: number }, ultimo: boolean, usati: Set<number>, caso: Casuale,
+): number {
+  const cura = livello < 17 ? STRUMENTI.baccarancia : STRUMENTI.baccacedro;
+  const paure = BACCA_CONTRO.map((bacca, tipo) => ({ bacca, danno: efficacia(tipo, s.tipi) })).filter((x) => x.bacca > 0 && x.danno > 1);
+  const peggiore = paure.reduce((a, b) => (b.danno > a.danno ? b : a), { bacca: 0, danno: 1 }).bacca;
+  const potenzia = POTENZIA_TIPO[attacco.tipo]!;
+  const adatti = [
+    ...(ultimo ? [cura, cura, cura] : [potenzia, potenzia, cura]),
+    ...(livello >= 13 && peggiore ? [peggiore] : []),
+    ...(livello >= 20 ? [STRUMENTI.baccaprugna] : []),
+    ...(livello >= 25 ? [attacco.categoria === 1 ? MUSCOLBANDA : SAGGIOCCHIALI] : []),
+    ...(livello >= 35 ? [ABILCINTURA] : []),
+  ];
+  const nuovi = adatti.filter((x) => !usati.has(x));
+  const scelto = caso.scegli(nuovi.length > 0 ? nuovi : [cura]);
+  usati.add(scelto);
+  return scelto;
+}
+
+/** Lo strumento di chi conta: nella stessa squadra non si ripetono, bacche a parte. */
 export function strumentoHardcore(
-  s: Specie, livello: number, grado: Grado, ruolo: Ruolo, posto: "primo" | "mezzo" | "ultimo",
+  s: Specie, livello: number, ruolo: Ruolo, posto: "primo" | "mezzo" | "ultimo",
   primaMossa: number, usati: Set<number>,
   /** Lo strumento che serve alla strategia, per chi prepara il campo. */
   proprio?: number,
+  /** Gli strumenti dopo questo, nel gioco, non esistono. */
+  ultimo = Infinity,
 ): number {
-  const cura = livello < 17 && grado === "normale" ? STRUMENTI.baccarancia : STRUMENTI.baccacedro;
-  const proposte = grado === "normale"
-    ? [posto === "ultimo" ? cura : POTENZIA_TIPO[primaMossa]!, cura]
-    : [
-      ...(ruolo === "apertura" && proprio ? [proprio] : []),
-      ...(ruolo === "resistenza" ? [STRUMENTI.avanzi] : []),
-      ...(posto === "ultimo" ? [livello >= 30 ? STRUMENTI.avanzi : STRUMENTI.baccacedro] : []),
-      ...(posto === "primo" ? [STRUMENTI.focalnastro] : []),
-      ...(s.evoluzioni.length > 0 ? [STRUMENTI.evolcondensa] : []),
-      ...(ruolo === "attacco" && livello >= 35 ? [STRUMENTI.assorbisfera] : []),
-      ...(ruolo === "potenziamento" ? [STRUMENTI.baccaprugna] : []),
-      POTENZIA_TIPO[primaMossa]!, STRUMENTI.baccacedro,
-    ];
-  const scelto = proposte.find((x) => x === STRUMENTI.baccarancia || x === STRUMENTI.baccacedro || !usati.has(x)) ?? STRUMENTI.baccacedro;
+  const proposte = [
+    ...(ruolo === "apertura" && proprio ? [proprio] : []),
+    ...(ruolo === "resistenza" ? [STRUMENTI.avanzi] : []),
+    ...(posto === "ultimo" ? [livello >= 30 ? STRUMENTI.avanzi : STRUMENTI.baccacedro] : []),
+    ...(posto === "primo" ? [STRUMENTI.focalnastro] : []),
+    ...(s.evoluzioni.length > 0 ? [STRUMENTI.evolcondensa] : []),
+    ...(ruolo === "attacco" && livello >= 35 ? [STRUMENTI.assorbisfera] : []),
+    ...(ruolo === "potenziamento" ? [STRUMENTI.baccaprugna] : []),
+    POTENZIA_TIPO[primaMossa]!,
+  ];
+  const scelto = proposte.find((x) => x <= ultimo && (x === STRUMENTI.baccacedro || !usati.has(x))) ?? STRUMENTI.baccacedro;
   usati.add(scelto);
   return scelto;
 }

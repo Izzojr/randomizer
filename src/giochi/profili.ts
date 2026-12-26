@@ -4,6 +4,7 @@
 import { ErroreRom } from "../core/errori.ts";
 import type { Rom } from "../core/nds.ts";
 import type { TestoRegalo } from "../dati/regali.ts";
+import { PROFILI_QUARTA } from "./quarta.ts";
 
 export const NOMI_ARCHIVI = [
   "testi", "statistiche", "esperienza", "mosseApprese", "evoluzioni", "mosse",
@@ -21,6 +22,10 @@ export interface LimitiSquadre {
   boss: readonly number[];
   /** Lotte da non toccare: N con il solo drago leggendario. Cambiano al massimo i livelli. */
   fissi: readonly number[];
+  /** Tipo di palestre e Superquattro, dove la squadra originale non basta a capirlo. */
+  temi?: Readonly<Record<number, number>>;
+  /** Rivali e amici con uno starter. Se manca, si riconoscono dallo starter. */
+  rivali?: readonly number[];
 }
 
 /** Un punto della storia con uno o più boss. */
@@ -29,6 +34,8 @@ export interface Tappa {
   nome: string;
   /** Per ogni boss: storia e poi, se c'è, modalità Sfida. Il primo dà il limite di livello. */
   boss: readonly (readonly number[])[];
+  /** Altri boss che si affrontano in questa parte del viaggio, prima di quello che la chiude. */
+  altri?: readonly number[];
   /**
    * Luoghi che si aprono prima di questa tappa e dopo la precedente. Ogni luogo è l'elenco dei suoi
    * file degli incontri: nella Nuzlocke vale una cattura per luogo.
@@ -80,27 +87,53 @@ export interface DatiNegozi {
   inizioDimensioni: number;
 }
 
-export interface Profilo {
+interface ProfiloComune {
   codice: string;
   nome: string;
   lingua: string;
   /** "supportato" solo dopo una prova completa in emulatore con la ROM reale. */
   stato: "sperimentale" | "supportato";
-  archivi: Record<NomeArchivio, string>;
   /** Numeri dei file con i nomi, dentro l'archivio dei testi. */
   testi: { specie: number; strumenti: number; mosse: number; luoghi: number; allenatori: number; classi: number };
+  limiti: LimitiSquadre;
+  /** I boss della storia, in ordine di viaggio. */
+  tappe: readonly Tappa[];
+}
+
+/** Nero, Bianco, Nero 2 e Bianco 2. */
+export interface ProfiloQuinta extends ProfiloComune {
+  generazione: 5;
+  archivi: Record<NomeArchivio, string>;
   /** Tabella delle mappe, per sapere in che luogo si trova ogni zona di incontri. */
   mappe: { percorso: string; bit: number };
-  limiti: LimitiSquadre;
   starter: DatiStarter;
   negozi: DatiNegozi | NegoziNelCodice;
   /** Archivio con gli script che scelgono le mosse avversarie: si cambiano solo se sono quelli previsti. */
   intelligenza: string;
   /** Archivio e riga del messaggio "ha ricevuto…!"; null: per questo gioco i regali non ci sono ancora. */
   regali: ({ storia: string } & TestoRegalo) | null;
-  /** I boss della storia, in ordine di viaggio. */
-  tappe: readonly Tappa[];
 }
+
+/** Diamante, Perla e Platino. */
+export interface ProfiloQuarta extends ProfiloComune {
+  generazione: 4;
+  archivi: Record<Exclude<NomeArchivio, "script">, string>;
+  /** Script del gioco: servono solo a starter e regali, quindi se mancano la ROM va bene lo stesso. */
+  script: string;
+  /** Schermata della scelta iniziale: overlay con il codice, file del testo e file con le categorie del Pokédex. */
+  starter: { overlay: number; testo: number; categorie: number };
+  /** Vero per il Platino, che salva anche i bolli delle Ball degli allenatori. */
+  bolli: boolean;
+  /** Tabella delle mappe nel codice principale, elenco delle mappe e byte che occupa il numero del luogo. */
+  mappe: { tabella: number; elenco: string; byteNome: 1 | 2 };
+  /** Quante zone ha il gioco, livelli attesi in alcune ([zona, minimo, massimo]) e zone mai usate. */
+  zone: { quante: number; riscontri: readonly (readonly [number, number, number])[]; inutili: readonly number[] };
+  /** Archivio degli incontri fuori dalle zone, file dei tre gruppi degli alberi di miele, zone del giardino e della palude. */
+  speciali: { percorso: string; miele: readonly [number, number, number]; giardino: readonly number[]; palude: readonly number[] };
+  /** Posizione, nel codice principale, dell'indirizzo dei negozi; dati degli strumenti e primo numero senza dati. */
+  negozi: { puntatore: number; strumenti: string; primoVuoto: number };
+}
+export type Profilo = ProfiloQuinta | ProfiloQuarta;
 
 const COMUNI = {
   testi: "a/0/0/2", statistiche: "a/0/1/6", esperienza: "a/0/1/7",
@@ -251,10 +284,11 @@ const LINGUE = [
   ["S", "spagnolo"], ["J", "giapponese"], ["K", "coreano"],
 ] as const;
 
-export const PROFILI: Profilo[] = GIOCHI.flatMap((gioco) => LINGUE.map(([lettera, lingua]) => {
+/** Giochi della quinta generazione. */
+export const PROFILI: ProfiloQuinta[] = GIOCHI.flatMap((gioco) => LINGUE.map(([lettera, lingua]) => {
   const codice = gioco.prefisso + lettera;
   return {
-    codice, nome: `Pokémon Versione ${gioco.nome} (${lingua})`, lingua, stato: "sperimentale" as const,
+    generazione: 5 as const, codice, nome: `Pokémon Versione ${gioco.nome} (${lingua})`, lingua, stato: "sperimentale" as const,
     ...gioco.dati, negozi: "negozi" in gioco.dati ? gioco.dati.negozi : negoziPrimi(codice),
     // In Nero e Bianco giapponesi i nomi delle mosse stanno un file più avanti.
     testi: { ...gioco.dati.testi, ...(lettera === "J" && !("negozi" in gioco.dati) ? { mosse: 204 } : {}) },
@@ -262,7 +296,7 @@ export const PROFILI: Profilo[] = GIOCHI.flatMap((gioco) => LINGUE.map(([lettera
 }));
 
 export function riconosci(rom: Rom): Profilo {
-  const profilo = PROFILI.find((p) => p.codice === rom.codice);
+  const profilo = [...PROFILI, ...PROFILI_QUARTA].find((p) => p.codice === rom.codice);
   if (!profilo) {
     throw new ErroreRom("gioco_sconosciuto", `Codice ROM non riconosciuto: ${rom.codice}`);
   }

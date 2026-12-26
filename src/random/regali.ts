@@ -6,11 +6,10 @@ import type { Opzioni } from "./opzioni.ts";
 import { poolSpecie, utileContro } from "./percorsi.ts";
 import { casuale } from "./rng.ts";
 
-/** Medaglie dopo cui arriva un regalo: seconda, quarta, sesta e ottava (0 è la prima). */
-export const MEDAGLIE_CON_REGALO = [1, 3, 5, 7];
 const FINALE_MINIMO = 480;
 const FINALE_MASSIMO = 610;
 
+/** `medaglia`: tappa della storia dopo cui arriva il regalo. */
 export interface Occasione { medaglia: number; livello: number; prossimoTipo: number | null }
 
 export function scegliRegali(

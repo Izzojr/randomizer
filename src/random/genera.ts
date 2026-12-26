@@ -1,34 +1,43 @@
-import { leggi, u16, u32, type Byte } from "../core/binario.ts";
+import { u16, u32, type Byte } from "../core/binario.ts";
 import { apriBlz, chiudiBlz } from "../core/compressione.ts";
+import { leggiCodice } from "../core/codice.ts";
 import { ErroreRom } from "../core/errori.ts";
 import { ispeziona } from "../core/ispezione.ts";
 import { apriNarc, salvaNarc, type Narc } from "../core/narc.ts";
 import { idDi, leggiFile, type Rom } from "../core/nds.ts";
+import { idFile, overlayCompresso, voceCompressa, voceNonCompressa, voceOverlay } from "../core/overlay.ts";
 import { costruisciRom, margine, type Pezzo } from "../core/patch.ts";
 import { CON_MOSSE, CON_STRUMENTO, postiSquadra } from "../dati/allenatori.ts";
+import { apriArchivi, apriArchivio, narcOppureNiente } from "../dati/archivi.ts";
 import { posti } from "../dati/incontri.ts";
+import { apriSpeciali, type NomeSpeciale } from "../dati/incontri-speciali.ts";
 import { luoghiDelleZone } from "../dati/luoghi.ts";
+import { luoghiQuarta } from "../dati/luoghi-quarta.ts";
 import {
   arricchisciMeandri, rifornisci, rifornisciPrimi, vendiEvoluzioni, type MerceVoluta, type NegozioNuovo,
 } from "../dati/negozi.ts";
+import { rifornisciQuarta } from "../dati/negozi-quarta.ts";
 import { leggiMosse } from "../dati/mosse.ts";
 import { correggiIntelligenza } from "../dati/intelligenza.ts";
+import { correggiIntelligenzaQuarta } from "../dati/intelligenza-quarta.ts";
 import { aggiungiRegalo, rigaDelRegalo, scriptMedaglia, type Regalo } from "../dati/regali.ts";
-import { impara, leggiSpecie, MN, type Specie } from "../dati/specie.ts";
+import { impara, leggiSpecie, type Specie } from "../dati/specie.ts";
 import {
-  cambiaConsegna, cambiaNomeRivale, cambiaPunti, cambiaTipi, cambiaValigetta, cambiaVersi, idFile,
-  overlayCompresso, patratVisto, STARTER_ORIGINALI, trovaTipi, voceCompressa, voceNonCompressa, type Terna,
+  cambiaConsegna, cambiaNomeRivale, cambiaPunti, cambiaTipi, cambiaValigetta, cambiaVersi, patratVisto, trovaTipi, type Terna,
 } from "../dati/starter.ts";
-import { leggiNomi, leggiTesto } from "../dati/testo.ts";
-import type { DatiStarter, NegoziNelCodice, NomeArchivio, Profilo } from "../giochi/profili.ts";
+import { nomiDa } from "../dati/nomi.ts";
+import { leggiTesto } from "../dati/testo.ts";
+import { QUARTA, QUINTA, type Generazione } from "../giochi/generazioni.ts";
+import type { DatiStarter, NegoziNelCodice, Profilo, ProfiloQuarta, ProfiloQuinta } from "../giochi/profili.ts";
 import { velocizzaEsperienza } from "./esperienza.ts";
 import { senzaScambi, strumentiPerEvolvere, type EvoluzioneCambiata } from "./evoluzioni.ts";
 import { analizzaFamiglie } from "./famiglie.ts";
 import { luoghiPerTappa, preparaSfidanti } from "./giocatore.ts";
 import { generaLotte, tipoDiSquadra, type RiepilogoLotte } from "./lotte.ts";
 import { codiceDa, type Opzioni } from "./opzioni.ts";
-import { MEDAGLIE_CON_REGALO, scegliRegali } from "./regali.ts";
+import { scegliRegali } from "./regali.ts";
 import { scegliStarter } from "./starter.ts";
+import { apriStoria, cambiaStarterQuarta, mettiRegaliQuarta, salvaStoria } from "./storia-quarta.ts";
 import { generaPercorsi, type ZonaCambiata } from "./percorsi.ts";
 import type { Appuntamento } from "./studiate.ts";
 
@@ -40,6 +49,14 @@ export interface Riepilogo {
   evoluzioni: EvoluzioneCambiata[];
   /** I tre starter nuovi; null se sono quelli del gioco. */
   starter: Terna | null;
+  /** Vero se si volevano starter nuovi ma in questa ROM non è stato possibile. */
+  starterAssenti: boolean;
+  /** Vero se gli starter sono nuovi ma qualche dialogo può ancora nominare quelli originali. */
+  nomiVecchi: boolean;
+  /** Zone in più per alberi di miele e simili: numero della zona e nome. */
+  speciali: Map<number, NomeSpeciale>;
+  /** Vero se in questa ROM quegli incontri dovevano cambiare ma non è stato possibile. */
+  specialiOriginali: boolean;
   /** Negozi con merce nuova; vuoto se sono quelli originali. */
   negozi: NegozioNuovo[];
   /** Vero se i negozi andavano riforniti ma in questa ROM non è stato possibile. */
@@ -48,8 +65,12 @@ export interface Riepilogo {
   venditaEvoluzioni: NegozioNuovo[];
   /** Gli avversari in vantaggio preferiscono l'attacco più forte. */
   attaccoMigliore: boolean;
+  /** Vero se gli avversari sanno anche preparare il campo con le mosse, non solo con le abilità. */
+  aperture: boolean;
   /** Pokémon in regalo e dopo quale boss arrivano. */
   regali: (Regalo & { tappa: string })[];
+  /** Vero se il regalo arriva con la MT e, con la squadra piena, bisogna fare posto e tornare. */
+  regaliConMt: boolean;
   /** Livello del Pokémon più forte di ogni capopalestra; vuoto se le lotte sono originali. */
   limiti: { nome: string; livello: number }[];
   /** Specie selvatiche che possono imparare le mosse per avanzare. */
@@ -73,20 +94,11 @@ export async function generaRom(
   blob: Blob, o: Opzioni,
 ): Promise<{ rom: Blob; profilo: Profilo; riepilogo: Riepilogo }> {
   const { rom, profilo } = await ispeziona(blob);
-  const apri = async (nome: NomeArchivio): Promise<[number, Narc]> => {
-    const id = idDi(rom, profilo.archivi[nome]);
-    return [id, apriNarc(await leggiFile(rom, id))];
-  };
-
-  const [, statistiche] = await apri("statistiche");
-  const [idEvo, evoluzioni] = await apri("evoluzioni");
-  const [idIncontri, incontri] = await apri("selvatici");
-  const [idRecord, record] = await apri("allenatori");
-  const [idSquadre, squadre] = await apri("squadre");
-  const [idEsperienza, esperienza] = await apri("esperienza");
-  const [, testi] = await apri("testi");
-  const [, mosseApprese] = await apri("mosseApprese");
-  const [, mosse] = await apri("mosse");
+  // I Meandri Nascosti esistono solo nella quinta generazione.
+  const quinta = profilo.generazione === 5 ? profilo : null;
+  const generazione = quinta ? QUINTA : QUARTA;
+  const archivi = await apriArchivi(rom, profilo);
+  const { statistiche, evoluzioni, incontri, record, squadre, esperienza, testi, mosseApprese, mosse } = archivi;
 
   // Le specie si leggono prima di toccare le evoluzioni: le scelte partono dai dati originali.
   const specie = leggiSpecie(statistiche, evoluzioni);
@@ -95,70 +107,94 @@ export async function generaRom(
     const [scheda, squadra] = [record.file[id], squadre.file[id]];
     return scheda && squadra ? Math.max(0, ...postiSquadra(scheda, squadra).map((p) => squadra[p + 2]!)) : 0;
   };
-  const luoghi = luoghiPerTappa(profilo.tappe, incontri, (t) => Math.max(...t.boss.map(([id]) => livelloDi(id!))));
+  const tappe = archivi.zoneNote ? profilo.tappe : profilo.tappe.map((t) => ({ ...t, luoghi: [] }));
+  const luoghi = luoghiPerTappa(tappe, incontri, (t) => Math.max(...t.boss.map(([id]) => livelloDi(id!))));
   /** Tipo usato da ogni boss: serve solo se la tappa ne ha uno. */
   const tipi = profilo.tappe.map(({ boss }) => {
+    const noto = boss.length === 1 ? profilo.limiti.temi?.[boss[0]![0]!] : undefined;
+    if (noto !== undefined) return noto;
     const squadra = boss.length === 1 ? schierati(record.file[boss[0]![0]!], squadre.file[boss[0]![0]!]) : [];
     return tipoDiSquadra(squadra.flatMap((p) => specie[p.specie] ?? []));
   });
-  const zone = generaPercorsi(incontri, specie, o, luoghi.map((tratto, i) => ({ zone: tratto.flat(), tipo: tipi[i]! })));
-  const datiMosse = leggiMosse(mosseApprese, mosse);
-  const starter = scegliStarter(specie, o, datiMosse.potenza);
+  const speciali = !quinta && archivi.zoneNote ? await apriSpeciali(rom, profilo as ProfiloQuarta, incontri) : null;
+  const quanteZone = incontri.file.length;
+  const zoneSpeciali = new Map(speciali?.zone.map((z, i) => [quanteZone + i, z]));
+  incontri.file.push(...[...zoneSpeciali.values()].map((z) => z.dati));
+  const zone = generaPercorsi(
+    incontri, specie, o, luoghi.map((tratto, i) => ({ zone: tratto.flat(), tipo: tipi[i]! })),
+    new Set([...zoneSpeciali].flatMap(([zona, { premio }]) => (premio ? [zona] : []))),
+  );
+  const datiMosse = leggiMosse(mosseApprese, mosse, generazione);
+  const scelti = scegliStarter(specie, o, datiMosse.potenza, generazione.ultimaSpecie);
+  // Nella quarta generazione gli starter si possono cambiare solo se il codice è quello previsto: va saputo subito.
+  const storia = profilo.generazione === 4 && (scelti || o.regali) ? await apriStoria(rom, profilo, testi) : null;
+  const sceltaQuarta = storia && scelti ? await cambiaStarterQuarta(rom, profilo as ProfiloQuarta, storia, scelti) : null;
+  const starter = quinta || sceltaQuarta ? scelti : null;
   const primi = () => profilo.limiti.primeLotte.map((id) => squadre.file[id] ? u16(squadre.file[id], 4) : 0);
   const rivalePrima = primi();
-  const terna = starter ?? STARTER_ORIGINALI;
-  const idIntelligenza = o.lotte >= 3 ? rom.percorsi.get(profilo.intelligenza) : undefined;
+  const terna = starter ?? generazione.starter;
+  const idIntelligenza = quinta && o.lotte >= 3 ? rom.percorsi.get(quinta.intelligenza) : undefined;
   const scelte = idIntelligenza === undefined ? null : await narcOppureNiente(rom, idIntelligenza);
-  const intelligenza = scelte ? correggiIntelligenza(scelte) : { attaccoMigliore: false, aperture: false };
+  const nelCodice = !quinta && o.lotte >= 3 ? await correggiIntelligenzaQuarta(rom) : null;
+  const intelligenza = scelte ? correggiIntelligenza(scelte) : { attaccoMigliore: nelCodice !== null, aperture: nelCodice !== null };
   const lotte = generaLotte(record, squadre, specie, o, {
     mosse: datiMosse, limiti: profilo.limiti, starter: terna,
     sfidanti: luoghi.length === 0 ? null
       : preparaSfidanti(incontri, luoghi, specie, famiglie, datiMosse, terna, o.seme),
-    appuntamenti: appuntamentiDi(profilo), aperture: intelligenza.aperture,
+    appuntamenti: appuntamentiDi(profilo), aperture: intelligenza.aperture, generazione,
   });
   const rivaleDopo = primi();
   velocizzaEsperienza(esperienza, o.esperienza);
   const cambiate = o.evoluzioniSenzaScambi ? senzaScambi(evoluzioni) : [];
 
-  const modifiche = new Map<number, Byte>(
-    ([[idEvo, evoluzioni], [idIncontri, incontri], [idRecord, record], [idSquadre, squadre],
-      [idEsperienza, esperienza]] as const).map(([id, narc]) => [id, salvaNarc(narc)]),
-  );
+  const modifiche = archivi.salva();
+  if (speciali && o.percorsi > 1) modifiche.set(...speciali.salva(incontri.file.slice(quanteZone)));
   const altri: Pezzo[] = [];
-  const [idScript, script] = await apri("script");
-  const consegna = script.file[profilo.starter.script];
-  const giapponese = profilo.codice.endsWith("J");
-  if (starter && !consegna) throw new ErroreRom("formato_inatteso", "Script degli starter assente.");
-  if (!profilo.starter.punti && consegna) {
-    const nomi = new Map(rivalePrima.map((s, i) => [s, rivaleDopo[i]!]));
-    const nuova = cambiaNomeRivale(consegna, nomi);
-    script.file[profilo.starter.script] = starter ? cambiaConsegna(nuova, starter, giapponese) : nuova;
-  } else if (profilo.starter.punti && starter) {
-    cambiaPunti(script, profilo.starter.punti, starter);
-    // Serve solo al Pokédex: se l'archivio non entra più al suo posto, si lascia com'era.
-    const { inizio, fine } = rom.fat[idScript]!;
-    script.file[profilo.starter.script] = patratVisto(consegna!, giapponese);
-    if (salvaNarc(script).length > fine - inizio + await margine(rom, fine)) script.file[profilo.starter.script] = consegna!;
-  }
-  if (starter) altri.push(...await vestiStarter(rom, profilo.starter, testi, starter, specie, modifiche));
-
-  const regali = o.regali && profilo.regali ? await mettiRegali(rom, idScript, script, profilo.regali, scegliRegali(
-    MEDAGLIE_CON_REGALO.map((medaglia) => ({
+  const regali: (Regalo & { medaglia: number })[] = [];
+  const voluti = !o.regali || (quinta && !quinta.regali) ? [] : scegliRegali(
+    generazione.tappeConRegalo.map((medaglia) => ({
       medaglia, livello: Math.max(1, livelloDi(profilo.tappe[medaglia]!.boss[0]![0]!) - 2),
       prossimoTipo: tipi[medaglia + 1] ?? null,
     })), specie, famiglie, o, { starter: terna, selvatici: selvaticiIn(incontri) },
-  )) : [];
-  modifiche.set(idScript, salvaNarc(script));
-
+  );
+  if (storia) {
+    if (sceltaQuarta) {
+      modifiche.set(...sceltaQuarta.overlay);
+      altri.push(...sceltaQuarta.pezzi);
+    }
+    regali.push(...await mettiRegaliQuarta(rom, profilo as ProfiloQuarta, storia, voluti));
+    for (const [id, dati] of salvaStoria(storia)) modifiche.set(id, dati);
+  }
+  if (quinta) {
+    const { pezzi, ricevuti } = await cambiaScript(rom, quinta, testi, specie, starter, modifiche, {
+      rivale: new Map(rivalePrima.map((s, i) => [s, rivaleDopo[i]!])),
+      regali: voluti,
+    });
+    altri.push(...pezzi);
+    regali.push(...ricevuti);
+  }
   if (scelte && (intelligenza.attaccoMigliore || intelligenza.aperture)) modifiche.set(idIntelligenza!, salvaNarc(scelte));
+  if (nelCodice) {
+    modifiche.set(nelCodice.id, nelCodice.dati);
+    altri.push(nelCodice.voce);
+  }
 
   let negozi: NegozioNuovo[] = [];
   let venditaEvoluzioni: NegozioNuovo[] = [];
   const riforniti = o.negozi === "riforniti" || (o.negozi === "auto" && o.lotte === 4);
   const perEvolvere = strumentiPerEvolvere(cambiate);
-  if ("overlay" in profilo.negozi) {
+  if (!quinta) {
     const fatto = riforniti || perEvolvere.length > 0
-      ? await negoziNelCodice(rom, profilo.negozi, { riforniti, evoluzioni: perEvolvere }) : null;
+      ? await negoziQuarta(rom, profilo as ProfiloQuarta, { riforniti, evoluzioni: perEvolvere }) : null;
+    if (fatto) {
+      negozi = fatto.elenco;
+      venditaEvoluzioni = fatto.evoluzioni;
+      modifiche.set(...fatto.strumenti);
+      altri.push(...fatto.pezzi);
+    }
+  } else if ("overlay" in quinta.negozi) {
+    const fatto = riforniti || perEvolvere.length > 0
+      ? await negoziNelCodice(rom, quinta.negozi, { riforniti, evoluzioni: perEvolvere }) : null;
     if (fatto) {
       negozi = fatto.elenco;
       venditaEvoluzioni = fatto.evoluzioni;
@@ -166,15 +202,15 @@ export async function generaRom(
       altri.push(fatto.voce);
     }
   } else {
-    const { merce, dimensioni, strumenti } = profilo.negozi;
+    const { merce, dimensioni, strumenti } = quinta.negozi;
     const [idMerce, idDimensioni, idStrumenti] = [merce, dimensioni, strumenti].map((p) => (
       riforniti ? idDi(rom, p) : rom.percorsi.get(p)));
     if (idMerce !== undefined && idDimensioni !== undefined && idStrumenti !== undefined && (riforniti || perEvolvere.length > 0)) {
       const narcMerce = apriNarc(await leggiFile(rom, idMerce));
       const narcStrumenti = apriNarc(await leggiFile(rom, idStrumenti));
       let quantita = await leggiFile(rom, idDimensioni);
-      if (riforniti) ({ dimensioni: quantita, elenco: negozi } = rifornisci(narcMerce, quantita, narcStrumenti, profilo.negozi));
-      const vendita = perEvolvere.length > 0 ? vendiEvoluzioni(narcMerce, quantita, narcStrumenti, profilo.negozi, perEvolvere) : null;
+      if (riforniti) ({ dimensioni: quantita, elenco: negozi } = rifornisci(narcMerce, quantita, narcStrumenti, quinta.negozi));
+      const vendita = perEvolvere.length > 0 ? vendiEvoluzioni(narcMerce, quantita, narcStrumenti, quinta.negozi, perEvolvere) : null;
       if (vendita) ({ dimensioni: quantita, elenco: venditaEvoluzioni } = vendita);
       if (riforniti || vendita) {
         modifiche.set(idMerce, salvaNarc(narcMerce));
@@ -183,8 +219,8 @@ export async function generaRom(
       }
     }
   }
-  if (riforniti && !("overlay" in profilo.negozi)) {
-    const idMeandri = idDi(rom, profilo.negozi.meandri);
+  if (riforniti && quinta && !("overlay" in quinta.negozi)) {
+    const idMeandri = idDi(rom, quinta.negozi.meandri);
     const meandri = apriNarc(await leggiFile(rom, idMeandri));
     arricchisciMeandri(meandri);
     modifiche.set(idMeandri, salvaNarc(meandri));
@@ -204,21 +240,27 @@ export async function generaRom(
       lotte,
       evoluzioni: cambiate,
       starter,
+      starterAssenti: scelti !== null && starter === null,
+      nomiVecchi: sceltaQuarta?.nomiVecchi ?? false,
+      speciali: new Map([...zoneSpeciali].map(([zona, { nome }]) => [zona, nome])),
+      specialiOriginali: !quinta && !speciali,
       negozi,
       negoziAssenti: riforniti && negozi.length === 0,
       venditaEvoluzioni,
       attaccoMigliore: intelligenza.attaccoMigliore,
+      aperture: intelligenza.aperture,
       regali: regali.map(({ medaglia, specie: s, livello }) => ({ tappa: profilo.tappe[medaglia]!.nome, specie: s, livello })),
+      regaliConMt: !quinta,
       limiti,
-      mn: contaMn(incontri, specie),
+      mn: contaMn(incontri, specie, generazione.mn),
       boss: o.lotte === 0 ? [] : profilo.tappe.flatMap((t) => t.boss.flatMap(([id]) => {
         const pokemon = schierati(record.file[id!], squadre.file[id!]);
         return pokemon.length > 0 ? [{ tappa: t.nome, allenatore: id!, pokemon }] : [];
       })),
       viaggio: profilo.tappe.map((t, i) => ({ tappa: t.nome, zone: (luoghi[i] ?? []).flat() })),
-      nomi: leggiNomi(testi, profilo.testi.specie, 650),
-      strumenti: leggiNomi(testi, profilo.testi.strumenti, 500),
-      mosse: leggiNomi(testi, profilo.testi.mosse, 500),
+      nomi: nomiDa(testi, profilo, "specie"),
+      strumenti: nomiDa(testi, profilo, "strumenti"),
+      mosse: nomiDa(testi, profilo, "mosse"),
       luoghi: await nomiLuoghi(rom, profilo, testi),
       allenatori: nomiAllenatori(record, profilo, testi),
     },
@@ -238,19 +280,21 @@ function schierati(scheda: Byte | undefined, squadra: Byte | undefined): Schiera
 
 /** Servono solo alle istruzioni: se qualcosa non torna si resta senza nomi, ma la ROM si crea lo stesso. */
 async function nomiLuoghi(rom: Rom, profilo: Profilo, testi: Narc): Promise<Map<number, string>> {
-  const nomi = leggiNomi(testi, profilo.testi.luoghi, 50);
-  const id = rom.percorsi.get(profilo.mappe.percorso);
+  const nomi = nomiDa(testi, profilo, "luoghi");
+  const id = rom.percorsi.get(profilo.generazione === 5 ? profilo.mappe.percorso : profilo.mappe.elenco);
   if (!nomi || id === undefined) return new Map();
-  const mappe = apriNarc(await leggiFile(rom, id)).file[0] ?? new Uint8Array();
-  return new Map([...luoghiDelleZone(mappe, profilo.mappe.bit)].flatMap(([zona, numeri]) => {
+  const dati = await leggiFile(rom, id);
+  const zone = profilo.generazione === 5 ? luoghiDelleZone(apriNarc(dati).file[0] ?? new Uint8Array(), profilo.mappe.bit)
+    : luoghiQuarta((await leggiCodice(rom)).dati, dati, profilo);
+  return new Map([...zone].flatMap(([zona, numeri]) => {
     const nome = numeri.map((n) => nomi[n]).filter(Boolean).join(" / ");
     return nome ? [[zona, nome]] : [];
   }));
 }
 
 function nomiAllenatori(record: Narc, profilo: Profilo, testi: Narc): Map<number, string> {
-  const nomi = leggiNomi(testi, profilo.testi.allenatori, 300);
-  const classi = leggiNomi(testi, profilo.testi.classi, 50);
+  const nomi = nomiDa(testi, profilo, "allenatori");
+  const classi = nomiDa(testi, profilo, "classi");
   return new Map(record.file.flatMap((scheda, id) => {
     const nome = nomi?.[id]?.trim();
     return id > 0 && nome ? [[id, [classi?.[scheda[1]!]?.trim(), nome].filter(Boolean).join(" ")]] : [];
@@ -262,9 +306,43 @@ export function appuntamentiDi(profilo: Pick<Profilo, "tappe" | "limiti">): Map<
   const ultima = profilo.tappe.length - 1;
   const mappa = new Map<number, Appuntamento>(profilo.limiti.boss.map((id) => [id, { tappa: ultima, finale: "compagno" }]));
   profilo.tappe.forEach((t, tappa) => {
+    for (const id of t.altri ?? []) mappa.set(id, { tappa });
     for (const id of t.boss.flat()) mappa.set(id, { tappa, ...(t.finale ? { finale: t.finale } : {}), ...(t.lega ? { lega: true } : {}), ...(t.culmine ? { culmine: true } : {}) });
   });
   return mappa;
+}
+
+/** Negozi di Diamante, Perla e Platino; null se non sono dove dovrebbero. */
+async function negoziQuarta(rom: Rom, { negozi }: ProfiloQuarta, voluta: MerceVoluta) {
+  const id = rom.percorsi.get(negozi.strumenti);
+  const strumenti = id === undefined ? null : await narcOppureNiente(rom, id);
+  const fatto = strumenti && rifornisciQuarta(await leggiCodice(rom), strumenti, negozi, voluta);
+  return fatto ? { ...fatto, strumenti: [id!, salvaNarc(strumenti)] as const } : null;
+}
+
+/** Script del gioco: starter nuovi, nome del Pokémon del rivale e regali dei capipalestra. Aggiunge i file a `modifiche`. */
+async function cambiaScript(
+  rom: Rom, profilo: ProfiloQuinta, testi: Narc, specie: readonly Specie[], starter: Terna | null, modifiche: Map<number, Byte>,
+  { rivale, regali }: { rivale: ReadonlyMap<number, number>; regali: readonly (Regalo & { medaglia: number })[] },
+): Promise<{ pezzi: Pezzo[]; ricevuti: (Regalo & { medaglia: number })[] }> {
+  const [idScript, script] = await apriArchivio(rom, profilo.archivi.script);
+  const consegna = script.file[profilo.starter.script];
+  const giapponese = profilo.codice.endsWith("J");
+  if (starter && !consegna) throw new ErroreRom("formato_inatteso", "Script degli starter assente.");
+  if (!profilo.starter.punti && consegna) {
+    const nuova = cambiaNomeRivale(consegna, rivale);
+    script.file[profilo.starter.script] = starter ? cambiaConsegna(nuova, starter, giapponese) : nuova;
+  } else if (profilo.starter.punti && starter) {
+    cambiaPunti(script, profilo.starter.punti, starter);
+    // Serve solo al Pokédex: se l'archivio non entra più al suo posto, si lascia com'era.
+    const { inizio, fine } = rom.fat[idScript]!;
+    script.file[profilo.starter.script] = patratVisto(consegna!, giapponese);
+    if (salvaNarc(script).length > fine - inizio + await margine(rom, fine)) script.file[profilo.starter.script] = consegna!;
+  }
+  const pezzi = starter ? await vestiStarter(rom, profilo.starter, testi, starter, specie, modifiche) : [];
+  const ricevuti = profilo.regali && regali.length > 0 ? await mettiRegali(rom, idScript, script, profilo.regali, regali) : [];
+  modifiche.set(idScript, salvaNarc(script));
+  return { pezzi, ricevuti };
 }
 
 /** Disegni, versi e testi della scelta iniziale. Aggiunge i file a `modifiche`. */
@@ -298,26 +376,6 @@ async function vestiStarter(
   const chiuso = dove.punti && overlayCompresso(voce) ? chiudiBlz(versi) : null;
   modifiche.set(id, chiuso ?? versi);
   return [{ inizio, dati: chiuso ? voceCompressa(voce, chiuso.length) : voceNonCompressa(voce) }];
-}
-
-/** Per gli archivi facoltativi: se non sono come previsto, si fa senza. */
-async function narcOppureNiente(rom: Rom, id: number): Promise<Narc | null> {
-  try {
-    return apriNarc(await leggiFile(rom, id));
-  } catch (e) {
-    if (e instanceof ErroreRom) return null;
-    throw e;
-  }
-}
-
-/** Tabella degli overlay: 32 byte per voce, numero dell'overlay in testa. */
-async function voceOverlay(rom: Rom, numero: number): Promise<{ inizio: number; voce: Byte }> {
-  const inizio = u32(rom.intestazione, 0x50) + numero * 32;
-  const voce = await leggi(rom.blob, inizio, inizio + 32);
-  if (numero * 32 + 32 > u32(rom.intestazione, 0x54) || u32(voce, 0) !== numero) {
-    throw new ErroreRom("formato_inatteso", `Overlay ${numero} assente.`);
-  }
-  return { inizio, voce };
 }
 
 /**
@@ -365,7 +423,7 @@ function selvaticiIn(incontri: Narc): Set<number> {
  * si mettono solo i regali che entrano nello spazio libero subito dopo, a partire dai primi.
  */
 async function mettiRegali<R extends Regalo & { medaglia: number }>(
-  rom: Rom, idScript: number, script: Narc, { storia, ...testo }: NonNullable<Profilo["regali"]>, voluti: readonly R[],
+  rom: Rom, idScript: number, script: Narc, { storia, ...testo }: NonNullable<ProfiloQuinta["regali"]>, voluti: readonly R[],
 ): Promise<R[]> {
   const idStoria = rom.percorsi.get(storia);
   const testi = idStoria === undefined ? undefined : apriNarc(await leggiFile(rom, idStoria)).file[testo.file];
@@ -388,9 +446,9 @@ async function mettiRegali<R extends Regalo & { medaglia: number }>(
   return messi;
 }
 
-function contaMn(incontri: Narc, specie: readonly Specie[]): Riepilogo["mn"] {
+function contaMn(incontri: Narc, specie: readonly Specie[], mn: Generazione["mn"]): Riepilogo["mn"] {
   const presenti = selvaticiIn(incontri);
   const conta = (bit: number) =>
     [...presenti].filter((id) => specie[id] && impara(specie[id], bit)).length;
-  return { taglio: conta(MN.taglio), surf: conta(MN.surf), forza: conta(MN.forza) };
+  return { taglio: conta(mn.taglio), surf: conta(mn.surf), forza: conta(mn.forza) };
 }

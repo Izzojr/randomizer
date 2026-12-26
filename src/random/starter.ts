@@ -1,5 +1,6 @@
+import { ErroreRom } from "../core/errori.ts";
 import type { PotenzaMassima } from "../dati/mosse.ts";
-import { ULTIMA_SPECIE, type Specie } from "../dati/specie.ts";
+import type { Specie } from "../dati/specie.ts";
 import type { Terna } from "../dati/starter.ts";
 import { analizzaFamiglie, evolvi, tettoForza } from "./famiglie.ts";
 import type { Opzioni } from "./opzioni.ts";
@@ -9,12 +10,13 @@ import { casuale } from "./rng.ts";
 const LIVELLO_STARTER = 5;
 
 /** I tre starter nuovi, oppure null se restano quelli del gioco. */
-export function scegliStarter(specie: readonly Specie[], o: Opzioni, potenza: PotenzaMassima): Terna | null {
+export function scegliStarter(specie: readonly Specie[], o: Opzioni, potenza: PotenzaMassima, ultimaSpecie: number): Terna | null {
   if (o.starter === "originali") return null;
   if (o.starter === "scelti") {
     const [a, b, c] = o.starterScelti;
-    if (!a || !b || !c || new Set(o.starterScelti).size !== 3 ||
-        o.starterScelti.some((id) => id > ULTIMA_SPECIE)) throw new Error("Servono tre starter diversi.");
+    if (!a || !b || !c || new Set(o.starterScelti).size !== 3) throw new Error("Servono tre starter diversi.");
+    // Può succedere con un codice preso da un gioco più recente.
+    if (o.starterScelti.some((id) => id > ultimaSpecie)) throw new ErroreRom("starter_inesistente", "Starter di un altro gioco.");
     return [a, b, c];
   }
   const caso = casuale(o.seme, "starter");

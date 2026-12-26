@@ -139,14 +139,14 @@ const SQUADRA_AMPIA = 5;
  * `usate`: quante volte è già uscita nella partita, per non ripeterla.
  */
 export function scegliStruttura(
-  r: { grado: Grado; livello: number; tipo: number | null; quanti: number; esclusa: Struttura | null }, pool: readonly Specie[], famiglie: Famiglie,
+  r: { grado: Grado; livello: number; tipo: number | null; quanti: number; esclusa: Struttura | null; evolcondensa: boolean }, pool: readonly Specie[], famiglie: Famiglie,
   dati: DatiMosse, caso: Casuale, usate: ReadonlyMap<NomeStruttura, number>, aperture: boolean,
 ): Struttura | null {
   if (r.quanti < 3 || (caso.numero() < SENZA_STRATEGIA[r.grado] && !r.esclusa)) return null;
   const delTipo = (s: Specie) => r.tipo === null || s.tipi.includes(r.tipo);
   const adatte = STRUTTURE.flatMap((t) => {
     if (t === r.esclusa || (t.apre.length > 0 && r.livello < LIVELLO_CAMPO)) return [];
-    const possibili = possibiliIn({ grado: r.grado, livello: r.livello, campo: t.campo }, pool, famiglie);
+    const possibili = possibiliIn({ grado: r.grado, livello: r.livello, campo: t.campo, evolcondensa: r.evolcondensa }, pool, famiglie);
     if (t.apre.length > 0) {
       const guide = possibili.filter((s) => (delTipo(s) || r.quanti >= SQUADRA_AMPIA) &&
         (aperture ? comeApre(t, s, r.livello, dati) !== null : comeApre(t, s, r.livello, dati) === "abilita"));

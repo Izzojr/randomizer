@@ -10,11 +10,14 @@ import { apriNarc, salvaNarc, type Narc } from "../src/core/narc.ts";
 import { apriRom, idDi, leggiFile } from "../src/core/nds.ts";
 import { costruisciRom, inizioAreaDsi } from "../src/core/patch.ts";
 import { CON_MOSSE, CON_STRUMENTO, passo, postiSquadra } from "../src/dati/allenatori.ts";
+import { apriArchivi } from "../src/dati/archivi.ts";
 import { correggiIntelligenza } from "../src/dati/intelligenza.ts";
+import { correggiIntelligenzaQuarta } from "../src/dati/intelligenza-quarta.ts";
 import { aggiungiRegalo, scriptMedaglia } from "../src/dati/regali.ts";
-import { ULTIMA_SPECIE } from "../src/dati/specie.ts";
+import { QUARTA, QUINTA } from "../src/giochi/generazioni.ts";
 import { riconosci } from "../src/giochi/profili.ts";
 import { generaRom } from "../src/random/genera.ts";
+import { apriStoria, mettiRegaliQuarta, salvaStoria } from "../src/random/storia-quarta.ts";
 import { opzioniDa } from "../src/random/opzioni.ts";
 import { testoBoss, testoRiepilogo } from "../src/random/riepilogo.ts";
 import { INTELLIGENZA_APERTURE, INTELLIGENZA_PIENA } from "../src/random/studiate.ts";
@@ -24,8 +27,9 @@ const [cartellaOrigine = "../Originale", cartellaUscita = "../Lavoro"] = process
 
 /** Le ROM da provare. "veloce": avversari al livello 3; alla prima palestra una strategia e un regalo. */
 const PROVE = [
-  { nome: "PROVA-VELOCE2", codice: "P3.L2.E1.G0.W0.X0.A1.N2.R0.S0.VELOCE2", veloce: true },
-  { nome: "HARDCORE8", codice: "P6.L4.E1.G0.W10.X1.A0.N0.R1.S0.HARDCORE8", veloce: false },
+  // In Diamante, Perla e Platino anche gli starter sono nuovi, perché lì sono da provare.
+  { nome: "PROVA-VELOCE2", codice: "P3.L2.E1.G0.W0.X0.A1.N2.R0.S0.VELOCE2", quarta: "P3.L2.E1.G0.W0.X0.A1.N2.R0.S1.VELOCE2", veloce: true },
+  { nome: "HARDCORE9", codice: "P6.L4.E1.G0.W10.X1.A0.N0.R1.S0.HARDCORE9", quarta: "P6.L4.E1.G0.W10.X1.A0.N0.R1.S0.HARDCORE9", veloce: false },
 ];
 const LIVELLO_VELOCE = 3;
 /** Kadabra al livello 36: sale di un livello e deve diventare Alakazam, senza scambio. */
@@ -49,19 +53,20 @@ function esci(messaggio: string): never {
 if (!existsSync(cartellaOrigine)) esci(`Non trovo la cartella ${resolve(cartellaOrigine)}.`);
 mkdirSync(cartellaUscita, { recursive: true });
 const trovate = readdirSync(cartellaOrigine).filter((f) => f.toLowerCase().endsWith(".nds"));
-const riconosciute: { file: string; blob: Blob; nome: string }[] = [];
+const riconosciute: { file: string; blob: Blob; nome: string; quarta: boolean }[] = [];
 for (const file of trovate) {
   const percorso = join(cartellaOrigine, file);
   try {
     const blob = await openAsBlob(percorso);
-    riconosciute.push({ file: percorso, blob, nome: riconosci(await apriRom(blob)).nome });
+    const { nome, generazione } = riconosci(await apriRom(blob));
+    riconosciute.push({ file: percorso, blob, nome, quarta: generazione === 4 });
   } catch (e) {
     console.log(`Salto ${file}: ${(e as Error).message}`);
   }
 }
 if (riconosciute.length === 0) esci(`Nessuna ROM riconosciuta in ${resolve(cartellaOrigine)}.`);
 
-for (const { file, blob, nome } of riconosciute) {
+for (const { file, blob, nome, quarta } of riconosciute) {
   console.log(`\n=== ${nome} ===`);
   const controllo = spawnSync(process.execPath, [new URL("prova-rom.ts", import.meta.url).pathname, file], { encoding: "utf8" });
   const righe = controllo.stdout.split("\n");
@@ -80,7 +85,7 @@ for (const { file, blob, nome } of riconosciute) {
       console.log(`${prova.nome}: esiste già, non la tocco.`);
       continue;
     }
-    const { rom, riepilogo } = await generaRom(blob, opzioniDa(prova.codice)!);
+    const { rom, riepilogo } = await generaRom(blob, opzioniDa(quarta ? prova.quarta : prova.codice)!);
     const finale = prova.veloce ? await accelera(rom) : rom;
     await salva(finale, `${base}.nds`);
     const errori = await controlla(await openAsBlob(`${base}.nds`));
@@ -105,25 +110,38 @@ async function accelera(blob: Blob): Promise<Blob> {
     const id = idDi(rom, percorso);
     return [id, apriNarc(await leggiFile(rom, id))];
   };
-  const [idRecord, record] = await apri(profilo.archivi.allenatori);
-  const [idSquadre, squadre] = await apri(profilo.archivi.squadre);
+  const archivi = await apriArchivi(rom, profilo);
+  const { record, squadre } = archivi;
   squadre.file.forEach((squadra, i) => {
     const nuova = squadra.slice();
     for (const pos of postiSquadra(record.file[i]!, squadra)) nuova[pos + 2] = Math.min(squadra[pos + 2]!, LIVELLO_VELOCE);
     squadre.file[i] = nuova;
   });
+  const sfida = () => profilo.tappe[0]!.boss.flat().filter((id) => record.file[id]).forEach((id) => {
+    record.file[id] = conStrategia(record.file[id]!);
+    squadre.file[id] = squadraVeloce();
+  });
+  if (profilo.generazione === 4) {
+    const pensieri = await correggiIntelligenzaQuarta(rom);
+    if (pensieri) sfida();
+    else console.log("ATTENZIONE: in questo gioco gli avversari non useranno le strategie. Il resto si può provare.");
+    const nuovi = archivi.salva();
+    if (pensieri) nuovi.set(pensieri.id, pensieri.dati);
+    const storia = await apriStoria(rom, profilo, archivi.testi);
+    const messi = storia ? await mettiRegaliQuarta(rom, profilo, storia, MEDAGLIE_VELOCI.map((medaglia) => ({ medaglia, ...REGALO_VELOCE }))) : [];
+    if (storia && messi.length > 0) for (const [id, dati] of salvaStoria(storia)) nuovi.set(id, dati);
+    if (messi.length < MEDAGLIE_VELOCI.length) console.log(`ATTENZIONE: regali nelle prime palestre: ${messi.length} su ${MEDAGLIE_VELOCI.length}.`);
+    return costruisciRom(rom, nuovi, pensieri ? [pensieri.voce] : []);
+  }
   const modifiche = new Map<number, Byte>();
+  const [idRecord, idSquadre] = [idDi(rom, profilo.archivi.allenatori), idDi(rom, profilo.archivi.squadre)];
   const [idScelte, scelte] = await apri(profilo.intelligenza);
   if (!correggiIntelligenza(scelte).aperture) {
     if (profilo.regali) esci("Lo script delle strategie è diverso dal previsto.");
     console.log("ATTENZIONE: in questo gioco gli avversari non useranno le strategie. Il resto si può provare.");
   } else {
     modifiche.set(idScelte, salvaNarc(scelte));
-    for (const id of profilo.tappe[0]!.boss.flat()) {
-      if (!record.file[id]) continue;
-      record.file[id] = conStrategia(record.file[id]);
-      squadre.file[id] = squadraVeloce();
-    }
+    sfida();
     modifiche.set(idRecord, salvaNarc(record));
   }
   modifiche.set(idSquadre, salvaNarc(squadre));
@@ -172,13 +190,13 @@ async function controlla(blob: Blob): Promise<string[]> {
   if (rom.fat.some((f) => f.fine > areaDsi)) errori.push("un file finisce in una zona che il DS non legge");
   const ordinati = rom.fat.filter((f) => f.fine > f.inizio).sort((a, b) => a.inizio - b.inizio);
   if (ordinati.some((f, i) => i > 0 && f.inizio < ordinati[i - 1]!.fine)) errori.push("due file si sovrappongono");
-  const apri = async (percorso: string) => apriNarc(await leggiFile(rom, idDi(rom, percorso)));
-  const [record, squadre] = [await apri(profilo.archivi.allenatori), await apri(profilo.archivi.squadre)];
+  const { record, squadre } = await apriArchivi(rom, profilo);
+  const { ultimaSpecie } = profilo.generazione === 4 ? QUARTA : QUINTA;
   const strani = squadre.file.flatMap((squadra, i) => postiSquadra(record.file[i]!, squadra).filter((pos) => {
     const [livello, specie] = [squadra[pos + 2]!, u16(squadra, pos + 4)];
-    return livello < 1 || livello > 100 || specie > ULTIMA_SPECIE;
+    return livello < 1 || livello > 100 || specie > ultimaSpecie;
   }).map(() => i));
   if (strani.length > 0) errori.push(`squadre non valide: ${[...new Set(strani)].slice(0, 5).join(", ")}`);
-  for (const nome of Object.values(profilo.archivi)) await apri(nome);
+  for (const percorso of Object.values(profilo.archivi)) apriNarc(await leggiFile(rom, idDi(rom, percorso)));
   return errori;
 }
