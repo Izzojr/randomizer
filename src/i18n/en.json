@@ -1,0 +1,302 @@
+{
+  "titolo": "Fifth-generation randomizer",
+  "introduzione": "Choose the battles, the Pokémon you meet and the levels. You get a modified copy of your ROM.",
+  "privacy": "Your ROM stays on your device: the page reads it in the browser and never sends it anywhere.",
+  "scegli": "Choose your ROM",
+  "attesa": "Reading…",
+  "riconosciuta": "Recognised: {nome} ({lingua})",
+  "sperimentale": "Experimental support: this game hasn't been fully tested yet.",
+  "crcErrato": "The ROM header has been changed. It's better to start from an original copy.",
+  "colonnaDati": "Data",
+  "colonnaElementi": "Items",
+  "nonUfficiale": "Unofficial fan project, not affiliated with Nintendo, Game Freak or The Pokémon Company. Only use copies of your own cartridges.",
+  "prova": "Test version.",
+  "provaAiuto": "It may contain bugs. Only the Italian Black 2 has been tried in game, up to the first Gym: keep your original ROM.",
+  "segnala": "Report a problem",
+  "crediti": "Game data and formats derived from",
+  "licenza": "Free software under the GPL-3.0 or later licence.",
+  "sorgente": "Source code",
+  "archivi": {
+    "testi": "Texts",
+    "statistiche": "Pokémon stats",
+    "esperienza": "Experience curves",
+    "mosseApprese": "Learned moves",
+    "evoluzioni": "Evolutions",
+    "mosse": "Moves",
+    "script": "Game scripts",
+    "allenatori": "Trainers",
+    "squadre": "Trainer teams",
+    "selvatici": "Wild Pokémon"
+  },
+  "errori": {
+    "rom_non_valida": "This file doesn't look like a Nintendo DS ROM. If it's inside a .zip or .7z archive, extract it first.",
+    "rom_troncata": "The ROM is incomplete. Try copying it from the cartridge again.",
+    "gioco_sconosciuto": "This game isn't supported. For now you can use Black, White, Black 2 and White 2.",
+    "file_mancante": "Some expected data is missing from the ROM. It may already have been modified.",
+    "narc_non_valido": "Some of the ROM's data can't be read. It may be damaged or already modified.",
+    "formato_inatteso": "The game data isn't in the expected format. The ROM may be a different version or already modified.",
+    "spazio_esaurito": "There isn't enough space in the ROM for these changes.",
+    "modifica_non_valida": "The changes couldn't be applied.",
+    "sconosciuto": "Something unexpected went wrong."
+  },
+  "percorsi": "The Pokémon you meet",
+  "lotte": "The trainers",
+  "consigliato": "recommended",
+  "inArrivo": "coming soon",
+  "evoluzioni": "Evolutions without trading",
+  "evoluzioniAiuto": "Kadabra, Haunter, Onix and the others also evolve when you play alone.",
+  "avanzate": "Advanced options",
+  "leggendari": "Legendary Pokémon",
+  "leggendariScelte": {
+    "auto": "Only with Routes 5",
+    "si": "Allowed",
+    "no": "Never"
+  },
+  "originali": "Original",
+  "esperienza": "Growth speed",
+  "esperienzaScelte": {
+    "normale": "Normal",
+    "veloce": "Fast",
+    "velocissima": "Very fast"
+  },
+  "codice": "Have a code?",
+  "codiceErrato": "This code isn't valid. Check that you copied all of it.",
+  "crea": "Create my ROM",
+  "creazione": "Creating…",
+  "pronta": "Your ROM is ready",
+  "scaricaRom": "Download the ROM",
+  "scaricaRiepilogo": "Download the guide (what changed)",
+  "tuoCodice": "Your code: {codice}",
+  "provaPrima": "Always keep the original ROM, and try the new one before you play it for long.",
+  "livelliPercorsi": {
+    "1": {
+      "nome": "Original",
+      "testo": "The Pokémon stay the same as ever."
+    },
+    "2": {
+      "nome": "Touched up",
+      "testo": "Only the rare encounters change: a surprise here and there."
+    },
+    "3": {
+      "nome": "Themed",
+      "testo": "New Pokémon that suit the place, with the right strength for that moment. The most special ones are rare."
+    },
+    "4": {
+      "nome": "Adventure",
+      "testo": "Any type on land, as strong as that point of the journey allows. Fish stay in the water."
+    },
+    "5": {
+      "nome": "Unpredictable",
+      "testo": "Almost anything can appear, even legendaries; the strongest only later on."
+    },
+    "6": {
+      "nome": "Balanced",
+      "testo": "For Nuzlockes: suited to the place, with nothing too weak and nothing too strong."
+    }
+  },
+  "livelliLotte": {
+    "0": {
+      "nome": "Original",
+      "testo": "The game's own teams, unchanged."
+    },
+    "1": {
+      "nome": "Easy",
+      "testo": "Surprise teams, a little weaker than usual."
+    },
+    "2": {
+      "nome": "Normal",
+      "testo": "Surprise teams, as strong as in the original game. Everyone uses chosen moves."
+    },
+    "3": {
+      "nome": "Hard",
+      "testo": "Planned teams with roles, items and chosen moves. Now and then a boss has a real strategy, such as rain or Trick Room."
+    },
+    "4": {
+      "nome": "Hardcore",
+      "testo": "For Nuzlockes: almost perfect bosses, sometimes with rain, sand or Trick Room teams, and a legendary near the end. Brutal."
+    }
+  },
+  "riepilogo": {
+    "titolo": "What changed in your ROM",
+    "impostazioni": "Chosen settings",
+    "percorsi": "Routes: {nome}. {testo}",
+    "lotte": "Battles: {nome}. {testo}",
+    "aggiunte": "Extra Pokémon for trainers: {valore}",
+    "leggendari": "Legendaries: {valore}",
+    "esperienza": "Growth speed: {valore}",
+    "evoluzioni": "HOW TO EVOLVE POKÉMON THAT USED TO NEED A TRADE",
+    "nessunaEvoluzione": "Evolutions are the original ones: some still need a trade.",
+    "livello": "{da} becomes {a}: raise it to level {valore}.",
+    "strumento": "{da} becomes {a}: level it up while it holds this item: {valore}.",
+    "pietra": "{da} becomes {a}: use this item on it from the bag: {valore}.",
+    "compagno": "{da} becomes {a}: level it up while {valore} is in your party.",
+    "starter": "YOUR STARTING POKÉMON: {elenco}.",
+    "selvatici": "WILD POKÉMON, IN THE ORDER OF THE JOURNEY (original -> new)",
+    "selvaticiInvariati": "The wild Pokémon species are the original ones.",
+    "zona": "Area",
+    "inAcqua": "In the water, with Surf or a fishing rod:",
+    "mn": "Wild species that can learn Cut: {taglio}, Surf: {surf}, Strength: {forza}.",
+    "allenatori": "CHANGED TRAINER TEAMS",
+    "allenatoriInvariati": "The trainers' teams are the original ones.",
+    "conteggi": "Trainers changed: {allenatori}. Levels changed: {livelli}. Pokémon replaced: {sostituiti}. Extra Pokémon: {aggiunti}.",
+    "allenatore": "Trainer",
+    "pokemon": "{nome} (level {livello})",
+    "livelli": "Levels of wild Pokémon and trainers: {valore}",
+    "negozi": "Shops: {valore}",
+    "limiti": "LEVEL CAPS FOR THE NUZLOCKE (level of the strongest Pokémon)",
+    "limite": "{nome}: {livello}",
+    "meandri": "To earn money: Hidden Grottoes now hold pearls, Stardust, mushrooms and nuggets, which come back as you walk.",
+    "merce": "RESTOCKED SHOPS (second counter, next to the one with Poké Balls and Potions)",
+    "luoghi": {
+      "27": "Aspertia City",
+      "30": "Floccesy Town",
+      "28": "Virbank City",
+      "9": "Castelia City",
+      "11": "Driftveil City",
+      "31": "Lentimas Town",
+      "13": "Icirrus City",
+      "14": "Opelucid City",
+      "18": "Undella Town",
+      "29": "Humilau City",
+      "15": "Victory Road",
+      "16": "Pokémon League",
+      "nero6": "Accumula Town",
+      "nero7": "Striaton City",
+      "nero8": "Nacrene City",
+      "nero9": "Castelia City",
+      "nero11": "Driftveil City",
+      "nero14": "Opelucid City",
+      "nero15": "Pokémon League"
+    },
+    "prima": "UP TO: {tappa}",
+    "altriLuoghi": "OTHER PLACES, INCLUDING AFTER THE STORY",
+    "bossNascosti": "The bosses' teams aren't listed here, so the surprise isn't spoiled: they're in the separate file.",
+    "boss": "THE BOSSES' TEAMS",
+    "bossAvviso": "Warning: everything that awaits you is in here. If you want the surprise, stop reading.",
+    "con": ", with {strumento}",
+    "difficolta": "Difficulty: {nome}",
+    "regalo": "GIFTS: you receive a Pokémon right after the badge from {elenco}. If your party is full, it goes to the Box.",
+    "regaliSegreti": "THE GIFT POKÉMON",
+    "daChi": "- From {tappa}: {pokemon}",
+    "negoziAssenti": "SHOPS: they could not be restocked in this ROM, so they are the original ones. Everything else still works.",
+    "regaliAssenti": "GIFTS: they couldn't be added to this ROM. Everything else still works.",
+    "attaccoMigliore": "SMARTER OPPONENTS: when they have a super-effective attack, they usually use the strongest one instead of a support move.",
+    "numero": "no. {id}",
+    "pokemonNumero": "Pokémon no. {id}",
+    "strategie": "STRATEGIES: now and then a boss, or a trainer who is better than the others, plays as a team with weather, Trick Room, screens, entry hazards or stat boosts. Keep a backup plan ready.",
+    "strategia": "Strategy: {nome}",
+    "nomiStrategie": {
+      "pioggia": "rain. Water attacks do more damage, and Thunder and Hurricane never miss.",
+      "sole": "sun. Fire attacks do more damage, and Pokémon with Chlorophyll become very fast.",
+      "sabbia": "sandstorm. It hurts anything that isn't Rock, Ground or Steel type every turn.",
+      "grandine": "hail. It hurts anything that isn't Ice type every turn, and Blizzard never misses.",
+      "distortozona": "Trick Room. For a few turns the slowest Pokémon attack first.",
+      "schermi": "screens. Reflect and Light Screen halve your attacks while the others power up.",
+      "trappole": "entry hazards. Your Pokémon get hurt every time they enter the battle.",
+      "logoramento": "stalling. It poisons you, heals itself and waits for you to run out of strength.",
+      "potenziamento": "stat boosts. It uses moves such as Swords Dance or Nasty Plot: don't give it free turns."
+    }
+  },
+  "aggiunte": "Extra Pokémon for trainers",
+  "aggiunteAiuto": "Applies to surprise teams. There are fewer in the first battles, so you don't get stuck right away.",
+  "aggiunteScelte": {
+    "auto": "Automatic: depends on the battles (recommended)",
+    "nessuno": "None",
+    "uno": "1 more",
+    "due": "2 more",
+    "crescente": "Teams that grow with the level, up to 6"
+  },
+  "starter": "Starting Pokémon",
+  "starterAiuto": "If you change the starters, begin a new game.",
+  "starterUguali": "Choose three different starting Pokémon.",
+  "starterNumero": "Starting Pokémon {numero}",
+  "starterScelte": {
+    "originali": "Original",
+    "equilibrati": "A balanced surprise: two evolutions and similar strength",
+    "sorpresa": "A surprise: any basic form",
+    "scelti": "I'll choose them"
+  },
+  "livelliAiuto": "One setting for both wild Pokémon and trainers. From +10% up, every level rises by at least 1.",
+  "leggiIstruzioni": "Read the guide file before you play: it explains how to evolve your Pokémon.",
+  "livelli": "Levels",
+  "negozi": "Shops",
+  "negoziAiuto": "Restocked: berries, battle items, stones and Rare Candies in the shops, with new prices. Hidden Grottoes hold items to sell.",
+  "negoziAiutoPrimi": "Restocked: berries, battle items, stones and Rare Candies in the city shops, with new prices.",
+  "negoziScelte": {
+    "auto": "Automatic: restocked only with Hardcore battles",
+    "originali": "Original",
+    "riforniti": "Restocked"
+  },
+  "scegliAiuto": "Tap here or drag in the .nds file of Black, White, Black 2 or White 2.",
+  "cambiaRom": "Tap here to change file.",
+  "romServe": "Choose your ROM first: it's at the top of the page.",
+  "primaRom": "You can change this after choosing the ROM.",
+  "partenza": "How hard should it be?",
+  "partenzaAiuto": "Choose a difficulty and the rest is set for you. Below you can change anything you like.",
+  "percorsiAiuto": "How much the wild Pokémon change along the routes.",
+  "lotteAiuto": "How much the opposing teams change and how tough the battles are.",
+  "altreScelte": "The rest of the adventure",
+  "codiceAiuto": "With a code, its settings apply instead of the ones chosen above. Leave it empty for a new game.",
+  "daCodice": "Game from the code",
+  "riassunto": "Routes: {percorsi}. Battles: {lotte}. Levels: {livelli}.",
+  "copia": "Copy the code",
+  "copiato": "Copied",
+  "codiceDaCondividere": "Code to share:",
+  "scaricaBoss": "Download boss teams and gifts (spoilers!)",
+  "difficolta": {
+    "facile": {
+      "nome": "Easy",
+      "testo": "New Pokémon and opponents weaker than usual. For a carefree game."
+    },
+    "normale": {
+      "nome": "Normal",
+      "testo": "About as challenging as the original game, but with surprise teams."
+    },
+    "difficile": {
+      "nome": "Hard",
+      "testo": "Bosses prepared to put you in trouble, with chosen items and moves. You need a real team."
+    },
+    "hardcore": {
+      "nome": "Hardcore Nuzlocke",
+      "testo": "Almost impossible, but it can be won. Every choice counts, and the shops are restocked."
+    }
+  },
+  "personalizzata": "Custom",
+  "regali": "A gift every two gyms",
+  "regaliAiuto": "After the second, fourth, sixth and eighth badge, the Gym Leader gives you a rare Pokémon. This is a new feature: save before the gym.",
+  "regaliNo": "This game doesn't have gifts yet.",
+  "versioni": {
+    "IRE": "Pokémon Black Version 2",
+    "IRD": "Pokémon White Version 2",
+    "IRB": "Pokémon Black Version",
+    "IRA": "Pokémon White Version"
+  },
+  "lingue": {
+    "italiano": "Italian",
+    "inglese": "English",
+    "francese": "French",
+    "tedesco": "German",
+    "spagnolo": "Spanish",
+    "giapponese": "Japanese",
+    "coreano": "Korean"
+  },
+  "tappe": {
+    "Komor": "Cheren",
+    "Velia": "Roxie",
+    "Artemisio": "Burgh",
+    "Camelia": "Elesa",
+    "Rafan": "Clay",
+    "Anemone": "Skyla",
+    "Aristide": "Drayden",
+    "Ciprian": "Marlon",
+    "Acromio": "Colress",
+    "Ghecis": "Ghetsis",
+    "Superquattro": "Elite Four",
+    "Iris": "Iris",
+    "Spighetto, Chicco e Maisello": "Cilan, Chili and Cress",
+    "Aloé": "Lenora",
+    "Silvestro": "Brycen",
+    "Aristide e Iris": "Drayden and Iris",
+    "N": "N"
+  }
+}

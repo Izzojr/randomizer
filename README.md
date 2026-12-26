@@ -1,0 +1,49 @@
+# Randomizer per la quinta generazione
+
+Pagina web in italiano e inglese che rimescola Pokémon Nero, Bianco, Nero 2 e Bianco 2 direttamente nel browser. Non si installa niente e la ROM non lascia mai il tuo dispositivo.
+
+*A web randomizer for Pokémon Black, White, Black 2 and White 2, in Italian and English. Nothing to install, and your ROM never leaves your device.*
+
+**[Apri il randomizer / Open the randomizer](https://izzojr.github.io/randomizer/)**
+
+> **Versione di prova.** In gioco è stata provata solo Nero 2 italiana, fino alla prima palestra. Gli altri giochi e lingue e le funzioni più recenti sono controllati solo con test automatici. Conserva sempre la ROM originale.
+
+## Cosa fa
+- **Quattro difficoltà pronte**, da Facile a Hardcore Nuzlocke, tutte modificabili.
+- **Pokémon selvatici** distribuiti con criterio: poche ripetizioni, niente di troppo forte all'inizio.
+- **Squadre avversarie** casuali oppure studiate, ogni tanto con una strategia come pioggia o Distortozona.
+- **Evoluzioni senza scambi**, starter, negozi e, in Nero 2 e Bianco 2, un Pokémon in regalo ogni due palestre.
+- **File delle istruzioni** con tutto ciò che è cambiato e un **codice** per rifare la stessa partita.
+
+Serve una copia della **tua** cartuccia. Qui non ci sono ROM: non chiederle e non allegarle.
+
+## Segnalare un problema
+Apri una segnalazione dalla scheda **Issues** con il codice della partita, dove eri e cosa è successo. Mai ROM o salvataggi.
+
+## Per chi sviluppa
+Serve Node 22.18 o successivo.
+
+```bash
+npm install
+npm run dev        # apre la pagina in locale
+npm test           # test su ROM sintetiche
+npm run build      # sito pronto in dist/
+npm run unico      # tutta la pagina in un file solo, dist-unico/index.html
+```
+
+Con una ROM propria, che viene solo letta:
+
+```bash
+npm run test:rom -- "percorso/gioco.nds"                 # controlla che i dati siano dove previsto
+npm run crea -- "percorso/gioco.nds" cartella [codice]   # crea una ROM da terminale
+```
+
+Ogni modifica al ramo `main` esegue i test e, se passano, aggiorna il sito.
+Per aggiungere un gioco o una lingua si parte dalle tabelle in `src/giochi/profili.ts`. Lo stato diventa `supportato` solo dopo una prova completa in emulatore.
+
+## Crediti e licenza
+- Codici dei giochi, percorsi dei file, numeri dei testi e posizioni nel codice: [Universal Pokémon Randomizer FVX](https://github.com/upr-fvx/universal-pokemon-randomizer-fvx) (GPL-3.0).
+- Comandi degli script, scelta delle mosse avversarie e regali: decompilazione [pokebw2](https://github.com/fuddlesworth/pokebw2) (GPL-3.0).
+- Illustrazione e disegni della pagina sono originali. Caratteri: [Gabarito](https://github.com/naipefoundry/gabarito) e [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), licenza SIL OFL 1.1 (`public/licenze-caratteri.txt`).
+
+Software libero con licenza [GPL-3.0 o successiva](LICENSE). Progetto amatoriale non ufficiale, non affiliato a Nintendo, Game Freak o The Pokémon Company.

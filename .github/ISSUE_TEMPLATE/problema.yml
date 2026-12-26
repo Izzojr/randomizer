@@ -1,0 +1,37 @@
+name: Segnala un problema / Report a problem
+description: Qualcosa non va nel gioco o nella pagina / Something is wrong in the game or on the page
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Non allegare mai ROM o salvataggi.** Bastano il codice, una descrizione e, se puoi, uno screenshot.
+        **Never attach ROMs or save files.** The code, a description and, if possible, a screenshot are enough.
+  - type: input
+    id: gioco
+    attributes:
+      label: Gioco e lingua / Game and language
+      placeholder: Nero 2, italiano
+    validations:
+      required: true
+  - type: input
+    id: codice
+    attributes:
+      label: Codice da condividere / Code to share
+      description: Compare dopo aver creato la ROM e all'inizio delle istruzioni / Shown after creating the ROM and at the top of the instructions
+      placeholder: P3.L2.E1...
+  - type: input
+    id: dove
+    attributes:
+      label: Emulatore o console, e dove eri nel gioco / Emulator or console, and where you were in the game
+    validations:
+      required: true
+  - type: textarea
+    id: successo
+    attributes:
+      label: Cosa è successo / What happened
+    validations:
+      required: true
+  - type: textarea
+    id: atteso
+    attributes:
+      label: Cosa ti aspettavi / What you expected

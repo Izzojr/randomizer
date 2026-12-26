@@ -1,0 +1,13 @@
+node_modules/
+dist/
+dist-unico/
+.venv/
+__pycache__/
+
+# Mai ROM, salvataggi o file estratti dai giochi
+*.nds
+*.srl
+*.sav
+*.dsv
+*.dst
+*.narc

@@ -1,0 +1,419 @@
+import { ErroreRom } from "../core/errori.ts";
+import { ispeziona } from "../core/ispezione.ts";
+import { LINGUE, riempi, TESTI, type Lingua, type Testi } from "../i18n/lingua.ts";
+import {
+  AGGIUNTE_SCELTE, DIFFICOLTA, difficoltaDi, ESPERIENZA_SCELTE, LEGGENDARI_SCELTE, LIVELLI, LIVELLI_LOTTE, NEGOZI_SCELTE,
+  nuovoSeme, opzioniDa, PREDEFINITE, STARTER_SCELTE, VARIAZIONI_LIVELLI,
+  type Difficolta, type Livello, type LivelloLotte, type Opzioni,
+} from "../random/opzioni.ts";
+import { apriNarc } from "../core/narc.ts";
+import { idDi, leggiFile, type Rom } from "../core/nds.ts";
+import { ULTIMA_SPECIE } from "../dati/specie.ts";
+import { leggiNomi } from "../dati/testo.ts";
+import type { Profilo } from "../giochi/profili.ts";
+import { STARTER_ORIGINALI } from "../dati/starter.ts";
+// Dentro la pagina, non in un file a parte: così funziona anche aprendo la versione in un file solo.
+import Generatore from "../random/worker.ts?worker&inline";
+import scena from "./scena.svg?raw";
+import type { Richiesta, Risposta } from "../random/worker.ts";
+
+const trova = <T extends HTMLElement>(selettore: string) => document.querySelector<T>(selettore)!;
+
+const MEMORIA_LINGUA = "lingua";
+let lingua = linguaIniziale();
+let testi: Testi = TESTI[lingua];
+/** Ogni elemento con un testo sa come riscriverlo quando si cambia lingua. */
+const scritte = new Map<HTMLElement, () => string>();
+type Scritta = string | (() => string);
+
+function scrivi(el: HTMLElement, testo: Scritta) {
+  el.textContent = typeof testo === "string" ? testo : testo();
+  if (typeof testo === "string") scritte.delete(el);
+  else scritte.set(el, testo);
+}
+
+/** L'ultima scelta fatta, altrimenti quella del browser. */
+function linguaIniziale(): Lingua {
+  let salvata: string | null = null;
+  try {
+    salvata = localStorage.getItem(MEMORIA_LINGUA);
+  } catch { /* Memoria del browser disattivata: si riparte ogni volta dalla sua lingua. */ }
+  return LINGUE.find((l) => l === salvata) ?? (/^it\b/i.test(navigator.language) ? "it" : "en");
+}
+
+for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-pagina]")) {
+  link.href = `${__PROGETTO__}/${link.dataset.pagina}`;
+}
+for (const el of document.querySelectorAll<HTMLElement>("[data-testo]")) {
+  scrivi(el, () => testi[el.dataset.testo as "titolo"]);
+}
+
+trova("#scena").innerHTML = scena;
+
+const ingresso = trova<HTMLInputElement>("#rom");
+const esito = trova("#esito");
+const risultato = trova("#risultato");
+const zona = trova("#zona");
+const nomeRom = trova("#rom-nome");
+const aiutoRom = trova("#rom-aiuto");
+const riassunto = trova("#riassunto");
+const modulo = trova<HTMLFormElement>("#scelte");
+const pulsante = modulo.querySelector<HTMLButtonElement>("button[type=submit]")!;
+const evoluzioni = trova<HTMLInputElement>("#evoluzioni");
+const regali = trova<HTMLInputElement>("#regali");
+const aggiunte = trova<HTMLSelectElement>("#aggiunte");
+const starter = trova<HTMLSelectElement>("#starter");
+const scelti = trova("#starter-scelti");
+const negozi = trova<HTMLSelectElement>("#negozi");
+const leggendari = trova<HTMLSelectElement>("#leggendari");
+const livelli = trova<HTMLSelectElement>("#livelli");
+const esperienza = trova<HTMLSelectElement>("#esperienza");
+const codice = trova<HTMLInputElement>("#codice");
+
+/** Disegni delle carte: colore (o "-" se resta com'è) e misura di sei incontri o sei avversari. */
+const DISEGNI = {
+  percorsi: { 1: "-5 -5 -5 -5 -5 -5", 2: "-5 -5 -5 -5 -5 a6", 3: "f4 f5 e5 f5 e4 a7", 4: "a4 b6 c5 d5 e6 b4", 5: "d3 a9 c4 b8 e3 x9", 6: "f5 b6 c6 a5 e6 d6" },
+  lotte: { 0: "-5 -5 -5", 1: "e2 e3 e3", 2: "b5 c5 b6", 3: "c6 a7 a7 a8", 4: "a8 a9 x9 a9 x9 x9" },
+} as const;
+
+scala("percorsi", (l) => testi.livelliPercorsi[`${l as Livello}`], LIVELLI, PREDEFINITE.percorsi);
+scala("lotte", (l) => testi.livelliLotte[`${l as LivelloLotte}`], LIVELLI_LOTTE, PREDEFINITE.lotte);
+for (const v of AGGIUNTE_SCELTE) aggiunte.add(opzione(() => testi.aggiunteScelte[v], v));
+for (const v of STARTER_SCELTE) starter.add(opzione(() => testi.starterScelte[v], v));
+for (const v of NEGOZI_SCELTE) negozi.add(opzione(() => testi.negoziScelte[v], v));
+for (const v of LEGGENDARI_SCELTE) leggendari.add(opzione(() => testi.leggendariScelte[v], v));
+for (const v of VARIAZIONI_LIVELLI) {
+  livelli.add(opzione(() => nomeLivelli(v), String(v), v === 0));
+}
+for (const v of ESPERIENZA_SCELTE) esperienza.add(opzione(() => testi.esperienzaScelte[v], v));
+
+function opzione(testo: () => string, valore: string, scelta = false): HTMLOptionElement {
+  const voce = new Option("", valore, scelta, scelta);
+  scrivi(voce, testo);
+  return voce;
+}
+
+function disegno(nome: "percorsi" | "lotte", livello: Livello | LivelloLotte): HTMLElement {
+  const el = crea("span", "", "disegno");
+  el.setAttribute("aria-hidden", "true");
+  for (const [colore, misura] of (DISEGNI[nome] as Record<number, string>)[livello]!.split(" ")) {
+    const segno = crea("i", "", colore);
+    segno.style[nome === "lotte" ? "height" : "width"] = nome === "lotte" ? `${Number(misura) * 10}%` : `${Number(misura) * 0.4 + 0.4}rem`;
+    el.append(segno);
+  }
+  return el;
+}
+
+function scala(
+  nome: "percorsi" | "lotte",
+  descrizione: (livello: Livello | LivelloLotte) => { nome: string; testo: string },
+  tutti: readonly (Livello | LivelloLotte)[],
+  predefinito: Livello | LivelloLotte,
+) {
+  const gruppo = trova(`#${nome} .scala`);
+  gruppo.classList.add(nome);
+  for (const livello of tutti) {
+    const scelta = crea("label", "", "scelta");
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = nome;
+    radio.value = String(livello);
+    radio.defaultChecked = livello === predefinito;
+    const contenuto = document.createElement("span");
+    if (livello === predefinito) contenuto.append(crea("em", () => testi.consigliato));
+    contenuto.append(crea("strong", () => descrizione(livello).nome), crea("small", () => descrizione(livello).testo));
+    scelta.append(radio, disegno(nome, livello), contenuto);
+    gruppo.append(scelta);
+  }
+}
+
+/** I nomi arrivano dalla ROM, quindi sono nella lingua del gioco. */
+async function preparaStarter(rom: Rom, profilo: Profilo) {
+  const nomi = leggiNomi(
+    apriNarc(await leggiFile(rom, idDi(rom, profilo.archivi.testi))), profilo.testi.specie, ULTIMA_SPECIE + 1,
+  );
+  starter.value = PREDEFINITE.starter;
+  starter.disabled = false;
+  starter.querySelector<HTMLOptionElement>('[value="scelti"]')!.disabled = !nomi;
+  scrivi(trova("#starter-aiuto"), () => testi.starterAiuto);
+  negozi.value = PREDEFINITE.negozi;
+  negozi.disabled = false;
+  scrivi(trova("#negozi-aiuto"), () => ("overlay" in profilo.negozi ? testi.negoziAiutoPrimi : testi.negoziAiuto));
+  regali.disabled = !profilo.regali;
+  scrivi(trova("#regali-aiuto"), () => (profilo.regali ? testi.regaliAiuto : testi.regaliNo));
+  scelti.hidden = true;
+  const elenco = (nomi ?? []).slice(0, ULTIMA_SPECIE + 1).map((nome, id) => ({ nome, id })).slice(1)
+    .sort((a, b) => a.nome.localeCompare(b.nome));
+  scelti.replaceChildren(...STARTER_ORIGINALI.map((originale, i) => {
+    const campo = crea("label", "", "campo");
+    const menu = document.createElement("select");
+    for (const { nome, id } of elenco) menu.add(new Option(nome, String(id), id === originale, id === originale));
+    campo.append(crea("span", () => riempi(testi.starterNumero, { numero: i + 1 })), menu);
+    return campo;
+  }));
+}
+
+let file: File | undefined;
+let richiesta = 0;
+let indirizzi: string[] = [];
+let lavoro: Worker | undefined;
+/** Ridisegna la ROM appena creata, con le istruzioni nella lingua scelta. */
+let disegnaPronta: (() => void) | undefined;
+
+// Prima della ROM non si sa se il gioco permette queste due scelte.
+for (const [menu, aiuto] of [[starter, "#starter-aiuto"], [negozi, "#negozi-aiuto"]] as const) {
+  menu.disabled = true;
+  scrivi(trova(aiuto), () => testi.primaRom);
+}
+
+ingresso.addEventListener("change", async () => {
+  const scelto = ingresso.files?.[0];
+  if (!scelto) return;
+  // Se nel frattempo viene scelto un altro file, il risultato vecchio si ignora.
+  const mia = ++richiesta;
+  file = undefined;
+  annulla();
+  scrivi(nomeRom, scelto.name);
+  scrivi(aiutoRom, () => testi.cambiaRom);
+  esito.replaceChildren(crea("p", () => testi.attesa));
+  let contenuto: HTMLElement[];
+  let valida = false;
+  try {
+    const { rom, profilo } = await ispeziona(scelto);
+    if (mia !== richiesta) return;
+    await preparaStarter(rom, profilo);
+    valida = true;
+    contenuto = [crea("h2", () => riempi(testi.riconosciuta, {
+      nome: testi.versioni[profilo.codice.slice(0, 3) as "IRE"], lingua: testi.lingue[profilo.lingua as "italiano"],
+    }))];
+    if (profilo.stato === "sperimentale") contenuto.push(crea("p", () => testi.sperimentale));
+    if (!rom.crcValido) contenuto.push(crea("p", () => testi.crcErrato));
+  } catch (errore) {
+    console.error(errore);
+    contenuto = [messaggio(errore instanceof ErroreRom ? errore.codice : "sconosciuto")];
+  }
+  if (mia !== richiesta) return;
+  if (valida) file = scelto;
+  esito.replaceChildren(...contenuto);
+  aggiorna();
+});
+
+// Un file lasciato fuori dal riquadro non deve far uscire dalla pagina.
+addEventListener("dragover", (evento) => {
+  evento.preventDefault();
+  zona.classList.toggle("sopra", zona.contains(evento.target as Node));
+});
+addEventListener("dragleave", () => zona.classList.remove("sopra"));
+addEventListener("drop", (evento) => {
+  evento.preventDefault();
+  zona.classList.remove("sopra");
+  if (!zona.contains(evento.target as Node) || !evento.dataTransfer?.files.length) return;
+  ingresso.files = evento.dataTransfer.files;
+  ingresso.dispatchEvent(new Event("change"));
+});
+
+// Ogni difficoltà imposta le scelte sotto, che restano modificabili una per una.
+const tasti = (Object.keys(DIFFICOLTA) as Difficolta[]).map((nome) => {
+  const tasto = crea("button", "") as HTMLButtonElement;
+  tasto.type = "button";
+  tasto.id = nome;
+  tasto.append(crea("strong", () => testi.difficolta[nome].nome), crea("span", () => testi.difficolta[nome].testo));
+  if (difficoltaDi(PREDEFINITE) === nome) tasto.prepend(crea("em", () => testi.consigliato));
+  trova(".partenze").append(tasto);
+  return [tasto, nome] as const;
+});
+for (const [tasto, nomeDifficolta] of tasti) {
+  const base = DIFFICOLTA[nomeDifficolta];
+  tasto.addEventListener("click", () => {
+    for (const nome of ["percorsi", "lotte"] as const) {
+      modulo.querySelector<HTMLInputElement>(`input[name="${nome}"][value="${base[nome]}"]`)!.checked = true;
+    }
+    livelli.value = String(base.livelli);
+    aggiunte.value = base.aggiunte;
+    esperienza.value = base.esperienza;
+    if (!negozi.disabled) negozi.value = base.negozi;
+    modulo.dispatchEvent(new Event("input"));
+  });
+}
+
+/** Allinea menu, punti di partenza e riassunto alle scelte attuali. */
+function aggiorna() {
+  const attuali = scelte();
+  scelti.hidden = attuali.starter !== "scelti";
+  // Con le squadre originali non si aggiunge nessuno.
+  aggiunte.disabled = attuali.lotte === 0;
+  const attuale = difficoltaDi(attuali);
+  for (const [tasto, nome] of tasti) tasto.setAttribute("aria-pressed", String(nome === attuale));
+  const testo = codice.value.trim();
+  const o = testo ? opzioniDa(testo) : attuali;
+  riassunto.textContent = o
+    ? (testo ? `${testi.daCodice}. ` : "") + nomeDifficolta(o) + riempi(testi.riassunto, {
+      percorsi: testi.livelliPercorsi[o.percorsi].nome, lotte: testi.livelliLotte[o.lotte].nome, livelli: nomeLivelli(o.livelli),
+    })
+    : testi.codiceErrato;
+}
+
+const tastiLingua = [...document.querySelectorAll<HTMLButtonElement>("[data-lingua]")];
+/** Riscrive la pagina senza toccare la ROM e le scelte già fatte. */
+function mostraLingua() {
+  testi = TESTI[lingua];
+  document.documentElement.lang = lingua;
+  document.title = testi.titolo;
+  for (const tasto of tastiLingua) tasto.setAttribute("aria-pressed", String(tasto.dataset.lingua === lingua));
+  for (const [el, testo] of scritte) {
+    if (el.isConnected) el.textContent = testo();
+    else scritte.delete(el);
+  }
+  disegnaPronta?.();
+  aggiorna();
+}
+for (const tasto of tastiLingua) {
+  tasto.addEventListener("click", () => {
+    lingua = tasto.dataset.lingua as Lingua;
+    try {
+      localStorage.setItem(MEMORIA_LINGUA, lingua);
+    } catch { /* La scelta vale solo per questa visita. */ }
+    mostraLingua();
+  });
+}
+mostraLingua();
+
+// Cambiando le scelte, il risultato di prima non vale più.
+modulo.addEventListener("input", () => {
+  annulla();
+  aggiorna();
+});
+
+modulo.addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  annulla();
+  if (!file) {
+    esito.replaceChildren(crea("p", () => testi.romServe, "errore"));
+    ingresso.focus({ preventScroll: true });
+    scrollTo({ top: 0 });
+    return;
+  }
+  const opzioni = codice.value.trim() ? opzioniDa(codice.value) : scelte();
+  if (!opzioni) {
+    mostra(crea("p", () => testi.codiceErrato, "errore"));
+    return;
+  }
+  if (new Set(opzioni.starterScelti).size !== opzioni.starterScelti.length) {
+    mostra(crea("p", () => testi.starterUguali, "errore"));
+    return;
+  }
+  pulsante.disabled = true;
+  scrivi(pulsante, () => testi.creazione);
+
+  lavoro = new Generatore();
+  lavoro.onmessage = ({ data }: MessageEvent<Risposta>) => {
+    fine();
+    if (!data.ok) {
+      mostra(messaggio(data.errore));
+      return;
+    }
+    const nome = `${data.gioco}-randomizer-${opzioni.seme}`;
+    const titolo = crea("h2", () => testi.pronta);
+    titolo.tabIndex = -1;
+    const azioni = crea("div", "", "azioni");
+    const testo = (contenuto: string) => new Blob([contenuto], { type: "text/plain" });
+    disegnaPronta = () => {
+      liberaIndirizzi();
+      const { riepilogo, boss } = data.istruzioni[lingua];
+      azioni.replaceChildren(
+        scaricamento(testi.scaricaRom, data.rom, `${nome}.nds`),
+        scaricamento(testi.scaricaRiepilogo, testo(riepilogo), `${nome}.txt`, "secondaria"),
+        ...(boss ? [scaricamento(testi.scaricaBoss, testo(boss), `${nome}-boss.txt`, "secondaria")] : []),
+      );
+    };
+    disegnaPronta();
+    const riga = crea("p", "", "codice");
+    const copia = crea("button", () => testi.copia) as HTMLButtonElement;
+    copia.type = "button";
+    copia.addEventListener("click", () => {
+      navigator.clipboard?.writeText(data.codice).then(() => scrivi(copia, () => testi.copiato), () => {});
+    });
+    riga.append(crea("span", () => testi.codiceDaCondividere), crea("code", data.codice), copia);
+    mostra(titolo, crea("p", () => testi.leggiIstruzioni), azioni, riga, crea("p", () => testi.provaPrima));
+    titolo.focus({ preventScroll: true });
+  };
+  lavoro.onerror = () => {
+    fine();
+    mostra(messaggio("sconosciuto"));
+  };
+  lavoro.postMessage({ file, opzioni } satisfies Richiesta);
+});
+
+function scelte(): Opzioni {
+  const dati = new FormData(modulo);
+  return {
+    percorsi: Number(dati.get("percorsi")) as Livello,
+    lotte: Number(dati.get("lotte")) as LivelloLotte,
+    aggiunte: aggiunte.value as Opzioni["aggiunte"],
+    evoluzioniSenzaScambi: evoluzioni.checked,
+    leggendari: leggendari.value as Opzioni["leggendari"],
+    livelli: Number(livelli.value) as Opzioni["livelli"],
+    esperienza: esperienza.value as Opzioni["esperienza"],
+    negozi: negozi.value as Opzioni["negozi"],
+    regali: regali.checked && !regali.disabled,
+    starter: starter.value as Opzioni["starter"],
+    starterScelti: starter.value === "scelti"
+      ? [...scelti.querySelectorAll("select")].map((s) => Number(s.value)) : [],
+    seme: nuovoSeme(),
+  };
+}
+
+function nomeDifficolta(o: Opzioni): string {
+  const nome = difficoltaDi(o);
+  return `${nome ? testi.difficolta[nome].nome : testi.personalizzata}. `;
+}
+
+function nomeLivelli(v: number): string {
+  return v === 0 ? testi.originali : `${v > 0 ? "+" : ""}${v}%`;
+}
+
+function fine() {
+  lavoro?.terminate();
+  lavoro = undefined;
+  pulsante.disabled = false;
+  scrivi(pulsante, () => testi.crea);
+}
+
+/** Mostra il risultato e ci porta chi usa la pagina: sta sotto le scelte. */
+function mostra(...contenuto: HTMLElement[]) {
+  risultato.replaceChildren(...contenuto);
+  risultato.scrollIntoView({ block: "end" });
+}
+
+function annulla() {
+  fine();
+  liberaIndirizzi();
+  disegnaPronta = undefined;
+  risultato.replaceChildren();
+}
+
+function liberaIndirizzi() {
+  indirizzi.forEach((u) => URL.revokeObjectURL(u));
+  indirizzi = [];
+}
+
+function scaricamento(testo: string, contenuto: Blob, nome: string, classe = ""): HTMLAnchorElement {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(contenuto);
+  indirizzi.push(a.href);
+  a.download = nome;
+  a.textContent = testo;
+  a.className = `scarica ${classe}`.trim();
+  return a;
+}
+
+function messaggio(errore: string): HTMLElement {
+  return crea("p", () => (testi.errori as Record<string, string>)[errore] ?? testi.errori.sconosciuto, "errore");
+}
+
+function crea(tag: string, testo: Scritta, classe?: string): HTMLElement {
+  const el = document.createElement(tag);
+  scrivi(el, testo);
+  if (classe) el.className = classe;
+  return el;
+}

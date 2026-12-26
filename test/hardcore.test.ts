@@ -1,0 +1,175 @@
+import { describe, expect, it } from "vitest";
+import { scriviU16, u16, type Byte } from "../src/core/binario.ts";
+import { apriNarc } from "../src/core/narc.ts";
+import { passo, postiSquadra } from "../src/dati/allenatori.ts";
+import { posti } from "../src/dati/incontri.ts";
+import { leggiMosse } from "../src/dati/mosse.ts";
+import { arricchisciMeandri, PREZZI, rifornisci } from "../src/dati/negozi.ts";
+import { BABY, leggiSpecie, LEGGENDARI } from "../src/dati/specie.ts";
+import { debolezze, efficacia, TIPI } from "../src/dati/tipi.ts";
+import { analizzaFamiglie } from "../src/random/famiglie.ts";
+import { generaRom } from "../src/random/genera.ts";
+import { curva, curvaSelvatici, grandezza, mosseHardcore, REGOLE } from "../src/random/strategia.ts";
+import { generaLotte } from "../src/random/lotte.ts";
+import { codiceDa, DIFFICOLTA, opzioniDa, PREDEFINITE, type Opzioni } from "../src/random/opzioni.ts";
+import { generaPercorsi } from "../src/random/percorsi.ts";
+import { testoRiepilogo } from "../src/random/riepilogo.ts";
+import { allenatori, evoluzioni, incontri, romDiGioco, statistiche } from "./dati-finti.ts";
+import { fintoNarc } from "./finta-rom.ts";
+
+const narc = (file: Byte[]) => apriNarc(fintoNarc(file));
+const specie = leggiSpecie(narc(statistiche()), narc(evoluzioni()));
+const opzioni = (altre: Partial<Opzioni> = {}): Opzioni => ({ ...PREDEFINITE, ...DIFFICOLTA.hardcore, seme: "HC", ...altre });
+const tipo = (nome: (typeof TIPI)[number]) => TIPI.indexOf(nome);
+
+// Mosse: 1 Normale 40, 2 Lotta 60, 3 Spettro 60, 4 Fuoco 250, 14 potenziamento, 45 Ruggito.
+const elenco = Array.from({ length: 46 }, () => new Uint8Array(5));
+[[1, 0, 1, 40], [2, 1, 1, 60], [3, 7, 1, 60], [4, 9, 2, 250]].forEach(([m, t, c, p]) =>
+  elenco[m!]!.set([t!, 0, c!, p!, 100]));
+const apprese = new Uint8Array(28);
+[[45, 1], [1, 1], [2, 1], [3, 1], [4, 1], [14, 1], [0xffff, 0xffff]].forEach(([m, l], i) => {
+  scriviU16(apprese, i * 4, m!);
+  scriviU16(apprese, i * 4 + 2, l!);
+});
+const mosse = leggiMosse(narc(Array.from({ length: 709 }, () => apprese)), narc(elenco));
+
+describe("tipi", () => {
+  it("efficacia della quinta generazione", () => {
+    expect(efficacia(tipo("elettro"), [tipo("acqua"), tipo("volante")])).toBe(4);
+    expect(efficacia(tipo("normale"), [tipo("spettro")])).toBe(0);
+    expect(efficacia(tipo("buio"), [tipo("acciaio")])).toBe(0.5); // cambia dalla sesta
+    expect(efficacia(tipo("drago"), [tipo("drago")])).toBe(2);
+    expect(debolezze(tipo("normale"))).toEqual([tipo("lotta")]);
+  });
+});
+
+describe("Hardcore", () => {
+  const genera = (seme: string) => {
+    const a = allenatori();
+    const record = narc(a.map((x) => x.record));
+    const squadre = narc(a.map((x) => x.squadra));
+    const limiti = { primeLotte: [5], insieme: [8], boss: [6, 20], fissi: [] };
+    generaLotte(record, squadre, specie, opzioni({ seme }), { mosse, limiti });
+    return { record, squadre, prima: a };
+  };
+
+  it("ogni avversario ha mosse vere e uno strumento, senza baby né leggendari", () => {
+    for (const seme of ["A", "B", "C"]) {
+      const { record, squadre, prima } = genera(seme);
+      record.file.forEach((scheda, i) => {
+        if (i === 0 || i === 5) return;
+        const s = squadre.file[i]!;
+        const pos = postiSquadra(scheda, s);
+        expect(scheda[0]! & 3).toBe(3);
+        expect(s.length).toBe(pos.length * passo(3));
+        const alto = Math.max(...postiSquadra(prima[i]!.record, prima[i]!.squadra).map((p) => prima[i]!.squadra[p + 2]!));
+        for (const p of pos) {
+          const id = u16(s, p + 4);
+          expect(BABY.has(id) || LEGGENDARI.has(id)).toBe(false);
+          expect(u16(s, p + 8)).toBeGreaterThan(0);
+          const quattro = [0, 2, 4, 6].map((k) => u16(s, p + 10 + k)).filter(Boolean);
+          expect(new Set(quattro).size).toBe(quattro.length);
+          expect(quattro.some((m) => mosse.mossa(m).potenza > 0)).toBe(true);
+          expect(quattro).not.toContain(45);
+        }
+        expect(Math.max(...pos.map((p) => s[p + 2]!))).toBeGreaterThan(Math.min(99, alto));
+      });
+    }
+  });
+
+  it("la prima lotta del rivale è alla pari e solo con attacchi", () => {
+    const { record, squadre, prima } = genera("A");
+    const [scheda, s] = [record.file[5]!, squadre.file[5]!];
+    const pos = postiSquadra(scheda, s);
+    expect(scheda[0]! & 2 || scheda[0]! & 1).toBeTruthy();
+    expect(s.length).toBe(pos.length * passo(scheda[0]!));
+    expect(pos.map((p) => s[p + 2])).toEqual(
+      postiSquadra(prima[5]!.record, prima[5]!.squadra).map((p) => prima[5]!.squadra[p + 2]));
+    for (const p of pos) {
+      const quattro = [8, 6, 4, 2].map((k) => u16(s, p + passo(scheda[0]!) - k)).filter(Boolean);
+      expect(quattro.length).toBeGreaterThan(0);
+      expect(quattro.every((m) => mosse.mossa(m).potenza > 0)).toBe(true);
+    }
+  });
+
+  it("squadre piene per i boss, limitate nelle lotte in più persone", () => {
+    const { record, prima } = genera("A");
+    expect(record.file[5]![3]).toBe(prima[5]!.record[3]); // prima lotta del rivale
+    expect(record.file[8]![3]).toBe(Math.max(3, prima[8]!.record[3]!));
+    expect(record.file[20]![3]).toBe(6);
+    expect(u16(record.file[20]!, 4)).toBe(23); // il boss si cura
+    expect([3, 9, 25].map((l) => grandezza(REGOLE[4]!, "normale", l))).toEqual([1, 2, 3]);
+    expect([13, 18, 24].map((l) => grandezza(REGOLE[4]!, "boss", l))).toEqual([4, 5, 6]);
+    expect([5, 14, 20, 65, 100].map(curva)).toEqual([6, 20, 27, 85, 100]);
+    for (let l = 2; l <= 100; l++) {
+      expect(curva(l)).toBeGreaterThan(curva(l - 1) - 1);
+      expect(curva(l)).toBeGreaterThanOrEqual(curvaSelvatici(l));
+    }
+  });
+
+  it("le mosse coprono più tipi, seguono il ruolo e non sono troppo forti all'inizio", () => {
+    const s = { ...specie[1]!, tipi: [0], attacco: 80, macchine: new Uint8Array(16) };
+    const fatto = mosseHardcore(s, 12, mosse, "potenziamento", false);
+    expect(fatto).toEqual({ mosse: expect.arrayContaining([1, 2, 3, 14]), ruolo: "potenziamento" });
+    expect(mosseHardcore(s, 40, mosse, "attacco", false).mosse).toContain(4);
+    // Senza mosse di disturbo il ruolo diventa quello di chi attacca.
+    expect(mosseHardcore(s, 12, mosse, "disturbo", false).ruolo).toBe("attacco");
+  });
+
+  it("i selvatici ragionati non sono né scarsi né esagerati", () => {
+    const famiglie = analizzaFamiglie(specie);
+    const n = narc(incontri());
+    generaPercorsi(n, specie, opzioni());
+    n.file.forEach((zona) => posti(zona).forEach((p) => {
+      const id = u16(zona, p.pos);
+      if (!id) return;
+      expect(famiglie.forzaFinale[id]).toBeGreaterThanOrEqual(390);
+      expect(famiglie.forzaFinale[id]).toBeLessThan(590);
+    }));
+  });
+
+  it("il codice conserva i negozi e quelli vecchi restano validi", () => {
+    const o = opzioni({ negozi: "riforniti" });
+    expect(opzioniDa(codiceDa(o))).toEqual(o);
+    expect(opzioniDa("P3.L2.E1.G0.W10.X0.A0.S0.PROVA9")).toMatchObject({ negozi: "auto", lotte: 2, seme: "PROVA9" });
+  });
+
+  it("le istruzioni riportano i limiti di livello", async () => {
+    const { riepilogo } = await generaRom(new Blob([romDiGioco()]), opzioni({ negozi: "originali" }));
+    const limiti = [{ nome: "Komor", livello: 16 }];
+    const negozi = [{ negozio: "30", oggetti: [{ id: 155, prezzo: 100 }] }];
+    const testo = testoRiepilogo({ ...riepilogo, limiti, negozi });
+    expect(testo).toContain("Komor: 16");
+    expect(testo).toMatch(/Venturia: .* 100₽/);
+    expect(testo).not.toMatch(/undefined|\{\w+\}/);
+  });
+});
+
+describe("negozi", () => {
+  const dove = { merce: "", dimensioni: "", strumenti: "", meandri: "", inizioDimensioni: 4 };
+  const strumenti = () => narc(Array.from({ length: 639 }, () => new Uint8Array(36)));
+
+  it("cambia merce, quantità e prezzi insieme", () => {
+    const merce = narc(Array.from({ length: 32 }, () => new Uint8Array(14).fill(1)));
+    const oggetti = strumenti();
+    const { dimensioni, elenco } = rifornisci(merce, new Uint8Array(40).fill(7), oggetti, dove);
+    for (const { negozio, oggetti: venduti } of elenco) {
+      expect(merce.file[Number(negozio)]!.length).toBe(venduti.length * 2);
+      expect(dimensioni[4 + Number(negozio)]).toBe(venduti.length);
+      expect(new Set(venduti.map((x) => x.id)).size).toBe(venduti.length);
+    }
+    expect(u16(oggetti.file[50]!, 0) * 10).toBe(PREZZI[50]);
+    expect(merce.file[0]).toEqual(new Uint8Array(14).fill(1)); // il banco principale resta
+    expect(() => rifornisci(merce, new Uint8Array(40), oggetti, dove)).toThrow();
+  });
+
+  it("nei Meandri mette oggetti da vendere solo dove se li aspetta", () => {
+    const file = new Uint8Array(220);
+    [72, 73, 74, 75, 87, 86, 86, 86, 95, 96, 97, 98].forEach((id, k) => scriviU16(file, 0xc4 + k * 2, id));
+    const n = narc([file]);
+    arricchisciMeandri(n);
+    expect(u16(n.file[0]!, 0xc4 + 8)).toBe(92); // Pepita
+    expect(n.file[0]!.length).toBe(220);
+    expect(() => arricchisciMeandri(narc([new Uint8Array(220)]))).toThrow();
+  });
+});

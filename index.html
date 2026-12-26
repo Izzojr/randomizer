@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Randomizer per la quinta generazione</title>
+    <meta name="description" content="Pokémon selvatici, lotte e livelli nuovi per Nero, Bianco, Nero 2 e Bianco 2. In italiano, nel browser, senza installare niente: la ROM resta sul tuo dispositivo." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23234a36'/%3E%3Cpath d='M6 27q2-12 5-17 2 8 1 17zm7 0q1-15 5-22 2 11 0 22zm7 0q2-11 6-15 1 8-1 15z' fill='%238fd06a'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/ui/stile.css" />
+  </head>
+  <body>
+    <main>
+      <header class="copertina">
+        <div id="scena"></div>
+        <div class="fascia">
+          <div class="lingua" role="group" aria-label="Lingua / Language">
+            <button type="button" lang="it" data-lingua="it">Italiano</button>
+            <button type="button" lang="en" data-lingua="en">English</button>
+          </div>
+          <h1 data-testo="titolo"></h1>
+          <p class="introduzione" data-testo="introduzione"></p>
+          <div class="carica" id="zona">
+            <input id="rom" type="file" accept=".nds" aria-describedby="rom-aiuto" />
+            <label for="rom">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 5h25l5 6v32H9z" /><path class="chiaro" d="M14 11h18v15H14z" /><path class="chiaro" d="M14 36h3v7h-3zM20 36h3v7h-3zM26 36h3v7h-3zM32 36h3v7h-3z" /></svg>
+              <span><strong id="rom-nome" data-testo="scegli"></strong><small id="rom-aiuto" data-testo="scegliAiuto"></small></span>
+            </label>
+            <section id="esito" aria-live="polite"></section>
+          </div>
+          <p class="privacy" data-testo="privacy"></p>
+          <p class="privacy"><strong data-testo="prova"></strong> <span data-testo="provaAiuto"></span>
+            <a data-pagina="issues/new/choose" data-testo="segnala"></a></p>
+        </div>
+      </header>
+
+      <form id="scelte">
+        <section class="fascia" aria-labelledby="t-partenza">
+          <h2 id="t-partenza" data-testo="partenza"></h2>
+          <p data-testo="partenzaAiuto"></p>
+          <div class="partenze"></div>
+        </section>
+
+        <fieldset id="percorsi" class="fascia">
+          <legend data-testo="percorsi"></legend>
+          <p data-testo="percorsiAiuto"></p>
+          <div class="scala"></div>
+        </fieldset>
+
+        <fieldset id="lotte" class="fascia">
+          <legend data-testo="lotte"></legend>
+          <p data-testo="lotteAiuto"></p>
+          <div class="scala"></div>
+        </fieldset>
+
+        <section class="fascia" aria-labelledby="t-altro">
+          <h2 id="t-altro" data-testo="altreScelte"></h2>
+          <div class="campi">
+            <label class="campo"><strong data-testo="livelli"></strong><select id="livelli"></select>
+              <small data-testo="livelliAiuto"></small></label>
+
+            <label class="campo"><strong data-testo="aggiunte"></strong><select id="aggiunte"></select>
+              <small data-testo="aggiunteAiuto"></small></label>
+
+            <div class="campo">
+              <label for="starter"><strong data-testo="starter"></strong></label><select id="starter" aria-describedby="starter-aiuto"></select>
+              <small id="starter-aiuto"></small>
+              <div id="starter-scelti" hidden></div>
+            </div>
+
+            <label class="campo"><strong data-testo="negozi"></strong><select id="negozi"></select>
+              <small id="negozi-aiuto"></small></label>
+
+            <label class="campo interruttore">
+              <input type="checkbox" id="evoluzioni" role="switch" checked />
+              <span><strong data-testo="evoluzioni"></strong><small data-testo="evoluzioniAiuto"></small></span>
+            </label>
+
+            <label class="campo interruttore">
+              <input type="checkbox" id="regali" role="switch" />
+              <span><strong data-testo="regali"></strong><small id="regali-aiuto" data-testo="regaliAiuto"></small></span>
+            </label>
+          </div>
+
+          <details>
+            <summary data-testo="avanzate"></summary>
+            <div class="campi">
+              <label class="campo"><strong data-testo="leggendari"></strong><select id="leggendari"></select></label>
+              <label class="campo"><strong data-testo="esperienza"></strong><select id="esperienza"></select></label>
+              <label class="campo largo"><strong data-testo="codice"></strong>
+                <input id="codice" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+                <small data-testo="codiceAiuto"></small></label>
+            </div>
+          </details>
+        </section>
+
+        <div class="barra">
+          <p id="riassunto"></p>
+          <button type="submit" class="principale" data-testo="crea"></button>
+        </div>
+      </form>
+      <section id="risultato" aria-live="polite"></section>
+    </main>
+    <footer class="fascia">
+      <p data-testo="nonUfficiale"></p>
+      <p><span data-testo="crediti"></span>
+        <a href="https://github.com/upr-fvx/universal-pokemon-randomizer-fvx" rel="noopener">Universal Pokémon Randomizer FVX</a>,
+        <a href="https://github.com/fuddlesworth/pokebw2" rel="noopener">pokebw2</a>.</p>
+      <p><span data-testo="licenza"></span> <a data-pagina="" data-testo="sorgente"></a></p>
+    </footer>
+    <script type="module" src="/src/ui/main.ts"></script>
+  </body>
+</html>

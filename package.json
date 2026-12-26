@@ -1,0 +1,28 @@
+{
+  "name": "randomizer-quinta-generazione",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "controlla": "tsc --noEmit",
+    "test": "vitest run",
+    "test:rom": "node scripts/prova-rom.ts",
+    "crea": "node scripts/crea-rom.ts",
+    "build": "tsc --noEmit && vite build",
+    "unico": "tsc --noEmit && vite build --mode unico",
+    "serata": "node scripts/serata.ts"
+  },
+  "devDependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
+    "@fontsource-variable/gabarito": "^6.0.0",
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

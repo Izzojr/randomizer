@@ -1,0 +1,302 @@
+{
+  "titolo": "Randomizer per la quinta generazione",
+  "introduzione": "Scegli le lotte, i Pokémon che incontri e i livelli. Avrai una copia modificata della tua ROM.",
+  "privacy": "La ROM resta sul tuo dispositivo: la pagina la legge dal browser e non la invia da nessuna parte.",
+  "scegli": "Scegli la tua ROM",
+  "attesa": "Lettura in corso…",
+  "riconosciuta": "Riconosciuta: {nome} ({lingua})",
+  "sperimentale": "Supporto sperimentale: questo gioco non è ancora stato provato a fondo.",
+  "crcErrato": "L'intestazione della ROM risulta modificata. Conviene partire da una copia originale.",
+  "colonnaDati": "Dati",
+  "colonnaElementi": "Elementi",
+  "nonUfficiale": "Progetto amatoriale non ufficiale, non affiliato a Nintendo, Game Freak o The Pokémon Company. Usa solo copie delle tue cartucce.",
+  "prova": "Versione di prova.",
+  "provaAiuto": "Può contenere errori. In gioco è stata provata solo Nero 2 italiana, fino alla prima palestra: conserva la ROM originale.",
+  "segnala": "Segnala un problema",
+  "crediti": "Dati e formati dei giochi ricavati da",
+  "licenza": "Software libero con licenza GPL-3.0 o successiva.",
+  "sorgente": "Codice sorgente",
+  "archivi": {
+    "testi": "Testi",
+    "statistiche": "Statistiche dei Pokémon",
+    "esperienza": "Curve esperienza",
+    "mosseApprese": "Mosse apprese",
+    "evoluzioni": "Evoluzioni",
+    "mosse": "Mosse",
+    "script": "Script di gioco",
+    "allenatori": "Allenatori",
+    "squadre": "Squadre degli allenatori",
+    "selvatici": "Pokémon selvatici"
+  },
+  "errori": {
+    "rom_non_valida": "Questo file non sembra una ROM per Nintendo DS. Se è in un archivio .zip o .7z, estrailo prima.",
+    "rom_troncata": "La ROM è incompleta. Prova a copiarla di nuovo dalla cartuccia.",
+    "gioco_sconosciuto": "Questo gioco non è supportato. Per ora funzionano Nero, Bianco, Nero 2 e Bianco 2.",
+    "file_mancante": "Nella ROM mancano dei dati previsti. Potrebbe essere già stata modificata.",
+    "narc_non_valido": "Alcuni dati della ROM non si leggono. Potrebbe essere danneggiata o già modificata.",
+    "formato_inatteso": "I dati di gioco non hanno il formato previsto. La ROM potrebbe essere di un'altra versione o già modificata.",
+    "spazio_esaurito": "Non c'è abbastanza spazio nella ROM per queste modifiche.",
+    "modifica_non_valida": "Non è stato possibile applicare le modifiche.",
+    "sconosciuto": "Si è verificato un errore imprevisto."
+  },
+  "percorsi": "I Pokémon che incontri",
+  "lotte": "Gli allenatori",
+  "consigliato": "consigliato",
+  "inArrivo": "in arrivo",
+  "evoluzioni": "Evoluzioni senza scambi",
+  "evoluzioniAiuto": "Kadabra, Haunter, Onix e gli altri evolvono anche giocando da soli.",
+  "avanzate": "Opzioni avanzate",
+  "leggendari": "Pokémon leggendari",
+  "leggendariScelte": {
+    "auto": "Solo con Percorsi 5",
+    "si": "Permessi",
+    "no": "Mai"
+  },
+  "originali": "Originali",
+  "esperienza": "Velocità di crescita",
+  "esperienzaScelte": {
+    "normale": "Normale",
+    "veloce": "Veloce",
+    "velocissima": "Molto veloce"
+  },
+  "codice": "Hai un codice?",
+  "codiceErrato": "Questo codice non è valido. Controlla di averlo copiato per intero.",
+  "crea": "Crea la mia ROM",
+  "creazione": "Creazione in corso…",
+  "pronta": "La tua ROM è pronta",
+  "scaricaRom": "Scarica la ROM",
+  "scaricaRiepilogo": "Scarica le istruzioni (cosa è cambiato)",
+  "tuoCodice": "Il tuo codice: {codice}",
+  "provaPrima": "Tieni sempre la ROM originale e prova quella nuova prima di giocarci a lungo.",
+  "livelliPercorsi": {
+    "1": {
+      "nome": "Originali",
+      "testo": "I Pokémon restano quelli di sempre."
+    },
+    "2": {
+      "nome": "Ritoccati",
+      "testo": "Cambiano solo gli incontri rari: qualche sorpresa qua e là."
+    },
+    "3": {
+      "nome": "A tema",
+      "testo": "Pokémon nuovi ma adatti al posto, con forza giusta per il momento. I più speciali sono rari."
+    },
+    "4": {
+      "nome": "Avventura",
+      "testo": "Qualsiasi tipo sulla terraferma, con forza adatta al punto del viaggio. I pesci restano in acqua."
+    },
+    "5": {
+      "nome": "Imprevedibili",
+      "testo": "Può uscire quasi di tutto, leggendari compresi; i più forti solo andando avanti."
+    },
+    "6": {
+      "nome": "Ragionati",
+      "testo": "Per la Nuzlocke: adatti al posto, senza i Pokémon troppo scarsi né quelli troppo forti."
+    }
+  },
+  "livelliLotte": {
+    "0": {
+      "nome": "Originali",
+      "testo": "Le squadre del gioco, senza modifiche."
+    },
+    "1": {
+      "nome": "Facili",
+      "testo": "Squadre a sorpresa, un po' più deboli del solito."
+    },
+    "2": {
+      "nome": "Normali",
+      "testo": "Squadre a sorpresa, forti come nel gioco originale. Tutti usano mosse scelte."
+    },
+    "3": {
+      "nome": "Difficili",
+      "testo": "Squadre studiate, con ruoli, strumenti e mosse scelte. Ogni tanto un boss ha una vera strategia, come la pioggia o la Distortozona."
+    },
+    "4": {
+      "nome": "Hardcore",
+      "testo": "Per la Nuzlocke: boss quasi perfetti, a volte con squadre su pioggia, sabbia o Distortozona, e un leggendario nel finale. Durissima."
+    }
+  },
+  "riepilogo": {
+    "titolo": "Cosa è cambiato nella tua ROM",
+    "impostazioni": "Impostazioni scelte",
+    "percorsi": "Percorsi: {nome}. {testo}",
+    "lotte": "Lotte: {nome}. {testo}",
+    "aggiunte": "Pokémon in più per gli allenatori: {valore}",
+    "leggendari": "Leggendari: {valore}",
+    "esperienza": "Velocità di crescita: {valore}",
+    "evoluzioni": "COME FAR EVOLVERE CHI SI EVOLVEVA CON LO SCAMBIO",
+    "nessunaEvoluzione": "Le evoluzioni sono quelle originali: per alcune serve ancora lo scambio.",
+    "livello": "{da} diventa {a}: fallo arrivare al livello {valore}.",
+    "strumento": "{da} diventa {a}: fallo salire di livello mentre tiene lo strumento {valore}.",
+    "pietra": "{da} diventa {a}: usa su di lui lo strumento {valore}, dalla borsa.",
+    "compagno": "{da} diventa {a}: fallo salire di livello mentre {valore} è in squadra.",
+    "starter": "I TUOI POKÉMON INIZIALI: {elenco}.",
+    "selvatici": "POKÉMON SELVATICI, NELL'ORDINE DEL VIAGGIO (originale -> nuovo)",
+    "selvaticiInvariati": "Le specie dei Pokémon selvatici sono quelle originali.",
+    "zona": "Zona",
+    "inAcqua": "In acqua, con Surf o la canna da pesca:",
+    "mn": "Specie selvatiche che possono imparare Taglio: {taglio}, Surf: {surf}, Forza: {forza}.",
+    "allenatori": "SQUADRE DEGLI ALLENATORI MODIFICATE",
+    "allenatoriInvariati": "Le squadre degli allenatori sono quelle originali.",
+    "conteggi": "Allenatori modificati: {allenatori}. Livelli cambiati: {livelli}. Pokémon sostituiti: {sostituiti}. Pokémon in più: {aggiunti}.",
+    "allenatore": "Allenatore",
+    "pokemon": "{nome} (livello {livello})",
+    "livelli": "Livelli di selvatici e allenatori: {valore}",
+    "negozi": "Negozi: {valore}",
+    "limiti": "LIMITI DI LIVELLO PER LA NUZLOCKE (livello del Pokémon più forte)",
+    "limite": "{nome}: {livello}",
+    "meandri": "Per guadagnare: nei Meandri Nascosti ora si trovano perle, polvere di stelle, funghi e pepite, che ricompaiono camminando.",
+    "merce": "NEGOZI RIFORNITI (banco secondario, oltre a quello delle Poké Ball e delle Pozioni)",
+    "luoghi": {
+      "27": "Alisopoli",
+      "30": "Venturia",
+      "28": "Zondopoli",
+      "9": "Austropoli",
+      "11": "Libecciopoli",
+      "31": "Roteolia",
+      "13": "Mistralopoli",
+      "14": "Boreduopoli",
+      "18": "Spiraria",
+      "29": "Grecalopoli",
+      "15": "Via Vittoria",
+      "16": "Lega Pokémon",
+      "nero6": "Quattroventi",
+      "nero7": "Levantopoli",
+      "nero8": "Zefiropoli",
+      "nero9": "Austropoli",
+      "nero11": "Libecciopoli",
+      "nero14": "Boreduopoli",
+      "nero15": "Lega Pokémon"
+    },
+    "prima": "FINO A: {tappa}",
+    "altriLuoghi": "ALTRI LUOGHI, ANCHE DOPO LA STORIA",
+    "bossNascosti": "Le squadre dei boss non sono qui, per non rovinare la sorpresa: si trovano nel file a parte.",
+    "boss": "LE SQUADRE DEI BOSS",
+    "bossAvviso": "Attenzione: qui c'è tutto quello che ti aspetta. Se vuoi la sorpresa, non leggere oltre.",
+    "con": ", con {strumento}",
+    "difficolta": "Difficoltà: {nome}",
+    "regalo": "REGALI: ricevi un Pokémon subito dopo la medaglia di {elenco}. Con la squadra piena lo trovi nel Box.",
+    "regaliSegreti": "I POKÉMON IN REGALO",
+    "daChi": "- Da {tappa}: {pokemon}",
+    "negoziAssenti": "NEGOZI: in questa ROM non è stato possibile rifornirli, quindi sono quelli originali. Il resto funziona lo stesso.",
+    "regaliAssenti": "REGALI: in questa ROM non è stato possibile aggiungerli. Il resto funziona lo stesso.",
+    "attaccoMigliore": "AVVERSARI PIÙ FURBI: quando hanno un attacco superefficace, di solito usano quello più forte invece di una mossa di supporto.",
+    "numero": "n. {id}",
+    "pokemonNumero": "Pokémon n. {id}",
+    "strategie": "STRATEGIE: ogni tanto un boss, o un allenatore più bravo degli altri, gioca di squadra con il clima, la Distortozona, gli schermi, le trappole o i potenziamenti. Tieni pronto un piano di riserva.",
+    "strategia": "Strategia: {nome}",
+    "nomiStrategie": {
+      "pioggia": "pioggia. Gli attacchi d'Acqua fanno più danno, Tuono e Tifone non sbagliano mai.",
+      "sole": "sole. Gli attacchi di Fuoco fanno più danno e chi ha Clorofilla diventa velocissimo.",
+      "sabbia": "tempesta di sabbia. Ferisce a ogni turno chi non è di tipo Roccia, Terra o Acciaio.",
+      "grandine": "grandine. Ferisce a ogni turno chi non è di tipo Ghiaccio, e Bora non sbaglia mai.",
+      "distortozona": "Distortozona. Per qualche turno i Pokémon più lenti attaccano per primi.",
+      "schermi": "schermi. Riflesso e Schermoluce dimezzano i tuoi attacchi mentre gli altri si potenziano.",
+      "trappole": "trappole. I tuoi Pokémon si fanno male ogni volta che entrano in campo.",
+      "logoramento": "logoramento. Avvelena, si cura e aspetta che tu finisca le forze.",
+      "potenziamento": "potenziamenti. Usa mosse come Danzaspada o Congiura: non lasciargli turni liberi."
+    }
+  },
+  "aggiunte": "Pokémon in più per gli allenatori",
+  "aggiunteAiuto": "Vale con le squadre a sorpresa. Nelle prime lotte ne arrivano meno, per non bloccarti subito.",
+  "aggiunteScelte": {
+    "auto": "Automatico: dipende dalle Lotte (consigliato)",
+    "nessuno": "Nessuno",
+    "uno": "1 in più",
+    "due": "2 in più",
+    "crescente": "Squadre che crescono con il livello, fino a 6"
+  },
+  "starter": "Pokémon iniziali",
+  "starterAiuto": "Se cambi gli starter, inizia una nuova partita.",
+  "starterUguali": "Scegli tre Pokémon iniziali diversi.",
+  "starterNumero": "Pokémon iniziale {numero}",
+  "starterScelte": {
+    "originali": "Originali",
+    "equilibrati": "A sorpresa ed equilibrati: due evoluzioni e forza simile",
+    "sorpresa": "A sorpresa: qualsiasi forma base",
+    "scelti": "Li scelgo io"
+  },
+  "livelliAiuto": "Valgono insieme per Pokémon selvatici e allenatori. Da +10% in su, ogni livello sale almeno di 1.",
+  "leggiIstruzioni": "Leggi il file delle istruzioni prima di giocare: spiega come far evolvere i Pokémon.",
+  "livelli": "Livelli",
+  "negozi": "Negozi",
+  "negoziAiuto": "Riforniti: bacche, strumenti da lotta, pietre e Caramelle Rare nei negozi, con prezzi nuovi. Nei Meandri Nascosti si trovano oggetti da vendere.",
+  "negoziAiutoPrimi": "Riforniti: bacche, strumenti da lotta, pietre e Caramelle Rare nei negozi delle città, con prezzi nuovi.",
+  "negoziScelte": {
+    "auto": "Automatico: riforniti solo con le Lotte Hardcore",
+    "originali": "Originali",
+    "riforniti": "Riforniti"
+  },
+  "scegliAiuto": "Tocca qui o trascina il file .nds di Nero, Bianco, Nero 2 o Bianco 2.",
+  "cambiaRom": "Tocca qui per cambiare file.",
+  "romServe": "Prima scegli la tua ROM: la trovi in cima alla pagina.",
+  "primaRom": "Si può cambiare dopo aver scelto la ROM.",
+  "partenza": "Quanto deve essere difficile?",
+  "partenzaAiuto": "Scegli una difficoltà e il resto si imposta da solo. Sotto puoi cambiare tutto quello che vuoi.",
+  "percorsiAiuto": "Quanto cambiano i Pokémon selvatici lungo i percorsi.",
+  "lotteAiuto": "Quanto cambiano le squadre avversarie e quanto sono dure le lotte.",
+  "altreScelte": "Il resto dell'avventura",
+  "codiceAiuto": "Con un codice valgono le sue impostazioni, non quelle scelte qui sopra. Lascia vuoto per una partita nuova.",
+  "daCodice": "Partita dal codice",
+  "riassunto": "Percorsi: {percorsi}. Lotte: {lotte}. Livelli: {livelli}.",
+  "copia": "Copia il codice",
+  "copiato": "Copiato",
+  "codiceDaCondividere": "Codice da condividere:",
+  "scaricaBoss": "Scarica squadre dei boss e regali (anticipazioni!)",
+  "difficolta": {
+    "facile": {
+      "nome": "Facile",
+      "testo": "Pokémon nuovi e avversari più deboli del solito. Per giocare senza pensieri."
+    },
+    "normale": {
+      "nome": "Normale",
+      "testo": "Impegnativa più o meno come il gioco originale, ma con squadre a sorpresa."
+    },
+    "difficile": {
+      "nome": "Difficile",
+      "testo": "Boss preparati per metterti in crisi, con strumenti e mosse scelte. Serve una squadra vera."
+    },
+    "hardcore": {
+      "nome": "Hardcore Nuzlocke",
+      "testo": "Quasi impossibile, ma si può vincere. Ogni scelta conta, e i negozi sono riforniti."
+    }
+  },
+  "personalizzata": "Personalizzata",
+  "regali": "Regalo ogni due palestre",
+  "regaliAiuto": "Dopo la seconda, la quarta, la sesta e l'ottava medaglia il capopalestra ti dà un Pokémon raro. Funzione nuova: salva prima della palestra.",
+  "regaliNo": "Per questo gioco i regali non ci sono ancora.",
+  "versioni": {
+    "IRE": "Pokémon Versione Nera 2",
+    "IRD": "Pokémon Versione Bianca 2",
+    "IRB": "Pokémon Versione Nera",
+    "IRA": "Pokémon Versione Bianca"
+  },
+  "lingue": {
+    "italiano": "italiano",
+    "inglese": "inglese",
+    "francese": "francese",
+    "tedesco": "tedesco",
+    "spagnolo": "spagnolo",
+    "giapponese": "giapponese",
+    "coreano": "coreano"
+  },
+  "tappe": {
+    "Komor": "Komor",
+    "Velia": "Velia",
+    "Artemisio": "Artemisio",
+    "Camelia": "Camelia",
+    "Rafan": "Rafan",
+    "Anemone": "Anemone",
+    "Aristide": "Aristide",
+    "Ciprian": "Ciprian",
+    "Acromio": "Acromio",
+    "Ghecis": "Ghecis",
+    "Superquattro": "Superquattro",
+    "Iris": "Iris",
+    "Spighetto, Chicco e Maisello": "Spighetto, Chicco e Maisello",
+    "Aloé": "Aloé",
+    "Silvestro": "Silvestro",
+    "Aristide e Iris": "Aristide e Iris",
+    "N": "N"
+  }
+}

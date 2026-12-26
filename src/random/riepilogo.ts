@@ -1,0 +1,154 @@
+import { nomeTappa, riempi, TESTI, type Lingua } from "../i18n/lingua.ts";
+import type { Riepilogo } from "./genera.ts";
+import { difficoltaDi } from "./opzioni.ts";
+import type { ZonaCambiata } from "./percorsi.ts";
+
+/**
+ * File di testo per chi gioca. Prima le evoluzioni, che servono di più;
+ * le squadre degli allenatori, l'elenco più lungo, per ultime.
+ * I nomi di Pokémon, luoghi e allenatori restano nella lingua della ROM.
+ */
+export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it"): string {
+  const testi = TESTI[lingua];
+  const t = testi.riepilogo;
+  const tappa = (x: string) => nomeTappa(testi, x);
+  const o = r.opzioni;
+  const nome = (id: number) => r.nomi?.[id] || riempi(t.pokemonNumero, { id });
+  const strumento = (id: number) => r.strumenti?.[id] || riempi(t.numero, { id });
+  const percorsi = testi.livelliPercorsi[`${o.percorsi}`];
+  const lotte = testi.livelliLotte[`${o.lotte}`];
+  const difficolta = difficoltaDi(o);
+
+  const righe = [
+    t.titolo,
+    riempi(testi.tuoCodice, { codice: r.codice }),
+    "",
+    t.impostazioni,
+    riempi(t.difficolta, { nome: difficolta ? testi.difficolta[difficolta].nome : testi.personalizzata }),
+    riempi(t.percorsi, percorsi),
+    riempi(t.lotte, lotte),
+    riempi(t.aggiunte, { valore: testi.aggiunteScelte[o.lotte === 0 ? "nessuno" : o.aggiunte] }),
+    riempi(t.leggendari, { valore: testi.leggendariScelte[o.leggendari] }),
+    riempi(t.livelli, {
+      valore: o.livelli === 0 ? testi.originali : `${o.livelli > 0 ? "+" : ""}${o.livelli}%`,
+    }),
+    riempi(t.negozi, { valore: r.negozi.length > 0 ? testi.negoziScelte.riforniti : testi.negoziScelte.originali }),
+    riempi(t.esperienza, { valore: testi.esperienzaScelte[o.esperienza] }),
+    "",
+  ];
+
+  if (r.starter) {
+    righe.push(riempi(t.starter, { elenco: r.starter.map(nome).join(", ") }), "");
+  }
+
+  if (r.limiti.length > 0) {
+    righe.push(t.limiti, ...r.limiti.map((l) => riempi(t.limite, { ...l, nome: tappa(l.nome) })), "");
+  }
+  if (r.attaccoMigliore) righe.push(t.attaccoMigliore, "");
+  if (r.lotte.squadre.some((s) => s.strategia)) righe.push(t.strategie, "");
+  if (r.regali.length > 0) {
+    righe.push(riempi(t.regalo, { elenco: r.regali.map((x) => tappa(x.tappa)).join(", ") }), "");
+  } else if (o.regali) {
+    righe.push(t.regaliAssenti, "");
+  }
+  if (r.negozi.length > 0) {
+    const luoghi: Record<string, string> = t.luoghi;
+    righe.push(t.merce);
+    if (!r.negozi.some((n) => n.negozio.startsWith("nero"))) righe.push(t.meandri);
+    for (const n of r.negozi) {
+      righe.push(`${luoghi[n.negozio]}: ${n.oggetti.map((x) => `${strumento(x.id)} ${x.prezzo}₽`).join(", ")}`);
+    }
+    righe.push("");
+  } else if (r.negoziAssenti) {
+    righe.push(t.negoziAssenti, "");
+  }
+
+  if (r.evoluzioni.length === 0) {
+    righe.push(t.nessunaEvoluzione);
+  } else {
+    righe.push(t.evoluzioni);
+    for (const e of r.evoluzioni) {
+      const valore = e.come === "compagno" ? nome(e.valore)
+        : e.come === "livello" ? e.valore
+        : strumento(e.valore);
+      righe.push(riempi(t[e.come], { da: nome(e.da), a: nome(e.a), valore }));
+    }
+  }
+
+  const zone = new Map(r.zone.filter((z) => z.cambi.length > 0).map((z) => [z.zona, z]));
+  righe.push("", zone.size > 0 ? t.selvatici : t.selvaticiInvariati);
+  if (zone.size > 0) {
+    const inViaggio = r.viaggio.map((v) => ({ titolo: riempi(t.prima, { tappa: tappa(v.tappa).toUpperCase() }), zone: v.zone }));
+    const viste = new Set(inViaggio.flatMap((v) => v.zone));
+    const altre = [...zone.keys()].filter((z) => !viste.has(z));
+    for (const { titolo, zone: qui } of [...inViaggio, { titolo: t.altriLuoghi, zone: altre }]) {
+      const luoghi = raccogli(qui.flatMap((z) => zone.get(z) ?? []), (z) => r.luoghi.get(z) ?? `${t.zona} ${z + 1}`);
+      if (luoghi.size === 0) continue;
+      righe.push("", titolo);
+      for (const [luogo, cambi] of luoghi) {
+        const elenco = (acqua: boolean) => [...cambi.values()].filter((c) => c.acqua === acqua)
+          .map((c) => `${nome(c.da)} -> ${nome(c.a)}`).join(", ");
+        const parti = [elenco(false), elenco(true) && `${t.inAcqua} ${elenco(true)}`].filter(Boolean);
+        righe.push(`${luogo}: ${parti.join(". ")}`);
+      }
+    }
+    righe.push("");
+  }
+  righe.push(riempi(t.mn, r.mn), "");
+
+  const { squadre, allenatori, livelliCambiati, sostituiti, aggiunti } = r.lotte;
+  if (squadre.length === 0) {
+    righe.push(t.allenatoriInvariati);
+  } else {
+    righe.push(t.allenatori, riempi(t.conteggi, { allenatori, livelli: livelliCambiati, sostituiti, aggiunti }));
+    const nascosti = new Set(r.boss.map((b) => b.allenatore));
+    if (nascosti.size > 0) righe.push(t.bossNascosti);
+    // Dal livello più basso, cioè più o meno nell'ordine in cui si incontrano.
+    const livello = (s: (typeof squadre)[number]) => Math.max(...s.pokemon.map((p) => p.livello));
+    for (const s of squadre.filter((x) => !nascosti.has(x.allenatore)).sort((x, y) => livello(x) - livello(y))) {
+      const pokemon = s.pokemon
+        .map((p) => riempi(t.pokemon, { nome: nome(p.specie), livello: p.livello }))
+        .join(", ");
+      righe.push(`${r.allenatori.get(s.allenatore) ?? `${t.allenatore} ${s.allenatore}`}: ${pokemon}`);
+    }
+  }
+  return righe.join("\n") + "\n";
+}
+
+type Cambio = ZonaCambiata["cambi"][number];
+/** Le zone dello stesso luogo diventano una riga sola, senza cambi ripetuti. */
+function raccogli(zone: readonly ZonaCambiata[], luogo: (zona: number) => string): Map<string, Map<string, Cambio>> {
+  const luoghi = new Map<string, Map<string, Cambio>>();
+  for (const { zona, cambi } of zone) {
+    const qui = luoghi.get(luogo(zona)) ?? new Map<string, Cambio>();
+    luoghi.set(luogo(zona), qui);
+    for (const c of cambi) qui.set(`${c.da}/${c.a}/${c.acqua}`, c);
+  }
+  return luoghi;
+}
+
+/** File a parte con squadre dei boss e regali: chi vuole la sorpresa non lo apre. Vuoto se non c'è niente da svelare. */
+export function testoBoss(r: Riepilogo, lingua: Lingua = "it"): string {
+  if (r.boss.length === 0 && r.regali.length === 0) return "";
+  const testi = TESTI[lingua];
+  const strategie = new Map(r.lotte.squadre.map((s) => [s.allenatore, s.strategia]));
+  const t = testi.riepilogo;
+  const righe = [t.boss, t.bossAvviso, riempi(testi.tuoCodice, { codice: r.codice })];
+  for (const b of r.boss) {
+    righe.push("", r.allenatori.get(b.allenatore) ?? nomeTappa(testi, b.tappa));
+    const strategia = strategie.get(b.allenatore);
+    if (strategia) righe.push(riempi(t.strategia, { nome: t.nomiStrategie[strategia] }));
+    for (const p of b.pokemon) {
+      const con = p.strumento ? riempi(t.con, { strumento: r.strumenti?.[p.strumento] || riempi(t.numero, { id: p.strumento }) }) : "";
+      const mosse = p.mosse.map((m) => r.mosse?.[m] || riempi(t.numero, { id: m })).join(", ");
+      righe.push(`- ${riempi(t.pokemon, { nome: r.nomi?.[p.specie] || riempi(t.pokemonNumero, { id: p.specie }), livello: p.livello })}${con}` +
+        (mosse ? `: ${mosse}` : ""));
+    }
+  }
+  if (r.regali.length > 0) righe.push("", t.regaliSegreti);
+  for (const { tappa, specie, livello } of r.regali) {
+    const pokemon = riempi(t.pokemon, { nome: r.nomi?.[specie] || riempi(t.pokemonNumero, { id: specie }), livello });
+    righe.push(riempi(t.daChi, { tappa: nomeTappa(testi, tappa), pokemon }));
+  }
+  return righe.join("\n") + "\n";
+}

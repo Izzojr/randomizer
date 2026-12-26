@@ -1,0 +1,115 @@
+import { ULTIMA_SPECIE } from "../dati/specie.ts";
+
+export type Livello = 1 | 2 | 3 | 4 | 5 | 6;
+/** Il 6, "Ragionati", è pensato per la Nuzlocke. */
+export const LIVELLI: readonly Livello[] = [1, 2, 3, 4, 5, 6];
+/** Le lotte hanno in più lo zero: squadre originali. */
+export type LivelloLotte = 0 | 1 | 2 | 3 | 4;
+/** Il 4 è la Hardcore. */
+export const LIVELLI_LOTTE: readonly LivelloLotte[] = [0, 1, 2, 3, 4];
+
+export const LEGGENDARI_SCELTE = ["auto", "si", "no"] as const;
+export const VARIAZIONI_LIVELLI = [-10, 0, 10, 20, 30] as const;
+/** Pokémon in più per gli allenatori. "auto" dipende dalle Lotte. L'ordine conta: è nel codice. */
+export const AGGIUNTE_SCELTE = ["auto", "nessuno", "uno", "due", "crescente"] as const;
+/** L'ordine conta: è nel codice. Con "scelti" valgono i numeri in `starterScelti`. */
+export const STARTER_SCELTE = ["originali", "equilibrati", "sorpresa", "scelti"] as const;
+/** "auto": riforniti solo con le Lotte Hardcore. L'ordine conta: è nel codice. */
+export const NEGOZI_SCELTE = ["auto", "originali", "riforniti"] as const;
+export const ESPERIENZA_SCELTE = ["normale", "veloce", "velocissima"] as const;
+
+export interface Opzioni {
+  percorsi: Livello;
+  lotte: LivelloLotte;
+  /** Vale solo con squadre casuali (Lotte 1 o più). */
+  aggiunte: (typeof AGGIUNTE_SCELTE)[number];
+  evoluzioniSenzaScambi: boolean;
+  /** "auto": compaiono solo con Percorsi 5. */
+  leggendari: (typeof LEGGENDARI_SCELTE)[number];
+  /** Variazione percentuale dei livelli, uguale per Pokémon selvatici e allenatori. */
+  livelli: (typeof VARIAZIONI_LIVELLI)[number];
+  esperienza: (typeof ESPERIENZA_SCELTE)[number];
+  negozi: (typeof NEGOZI_SCELTE)[number];
+  /** Un Pokémon in regalo ogni due palestre. */
+  regali: boolean;
+  starter: (typeof STARTER_SCELTE)[number];
+  /** Vuoto, oppure tre specie diverse. */
+  starterScelti: readonly number[];
+  seme: string;
+}
+
+export const PREDEFINITE: Omit<Opzioni, "seme"> = {
+  percorsi: 3,
+  lotte: 2,
+  aggiunte: "auto",
+  evoluzioniSenzaScambi: true,
+  leggendari: "auto",
+  livelli: 0,
+  esperienza: "normale",
+  negozi: "auto",
+  regali: false,
+  starter: "originali",
+  starterScelti: [],
+};
+
+/** Le quattro difficoltà: ognuna imposta queste scelte, che restano modificabili una per una. */
+const COMUNI = { percorsi: 3, livelli: 0, aggiunte: "auto", negozi: "auto", esperienza: "normale" } as const;
+export type Impostazione = Pick<Opzioni, "percorsi" | "lotte" | "livelli" | "aggiunte" | "negozi" | "esperienza">;
+export const DIFFICOLTA = {
+  facile: { ...COMUNI, lotte: 1 },
+  normale: { ...COMUNI, lotte: 2 },
+  difficile: { ...COMUNI, lotte: 3, livelli: 10 },
+  hardcore: { ...COMUNI, percorsi: 6, lotte: 4, livelli: 10, esperienza: "veloce" },
+} as const satisfies Record<string, Impostazione>;
+export type Difficolta = keyof typeof DIFFICOLTA;
+
+/** La difficoltà che corrisponde a queste scelte; null se sono state personalizzate. */
+export function difficoltaDi(o: Impostazione): Difficolta | null {
+  const nomi = Object.keys(DIFFICOLTA) as Difficolta[];
+  return nomi.find((nome) => (Object.entries(DIFFICOLTA[nome]) as [keyof Impostazione, unknown][])
+    .every(([chiave, valore]) => o[chiave] === valore)) ?? null;
+}
+
+export const nuovoSeme = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, "0"))
+    .join("").toUpperCase();
+
+/** Codice da condividere: stesso codice e stessa ROM di partenza = stesso risultato. */
+export function codiceDa(o: Opzioni): string {
+  return [
+    `P${o.percorsi}`,
+    `L${o.lotte}`,
+    `E${Number(o.evoluzioniSenzaScambi)}`,
+    `G${LEGGENDARI_SCELTE.indexOf(o.leggendari)}`,
+    `W${o.livelli}`,
+    `X${ESPERIENZA_SCELTE.indexOf(o.esperienza)}`,
+    `A${AGGIUNTE_SCELTE.indexOf(o.aggiunte)}`,
+    `N${NEGOZI_SCELTE.indexOf(o.negozi)}`,
+    `R${Number(o.regali)}`,
+    [`S${STARTER_SCELTE.indexOf(o.starter)}`, ...o.starterScelti].join("-"),
+    o.seme,
+  ].join(".");
+}
+
+/** Nei codici più vecchi mancano "A", "N", "R" e "S": valgono come automatico, automatico, nessuno e originali. */
+export function opzioniDa(codice: string): Opzioni | null {
+  const m = /^P([1-6])\.L([0-4])\.E([01])\.G([0-2])\.W(-10|0|10|20|30)\.X([0-2])(?:\.A([0-4]))?(?:\.N([0-2]))?(?:\.R([01]))?(?:\.S([0-2]|3-\d{1,3}-\d{1,3}-\d{1,3}))?\.([A-Za-z0-9]{1,20})$/
+    .exec(codice.trim());
+  if (!m) return null;
+  const [starter, ...scelti] = (m[10] ?? "0").split("-").map(Number);
+  if (scelti.some((id) => id < 1 || id > ULTIMA_SPECIE) || new Set(scelti).size !== scelti.length) return null;
+  return {
+    percorsi: Number(m[1]) as Livello,
+    lotte: Number(m[2]) as LivelloLotte,
+    evoluzioniSenzaScambi: m[3] === "1",
+    leggendari: LEGGENDARI_SCELTE[Number(m[4])]!,
+    livelli: Number(m[5]) as Opzioni["livelli"],
+    esperienza: ESPERIENZA_SCELTE[Number(m[6])]!,
+    aggiunte: AGGIUNTE_SCELTE[Number(m[7] ?? 0)]!,
+    negozi: NEGOZI_SCELTE[Number(m[8] ?? 0)]!,
+    regali: m[9] === "1",
+    starter: STARTER_SCELTE[starter!]!,
+    starterScelti: scelti,
+    seme: m[11]!,
+  };
+}
