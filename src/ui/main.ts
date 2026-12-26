@@ -96,6 +96,15 @@ function opzione(testo: () => string, valore: string, scelta = false): HTMLOptio
   return voce;
 }
 
+type Descrizione = { nome: string; testo: string; punti: string[] };
+
+/** Le cose da sapere in due parole, una per etichetta. */
+function punti(descrizione: () => Descrizione): HTMLElement {
+  const el = crea("span", "", "punti");
+  el.append(...descrizione().punti.map((_, i) => crea("span", () => descrizione().punti[i]!)));
+  return el;
+}
+
 function disegno(nome: "percorsi" | "lotte", livello: Livello | LivelloLotte): HTMLElement {
   const el = crea("span", "", "disegno");
   el.setAttribute("aria-hidden", "true");
@@ -109,7 +118,7 @@ function disegno(nome: "percorsi" | "lotte", livello: Livello | LivelloLotte): H
 
 function scala(
   nome: "percorsi" | "lotte",
-  descrizione: (livello: Livello | LivelloLotte) => { nome: string; testo: string },
+  descrizione: (livello: Livello | LivelloLotte) => Descrizione,
   tutti: readonly (Livello | LivelloLotte)[],
   predefinito: Livello | LivelloLotte,
 ) {
@@ -124,7 +133,7 @@ function scala(
     radio.defaultChecked = livello === predefinito;
     const contenuto = document.createElement("span");
     if (livello === predefinito) contenuto.append(crea("em", () => testi.consigliato));
-    contenuto.append(crea("strong", () => descrizione(livello).nome), crea("small", () => descrizione(livello).testo));
+    contenuto.append(crea("strong", () => descrizione(livello).nome), crea("span", () => descrizione(livello).testo), punti(() => descrizione(livello)));
     scelta.append(radio, disegno(nome, livello), contenuto);
     gruppo.append(scelta);
   }
@@ -228,7 +237,7 @@ const tasti = (Object.keys(DIFFICOLTA) as Difficolta[]).map((nome) => {
   barra.style.setProperty("--ps", `${PS[nome]}%`);
   ps.append(crea("b", () => testi.ps), barra);
   const scheda = crea("span", "", "scheda");
-  scheda.append(crea("strong", () => testi.difficolta[nome].nome), ps, crea("span", () => testi.difficolta[nome].testo));
+  scheda.append(crea("strong", () => testi.difficolta[nome].nome), ps, crea("span", () => testi.difficolta[nome].testo), punti(() => testi.difficolta[nome]));
   if (difficoltaDi(PREDEFINITE) === nome) scheda.prepend(crea("em", () => testi.consigliato));
   tasto.append(figura, scheda);
   trova(".partenze").append(tasto);

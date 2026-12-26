@@ -662,7 +662,7 @@ describe("file delle istruzioni", () => {
     const testo = testoRiepilogo({ ...r, nomi, strumenti });
     expect(testo).toContain("Onix diventa Steelix: fallo salire di livello mentre tiene lo strumento Metalcoperta.");
     expect(testo).toContain("Karrablast diventa Escavalier: fallo salire di livello mentre Shelmet è in squadra.");
-    expect(testo).toContain("Percorsi: A tema.");
+    expect(testo).toContain("Incontri: A tema.");
     expect(testo).toContain("SQUADRE DEGLI ALLENATORI MODIFICATE");
     expect(testo).not.toMatch(/undefined|\{\w+\}/);
   });

@@ -211,7 +211,11 @@ h1 {
 .scelta:has(:focus-visible) { outline: 3px solid var(--testo); outline-offset: 3px; }
 .scelta > span:last-child { padding: 0.8rem 1rem 1rem; }
 .scelta strong { display: block; font-size: 1.3rem; line-height: 1.2; margin-bottom: 0.2rem; }
-.scelta small { display: block; }
+.scelta > span:last-child { display: flex; flex-direction: column; align-items: flex-start; }
+.scelta em { align-self: flex-end; order: -1; margin-bottom: -1.4rem; }
+.punti { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.7rem; }
+.scelta .punti { margin-top: auto; padding-top: 0.7rem; }
+.punti span { padding: 0.15rem 0.6rem; border: 1.5px solid currentColor; border-radius: 0.5rem; font-size: 0.9375rem; font-weight: 600; line-height: 1.35; }
 .scelta em, .partenze em {
   float: right; font: 600 0.875rem/1.6 "Atkinson Hyperlegible Next Variable", sans-serif;
   padding: 0 0.55rem; border-radius: 1rem; background: var(--accento); color: var(--su-accento);

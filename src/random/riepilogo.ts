@@ -27,8 +27,8 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it"): string {
     "",
     t.impostazioni,
     riempi(t.difficolta, { nome: difficolta ? testi.difficolta[difficolta].nome : testi.personalizzata }),
-    riempi(t.percorsi, percorsi),
-    riempi(t.lotte, lotte),
+    riempi(t.percorsi, { nome: percorsi.nome, testo: percorsi.testo }),
+    riempi(t.lotte, { nome: lotte.nome, testo: lotte.testo }),
     riempi(t.aggiunte, { valore: testi.aggiunteScelte[o.lotte === 0 ? "nessuno" : o.aggiunte] }),
     riempi(t.leggendari, { valore: testi.leggendariScelte[o.leggendari] }),
     riempi(t.livelli, {

@@ -38,7 +38,7 @@ describe("lingue", () => {
     const [it, en] = [testoRiepilogo(riepilogo) + testoBoss(riepilogo), testoRiepilogo(riepilogo, "en") + testoBoss(riepilogo, "en")];
     for (const testo of [it, en]) expect(testo).not.toMatch(/undefined|\{\w+\}/);
     expect(en).toContain("What changed in your ROM");
-    expect(en).toContain("Battles: Hardcore.");
+    expect(en).toContain("Trainers: Hardcore.");
     expect(en).not.toMatch(/livello|allenator|Squadr|diventa|Percors/i);
     if (squadra) {
       expect(it).toContain("Strategia: pioggia");

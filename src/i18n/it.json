@@ -2,65 +2,52 @@
   "titolo": "Erba Alta",
   "titoloPagina": "Erba Alta, il randomizer per i giochi Pokémon",
   "sottotitolo": "Il randomizer per i giochi Pokémon",
-  "introduzione": "L'erba si muove… Scegli lotte, incontri e livelli: avrai una copia nuova del tuo gioco!",
+  "introduzione": "L'erba si muove… Pokémon, allenatori e livelli cambiano a ogni partita. Quanto, lo decidi tu!",
   "giocoNero": "Nero",
   "giocoBianco": "Bianco",
   "giocoNero2": "Nero 2",
   "giocoBianco2": "Bianco 2",
   "ps": "PS",
-  "privacy": "La ROM resta sul tuo dispositivo: la pagina la legge dal browser e non la invia da nessuna parte.",
+  "privacy": "La tua ROM resta sul tuo dispositivo: non viene inviata a nessuno.",
   "scegli": "Scegli la tua ROM",
-  "attesa": "Lettura in corso…",
+  "attesa": "Sto leggendo la ROM…",
   "riconosciuta": "Riconosciuta: {nome} ({lingua})",
-  "sperimentale": "Supporto sperimentale: questo gioco non è ancora stato provato a fondo.",
-  "crcErrato": "L'intestazione della ROM risulta modificata. Conviene partire da una copia originale.",
-  "colonnaDati": "Dati",
-  "colonnaElementi": "Elementi",
-  "nonUfficiale": "Progetto amatoriale non ufficiale, non affiliato a Nintendo, Game Freak o The Pokémon Company. Usa solo copie delle tue cartucce.",
+  "sperimentale": "Questo gioco non è ancora stato provato fino in fondo: potresti trovare qualche errore.",
+  "crcErrato": "Questa ROM sembra già modificata. È meglio partire da una copia originale.",
+  "nonUfficiale": "Progetto amatoriale, non affiliato a Nintendo, Game Freak o The Pokémon Company. Usa solo copie delle tue cartucce.",
   "prova": "Versione di prova.",
-  "provaAiuto": "Può contenere errori. In gioco è stata provata solo Nero 2 italiana, fino alla prima palestra: conserva la ROM originale.",
+  "provaAiuto": "Può avere degli errori, quindi conserva la ROM originale. Finora abbiamo giocato solo Nero 2 in italiano, fino alla prima palestra.",
   "segnala": "Segnala un problema",
   "crediti": "Dati e formati dei giochi ricavati da",
   "licenza": "Software libero con licenza GPL-3.0 o successiva.",
   "sorgente": "Codice sorgente",
-  "archivi": {
-    "testi": "Testi",
-    "statistiche": "Statistiche dei Pokémon",
-    "esperienza": "Curve esperienza",
-    "mosseApprese": "Mosse apprese",
-    "evoluzioni": "Evoluzioni",
-    "mosse": "Mosse",
-    "script": "Script di gioco",
-    "allenatori": "Allenatori",
-    "squadre": "Squadre degli allenatori",
-    "selvatici": "Pokémon selvatici"
-  },
   "errori": {
-    "rom_non_valida": "Questo file non sembra una ROM per Nintendo DS. Se è in un archivio .zip o .7z, estrailo prima.",
+    "rom_non_valida": "Questo file non sembra un gioco per Nintendo DS. Se è dentro un .zip o un .7z, prima estrailo.",
     "rom_troncata": "La ROM è incompleta. Prova a copiarla di nuovo dalla cartuccia.",
-    "gioco_sconosciuto": "Questo gioco non è supportato. Per ora funzionano Nero, Bianco, Nero 2 e Bianco 2.",
-    "file_mancante": "Nella ROM mancano dei dati previsti. Potrebbe essere già stata modificata.",
-    "narc_non_valido": "Alcuni dati della ROM non si leggono. Potrebbe essere danneggiata o già modificata.",
-    "formato_inatteso": "I dati di gioco non hanno il formato previsto. La ROM potrebbe essere di un'altra versione o già modificata.",
-    "spazio_esaurito": "Non c'è abbastanza spazio nella ROM per queste modifiche.",
-    "modifica_non_valida": "Non è stato possibile applicare le modifiche.",
-    "sconosciuto": "Si è verificato un errore imprevisto."
+    "gioco_sconosciuto": "Questo gioco non è ancora supportato. Per ora funzionano Nero, Bianco, Nero 2 e Bianco 2.",
+    "file_mancante": "In questa ROM mancano dei dati. Forse è già stata modificata: prova con una copia originale.",
+    "narc_non_valido": "Alcuni dati della ROM non si leggono. Forse è danneggiata o già modificata: prova con una copia originale.",
+    "formato_inatteso": "I dati della ROM non sono come previsto. Forse è un'altra versione del gioco, o è già stata modificata.",
+    "spazio_esaurito": "Nella ROM non c'è abbastanza spazio per queste modifiche. Prova con meno Pokémon in più.",
+    "modifica_non_valida": "Non sono riuscito ad applicare le modifiche. Prova a creare di nuovo la ROM.",
+    "sconosciuto": "Qualcosa è andato storto. Ricarica la pagina e riprova."
   },
   "percorsi": "I Pokémon che incontri",
   "lotte": "Gli allenatori",
   "consigliato": "consigliato",
-  "inArrivo": "in arrivo",
   "evoluzioni": "Evoluzioni senza scambi",
-  "evoluzioniAiuto": "Kadabra, Haunter, Onix e gli altri evolvono anche giocando da soli. Gli strumenti che servono si comprano a Libecciopoli.",
+  "evoluzioniAiuto": "Kadabra, Haunter, Onix e gli altri si evolvono senza scambiarli con nessuno. Se serve uno strumento, lo compri al mercato di Libecciopoli.",
   "avanzate": "Opzioni avanzate",
   "leggendari": "Pokémon leggendari",
+  "leggendariAiuto": "Automatico: tra i selvatici appaiono solo con «Imprevedibili». Con gli allenatori Hardcore li usa anche qualche boss del finale.",
   "leggendariScelte": {
-    "auto": "Solo con Percorsi 5",
-    "si": "Permessi",
+    "auto": "Automatico",
+    "si": "Possono apparire sempre",
     "no": "Mai"
   },
   "originali": "Originali",
   "esperienza": "Velocità di crescita",
+  "esperienzaAiuto": "Veloce: serve un quarto di esperienza in meno. Molto veloce: ne basta la metà.",
   "esperienzaScelte": {
     "normale": "Normale",
     "veloce": "Veloce",
@@ -72,66 +59,104 @@
   "creazione": "Creazione in corso…",
   "pronta": "La tua ROM è pronta",
   "scaricaRom": "Scarica la ROM",
-  "scaricaRiepilogo": "Scarica le istruzioni (cosa è cambiato)",
+  "scaricaRiepilogo": "Scarica le istruzioni",
   "tuoCodice": "Il tuo codice: {codice}",
-  "provaPrima": "Tieni sempre la ROM originale e prova quella nuova prima di giocarci a lungo.",
+  "provaPrima": "Conserva la ROM originale e, prima di una partita lunga, controlla che quella nuova si avvii.",
   "livelliPercorsi": {
     "1": {
       "nome": "Originali",
-      "testo": "I Pokémon restano quelli di sempre."
+      "testo": "Trovi gli stessi Pokémon del gioco originale.",
+      "punti": [
+        "Nessuna modifica"
+      ]
     },
     "2": {
       "nome": "Ritoccati",
-      "testo": "Cambiano solo gli incontri rari: qualche sorpresa qua e là."
+      "testo": "Quasi tutto come prima: cambiano solo i Pokémon rari.",
+      "punti": [
+        "Qualche sorpresa"
+      ]
     },
     "3": {
       "nome": "A tema",
-      "testo": "Pokémon nuovi ma adatti al posto, con forza giusta per il momento. I più speciali sono rari."
+      "testo": "Pokémon nuovi, ma adatti al posto: dove c'era un tipo Erba di solito ne trovi un altro.",
+      "punti": [
+        "Forza giusta per la zona",
+        "I più ambiti sono rari"
+      ]
     },
     "4": {
       "nome": "Avventura",
-      "testo": "Qualsiasi tipo sulla terraferma, con forza adatta al punto del viaggio. I pesci restano in acqua."
+      "testo": "In ogni zona può spuntare un Pokémon di qualsiasi tipo.",
+      "punti": [
+        "Forza giusta per la zona",
+        "In acqua solo chi sa nuotare"
+      ]
     },
     "5": {
       "nome": "Imprevedibili",
-      "testo": "Può uscire quasi di tutto, leggendari compresi; i più forti solo andando avanti."
+      "testo": "Può apparire quasi ogni Pokémon, anche leggendario.",
+      "punti": [
+        "Leggendari possibili",
+        "I più forti arrivano dopo"
+      ]
     },
     "6": {
       "nome": "Ragionati",
-      "testo": "Per la Nuzlocke: adatti al posto, senza i Pokémon troppo scarsi né quelli troppo forti."
+      "testo": "Come «A tema», ma senza Pokémon troppo deboli o troppo forti.",
+      "punti": [
+        "Pensati per la Nuzlocke"
+      ]
     }
   },
   "livelliLotte": {
     "0": {
       "nome": "Originali",
-      "testo": "Le squadre del gioco, senza modifiche."
+      "testo": "Affronti le squadre del gioco originale.",
+      "punti": [
+        "Nessuna modifica"
+      ]
     },
     "1": {
       "nome": "Facili",
-      "testo": "Squadre a sorpresa, un po' più deboli del solito."
+      "testo": "Squadre casuali, un po' più deboli del solito.",
+      "punti": [
+        "Le palestre tengono il loro tipo"
+      ]
     },
     "2": {
       "nome": "Normali",
-      "testo": "Squadre a sorpresa, forti come nel gioco originale. Tutti usano mosse scelte."
+      "testo": "Squadre casuali, forti come nel gioco originale.",
+      "punti": [
+        "Mosse scelte bene",
+        "Le palestre tengono il loro tipo"
+      ]
     },
     "3": {
       "nome": "Difficili",
-      "testo": "Squadre studiate, con ruoli, strumenti e mosse scelte. Ogni tanto un boss ha una vera strategia, come la pioggia o la Distortozona."
+      "testo": "Squadre costruite con cura, con strumenti e mosse che lavorano insieme.",
+      "punti": [
+        "Qualche boss con una strategia"
+      ]
     },
     "4": {
       "nome": "Hardcore",
-      "testo": "Per la Nuzlocke: boss quasi perfetti, a volte con squadre su pioggia, sabbia o Distortozona, e un leggendario nel finale. Durissima."
+      "testo": "I boss sbagliano pochissimo, e nel finale ti aspetta anche un leggendario.",
+      "punti": [
+        "Squadre con pioggia, sabbia o Distortozona",
+        "Pensati per la Nuzlocke"
+      ]
     }
   },
   "riepilogo": {
     "titolo": "Cosa è cambiato nella tua ROM",
     "impostazioni": "Impostazioni scelte",
-    "percorsi": "Percorsi: {nome}. {testo}",
-    "lotte": "Lotte: {nome}. {testo}",
+    "percorsi": "Incontri: {nome}. {testo}",
+    "lotte": "Allenatori: {nome}. {testo}",
     "aggiunte": "Pokémon in più per gli allenatori: {valore}",
     "leggendari": "Leggendari: {valore}",
     "esperienza": "Velocità di crescita: {valore}",
-    "evoluzioni": "COME FAR EVOLVERE CHI SI EVOLVEVA CON LO SCAMBIO",
+    "evoluzioni": "COME FAR EVOLVERE I POKÉMON CHE PRIMA ANDAVANO SCAMBIATI",
     "nessunaEvoluzione": "Le evoluzioni sono quelle originali: per alcune serve ancora lo scambio.",
     "livello": "{da} diventa {a}: fallo arrivare al livello {valore}.",
     "strumento": "{da} diventa {a}: fallo salire di livello mentre tiene lo strumento {valore}.",
@@ -209,75 +234,93 @@
     }
   },
   "aggiunte": "Pokémon in più per gli allenatori",
-  "aggiunteAiuto": "Vale con le squadre a sorpresa. Nelle prime lotte ne arrivano meno, per non bloccarti subito.",
+  "aggiunteAiuto": "Quanti Pokémon aggiungere alle squadre avversarie. Nelle prime lotte sono sempre meno.",
   "aggiunteScelte": {
-    "auto": "Automatico: dipende dalle Lotte (consigliato)",
+    "auto": "Automatico",
     "nessuno": "Nessuno",
     "uno": "1 in più",
     "due": "2 in più",
-    "crescente": "Squadre che crescono con il livello, fino a 6"
+    "crescente": "Sempre di più, fino a 6"
   },
   "starter": "Pokémon iniziali",
-  "starterAiuto": "Se cambi gli starter, inizia una nuova partita.",
+  "starterAiuto": "I tre tra cui scegli all'inizio. «Equilibrati» vuol dire che si evolvono due volte e hanno una forza simile. Per vederli serve una partita nuova.",
   "starterUguali": "Scegli tre Pokémon iniziali diversi.",
   "starterNumero": "Pokémon iniziale {numero}",
   "starterScelte": {
     "originali": "Originali",
-    "equilibrati": "A sorpresa ed equilibrati: due evoluzioni e forza simile",
-    "sorpresa": "A sorpresa: qualsiasi forma base",
+    "equilibrati": "Casuali, ma equilibrati",
+    "sorpresa": "Del tutto casuali",
     "scelti": "Li scelgo io"
   },
-  "livelliUguali": "Valgono insieme per Pokémon selvatici e allenatori. Adesso sono quelli del gioco originale.",
-  "livelliEsempio": "Un boss al livello {prima} passa al {inizio}, uno al {dopo} passa al {fine}. I Pokémon selvatici salgono insieme.",
-  "livelliHardcore": "La Hardcore parte già più in alto del gioco originale: la percentuale si aggiunge.",
-  "leggiIstruzioni": "Leggi il file delle istruzioni prima di giocare: spiega come far evolvere i Pokémon.",
+  "livelliUguali": "Vale per i Pokémon selvatici e per gli allenatori. Adesso sono quelli del gioco originale.",
+  "livelliEsempio": "Un boss dal livello {prima} passa al {inizio}, uno dal {dopo} al {fine}. Anche i Pokémon selvatici cambiano.",
+  "livelliHardcore": "Con gli allenatori Hardcore i livelli sono già più alti: la percentuale si aggiunge.",
+  "leggiIstruzioni": "Scarica anche le istruzioni: dicono cosa è cambiato e come far evolvere i Pokémon.",
   "livelli": "Livelli",
   "negozi": "Negozi",
-  "negoziAiuto": "Riforniti: bacche, strumenti da lotta, pietre e Caramelle Rare nei negozi, con prezzi nuovi. Nei Meandri Nascosti si trovano oggetti da vendere.",
-  "negoziAiutoPrimi": "Riforniti: bacche, strumenti da lotta, pietre e Caramelle Rare nei negozi delle città, con prezzi nuovi.",
+  "negoziAiuto": "Riforniti: trovi anche bacche, pietre, strumenti da lotta e Caramelle Rare, e nei Meandri Nascosti oggetti da rivendere. «Automatico» li rifornisce solo con gli allenatori Hardcore.",
+  "negoziAiutoPrimi": "Riforniti: nelle città trovi anche bacche, pietre, strumenti da lotta e Caramelle Rare. «Automatico» li rifornisce solo con gli allenatori Hardcore.",
   "negoziScelte": {
-    "auto": "Automatico: riforniti solo con le Lotte Hardcore",
+    "auto": "Automatico",
     "originali": "Originali",
     "riforniti": "Riforniti"
   },
-  "scegliAiuto": "Tocca qui o trascina il file .nds di Nero, Bianco, Nero 2 o Bianco 2.",
-  "cambiaRom": "Tocca qui per cambiare file.",
-  "romServe": "Prima scegli la tua ROM: la trovi in cima alla pagina.",
-  "primaRom": "Si può cambiare dopo aver scelto la ROM.",
+  "scegliAiuto": "Tocca qui, oppure trascina il file .nds del tuo gioco.",
+  "cambiaRom": "Tocca qui se vuoi cambiarla.",
+  "romServe": "Prima scegli la tua ROM, qui sopra.",
+  "primaRom": "Si sblocca quando scegli la ROM.",
   "partenza": "Quanto deve essere difficile?",
-  "partenzaAiuto": "Scegli una difficoltà e il resto si imposta da solo. Sotto puoi cambiare tutto quello che vuoi.",
-  "percorsiAiuto": "Quanto cambiano i Pokémon selvatici lungo i percorsi.",
-  "lotteAiuto": "Quanto cambiano le squadre avversarie e quanto sono dure le lotte.",
+  "partenzaAiuto": "Tocca una difficoltà e il gioco è pronto. Se vuoi, più sotto cambi ogni dettaglio.",
+  "percorsiAiuto": "Chi spunta dall'erba alta, nelle grotte e in acqua.",
+  "lotteAiuto": "Le squadre che dovrai battere, dai primi allenatori alla Lega.",
   "altreScelte": "Il resto dell'avventura",
-  "codiceAiuto": "Con un codice valgono le sue impostazioni, non quelle scelte qui sopra. Lascia vuoto per una partita nuova.",
-  "daCodice": "Partita dal codice",
-  "riassunto": "Percorsi: {percorsi}. Lotte: {lotte}. Livelli: {livelli}.",
+  "altreScelteAiuto": "Tutto facoltativo: se non sai cosa scegliere, lascia così.",
+  "codiceAiuto": "Incolla il codice di una partita per rifarla uguale, con lo stesso gioco. Il codice sostituisce tutte le scelte qui sopra.",
+  "daCodice": "Dal codice",
+  "riassunto": "Incontri: {percorsi}. Allenatori: {lotte}. Livelli: {livelli}.",
   "copia": "Copia il codice",
   "copiato": "Copiato",
-  "codiceDaCondividere": "Codice da condividere:",
-  "scaricaBoss": "Scarica squadre dei boss e regali (anticipazioni!)",
+  "codiceDaCondividere": "Codice per rifare questa partita:",
+  "scaricaBoss": "Scarica squadre dei boss e regali (spoiler!)",
   "difficolta": {
     "facile": {
       "nome": "Facile",
-      "testo": "Pokémon nuovi e avversari più deboli del solito. Per giocare senza pensieri."
+      "testo": "Tanti Pokémon nuovi e avversari deboli. Per giocare in relax.",
+      "punti": [
+        "Livelli originali",
+        "Avversari casuali"
+      ]
     },
     "normale": {
       "nome": "Normale",
-      "testo": "Impegnativa più o meno come il gioco originale, ma con squadre a sorpresa."
+      "testo": "Impegna quanto il gioco originale, ma non sai mai chi ti trovi davanti.",
+      "punti": [
+        "Livelli originali",
+        "Avversari casuali"
+      ]
     },
     "difficile": {
       "nome": "Difficile",
-      "testo": "Boss preparati per metterti in crisi, con strumenti e mosse scelte. Serve una squadra vera."
+      "testo": "I boss sono preparati per batterti. Serve una squadra ben pensata.",
+      "punti": [
+        "Livelli +10%",
+        "Squadre studiate"
+      ]
     },
     "hardcore": {
       "nome": "Hardcore Nuzlocke",
-      "testo": "Quasi impossibile, ma si può vincere. Ogni scelta conta, e i negozi sono riforniti."
+      "testo": "Quasi impossibile. Pensata per la Nuzlocke: se un Pokémon va KO, non lo usi più.",
+      "punti": [
+        "Livelli molto alti",
+        "Squadre studiate",
+        "Negozi riforniti"
+      ]
     }
   },
   "personalizzata": "Personalizzata",
   "regali": "Regalo ogni due palestre",
-  "regaliAiuto": "Dopo la seconda, la quarta, la sesta e l'ottava medaglia il capopalestra ti dà un Pokémon raro. Funzione nuova: salva prima della palestra.",
-  "regaliNo": "Per questo gioco i regali non ci sono ancora.",
+  "regaliAiuto": "Dopo la seconda, la quarta, la sesta e l'ottava medaglia il capopalestra ti regala un Pokémon raro. È una novità: salva prima della palestra.",
+  "regaliNo": "Per questo gioco non è ancora disponibile.",
   "versioni": {
     "IRE": "Pokémon Versione Nera 2",
     "IRD": "Pokémon Versione Bianca 2",
