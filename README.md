@@ -9,11 +9,12 @@ Il randomizer per i giochi Pokémon: una pagina web in italiano e inglese che ri
 > **Versione di prova.** In gioco è stata provata solo Nero 2 italiana, fino alla prima palestra. Gli altri giochi e lingue e le funzioni più recenti sono controllati solo con test automatici. Conserva sempre la ROM originale.
 
 ## Cosa fa
+- **Pagina guidata**, un passo alla volta: si va avanti solo quando c'è tutto quello che serve.
 - **Quattro difficoltà pronte**, da Facile a Hardcore Nuzlocke, tutte modificabili.
 - **Pokémon selvatici** distribuiti con criterio: poche ripetizioni, niente di troppo forte all'inizio.
 - **Squadre avversarie** casuali oppure studiate, ogni tanto con una strategia come pioggia o Distortozona.
 - **Evoluzioni senza scambi** e negozi riforniti; starter nuovi, anche scelti da te; un Pokémon in regalo ogni due palestre.
-- **Diario** delle partite e delle sfide con gli amici, salvato solo sul tuo dispositivo: conta quante ne hai finite e rifà una ROM cancellata.
+- **Diario** delle partite e delle sfide con gli amici, salvato solo sul tuo dispositivo: conta quante ne hai finite, legge medaglie e tempo dal salvataggio e rifà una ROM cancellata.
 - **File delle istruzioni** con tutto ciò che è cambiato e un **codice** per rifare la stessa partita.
 
 Serve una copia della **tua** cartuccia. Qui non ci sono ROM: non chiederle e non allegarle.
@@ -46,6 +47,7 @@ Per aggiungere un gioco o una lingua si parte dalle tabelle in `src/giochi/profi
 
 ## Crediti e licenza
 - Codici dei giochi, percorsi dei file, numeri dei testi, tabella dei caratteri e posizioni nel codice: [Universal Pokémon Randomizer FVX](https://github.com/upr-fvx/universal-pokemon-randomizer-fvx) (GPL-3.0).
+- Posizioni e controlli nei salvataggi, usati dal diario: [PKHeX](https://github.com/kwsch/PKHeX) (GPL-3.0).
 - Comandi degli script, scelta delle mosse avversarie e regali: decompilazione [pokebw2](https://github.com/fuddlesworth/pokebw2) (GPL-3.0). Per Nero e Bianco i comandi sono confrontati con [aletheia](https://github.com/Project-Holon/aletheia) (MIT).
 - Funzionamento di script, starter, palestre e scelte degli avversari nella quarta generazione: consultate le decompilazioni [pokediamond](https://github.com/pret/pokediamond), [pokeplatinum](https://github.com/pret/pokeplatinum) e [pokeheartgold](https://github.com/pret/pokeheartgold), senza copiarne codice o dati.
 - Illustrazione e disegni della pagina sono originali. Caratteri: [Gabarito](https://github.com/naipefoundry/gabarito) e [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), licenza SIL OFL 1.1 (`public/licenze-caratteri.txt`).

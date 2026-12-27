@@ -17,6 +17,7 @@ import Generatore from "../random/worker.ts?worker&inline";
 import { disegna, figurina, mascotte, PS, type NomeCreatura } from "./creature.ts";
 import { preparaDiario } from "./diario.ts";
 import { gruppoDi, preparaDifferenze, versioneDi } from "./differenze.ts";
+import { preparaGuida, type Guida, type Passo } from "./guida.ts";
 import { invitoDa, linkPartita, SITO, type Invito } from "../random/invito.ts";
 import scena from "./scena.svg?raw";
 import type { Richiesta, Risposta } from "../random/worker.ts";
@@ -49,7 +50,8 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-pagina]")
   link.href = `${__PROGETTO__}/${link.dataset.pagina}`;
 }
 for (const el of document.querySelectorAll<HTMLElement>("[data-testo]")) {
-  scrivi(el, () => testi[el.dataset.testo as "titolo"]);
+  // Un punto separa i gruppi: "guida.avanti".
+  scrivi(el, () => el.dataset.testo!.split(".").reduce<unknown>((t, chiave) => (t as Record<string, unknown>)[chiave], testi) as string);
 }
 
 trova("#scena").innerHTML = scena;
@@ -61,9 +63,9 @@ const risultato = trova("#risultato");
 const zona = trova("#zona");
 const nomeRom = trova("#rom-nome");
 const aiutoRom = trova("#rom-aiuto");
-const riassunto = trova("#riassunto");
+const riepilogo = trova("#riepilogo");
 const modulo = trova<HTMLFormElement>("#scelte");
-const pulsante = modulo.querySelector<HTMLButtonElement>("button[type=submit]")!;
+const pulsante = trova<HTMLButtonElement>("#crea");
 const evoluzioni = trova<HTMLInputElement>("#evoluzioni");
 const regali = trova<HTMLInputElement>("#regali");
 const aggiunte = trova<HTMLSelectElement>("#aggiunte");
@@ -283,11 +285,10 @@ ingresso.addEventListener("change", async () => {
     if (profilo.stato === "sperimentale") contenuto.push(crea("p", () => testi.sperimentale));
     if (!originale) contenuto.push(crea("p", () => testi.giaModificata));
     mostraDifferenze(gruppoDi(profilo));
-    const vai = crea("a", () => testi.differenze.vai) as HTMLAnchorElement;
-    vai.href = "#t-differenze";
-    const riga = crea("p", "");
-    riga.append(vai);
-    contenuto.push(riga);
+    const vai = crea("button", () => testi.differenze.vai, "collegamento") as HTMLButtonElement;
+    vai.type = "button";
+    vai.addEventListener("click", () => guida.vai("differenze"));
+    contenuto.push(vai);
   } catch (errore) {
     console.error(errore);
     contenuto = [messaggio(codiceErrore(errore))];
@@ -296,6 +297,8 @@ ingresso.addEventListener("change", async () => {
   if (valida) file = scelto;
   esito.replaceChildren(...contenuto);
   aggiorna();
+  // Il nome del gioco e l'eventuale avviso devono restare sopra la barra.
+  zona.scrollIntoView({ block: "nearest" });
 });
 
 // Un file lasciato fuori dal riquadro non deve far uscire dalla pagina.
@@ -353,14 +356,59 @@ function aggiorna() {
   aiutoLivelli.textContent = aiutoSuiLivelli(attuali);
   const attuale = difficoltaDi(attuali);
   for (const [tasto, nome] of tasti) tasto.setAttribute("aria-pressed", String(nome === attuale));
+  mostraRiepilogo(attuali);
+  mostraInvito();
+  guida.aggiorna();
+}
+
+/** Ultima occhiata prima di creare: ogni voce riporta al passo in cui si cambia. */
+function mostraRiepilogo(attuali: Opzioni) {
   const testo = codice.value.trim();
   const o = testo ? opzioniDa(testo) : attuali;
-  riassunto.textContent = o
-    ? (testo ? `${motoreDi(testo) === MOTORE ? testi.daCodice : testi.daCodiceVecchio}. ` : "") + nomeDifficolta(o) + riempi(testi.riassunto, {
-      percorsi: testi.livelliPercorsi[o.percorsi].nome, lotte: testi.livelliLotte[o.lotte].nome, livelli: nomeLivelli(o.livelli, o.lotte),
-    })
-    : testi.codiceErrato;
-  mostraInvito();
+  const g = testi.guida;
+  if (!o) {
+    riepilogo.replaceChildren();
+    return;
+  }
+  const profilo = TUTTI_I_PROFILI.find((p) => p.codice === romScelta);
+  const nome = difficoltaDi(o);
+  const voce = (passo: Passo, titolo: string, ...righe: string[]) => {
+    const tasto = crea("button", "", "voce-scelta") as HTMLButtonElement;
+    tasto.type = "button";
+    tasto.append(crea("small", titolo), ...righe.map((riga) => crea("span", riga)));
+    tasto.addEventListener("click", () => guida.vai("crea", passo));
+    return tasto;
+  };
+  const voci = crea("div", "", "voci-scelte");
+  voci.append(
+    voce("gioco", g.passi.gioco, profilo ? riempi(testi.diario.giocoInLingua, {
+      gioco: testi[versioneDi(profilo.codice)![1]], lingua: testi.lingue[profilo.lingua as "italiano"] }) : ""),
+    voce("difficolta", g.passi.difficolta, nome ? testi.difficolta[nome].nome : testi.personalizzata),
+    voce("percorsi", testi.percorsi, testi.livelliPercorsi[o.percorsi].nome),
+    voce("lotte", testi.lotte, testi.livelliLotte[o.lotte].nome),
+    voce(
+      "ritocchi", testi.altreScelte,
+      `${testi.livelli}: ${nomeLivelli(o.livelli, o.lotte)}`, `${testi.starter}: ${testi.starterScelte[o.starter]}`,
+      `${testi.negozi}: ${testi.negoziScelte[o.negozi]}`, `${testi.evoluzioni}: ${o.evoluzioniSenzaScambi ? g.si : g.no}`,
+      `${testi.regali}: ${o.regali ? g.si : g.no}`,
+    ),
+  );
+  const figura = crea("div", "", "figura");
+  figura.setAttribute("aria-hidden", "true");
+  figura.innerHTML = nome ? mascotte(nome) : figurina("stivalo");
+  riepilogo.replaceChildren(
+    crea("p", g.finaleAiuto), ...(testo ? [crea("p", motoreDi(testo) === MOTORE ? testi.daCodice : testi.daCodiceVecchio, "nota")] : []), figura, voci,
+  );
+}
+
+/** Che cosa manca per andare avanti. */
+function manca(passo: Passo): string | null {
+  if (passo === "gioco") return file ? null : testi.guida.serveRom;
+  if (passo !== "ritocchi") return null;
+  const testo = codice.value.trim();
+  if (testo) return opzioniDa(testo) ? null : testi.codiceErrato;
+  const { starterScelti } = scelte();
+  return new Set(starterScelti).size === starterScelti.length ? null : testi.starterUguali;
 }
 
 /** Il riquadro per chi arriva da un link: dice che partita è e lascia scegliere se rifarla uguale. */
@@ -413,14 +461,17 @@ function mostraInvito() {
 /** Se l'indirizzo contiene una partita, la prepara. */
 function leggiInvito() {
   const arrivato = invitoDa(location.hash);
-  if (arrivato) accogli(arrivato);
+  if (!arrivato) return;
+  accogli(arrivato);
+  guida.vai("crea", "gioco");
 }
 
 /** Dal diario: la stessa ROM di prima, senza averla dovuta conservare. */
 function rifai(gioco: string, suo: string) {
   accogli({ gioco: gioco.slice(0, 3), codice: suo, opzioni: opzioniDa(suo)!, mia: gioco });
-  if (romScelta === gioco && motoreDi(suo) === MOTORE) modulo.requestSubmit();
-  else trova("#invito").scrollIntoView({ block: "center" });
+  const pronta = romScelta === gioco && motoreDi(suo) === MOTORE;
+  guida.vai("crea", pronta ? "finale" : "gioco");
+  if (pronta) modulo.requestSubmit();
 }
 
 function accogli(arrivato: NonNullable<typeof invito>) {
@@ -455,6 +506,13 @@ for (const tasto of tastiLingua) {
     mostraLingua();
   });
 }
+const guida: Guida = preparaGuida({
+  testi: () => testi, crea, manca,
+  dopo: (passo) => (passo === "gioco" && invito ? "finale" : ({
+    gioco: "difficolta", difficolta: "percorsi", percorsi: "lotte", lotte: "ritocchi", ritocchi: "finale", finale: "finale" } as const)[passo]),
+  pronta: () => disegnaPronta !== undefined,
+});
+trova("#scorciatoia").addEventListener("click", () => guida.vai("crea", "finale"));
 mostraLingua();
 leggiInvito();
 
@@ -473,13 +531,13 @@ modulo.addEventListener("input", (evento) => {
 
 modulo.addEventListener("submit", (evento) => {
   evento.preventDefault();
-  annulla();
-  if (!file) {
-    esito.replaceChildren(crea("p", () => testi.romServe, "errore"));
-    ingresso.focus({ preventScroll: true });
-    scrollTo({ top: 0 });
+  // Invio dentro un campo vale come "Avanti": la ROM si crea solo dall'ultimo passo.
+  if (document.body.dataset.qui !== "finale") {
+    trova("#avanti").click();
     return;
   }
+  annulla();
+  if (!file) return;
   const opzioni = codice.value.trim() ? opzioniDa(codice.value) : scelte();
   if (!opzioni) {
     mostra(crea("p", () => testi.codiceErrato, "errore"));
@@ -523,11 +581,16 @@ modulo.addEventListener("submit", (evento) => {
     riga.append(crea("span", () => testi.codiceDaCondividere), codiceScritto, tastoCopia(() => testi.copia, () => data.codice, codiceScritto));
     // Chi arriva da un link e tiene la stessa partita ha accettato una sfida.
     diario.segna(data.gioco, data.codice, Boolean(invito && !invito.mia && invito.codice === data.codice && data.gioco.startsWith(invito.gioco)));
-    const rimando = crea("p", "");
-    const versoDiario = crea("a", () => testi.diario.segnata) as HTMLAnchorElement;
-    versoDiario.href = "#t-diario";
-    rimando.append(versoDiario);
-    mostra(titolo, crea("p", () => testi.leggiIstruzioni), azioni, crea("p", () => testi.provaPrima), condividi(data.gioco, data.codice), riga, rimando);
+    const altra = crea("button", () => testi.guida.unAltra) as HTMLButtonElement;
+    altra.type = "button";
+    altra.addEventListener("click", () => {
+      codice.value = "";
+      aggiorna();
+      modulo.requestSubmit();
+    });
+    const ancora = crea("p", "", "codice");
+    ancora.append(altra, crea("span", () => testi.guida.unAltraAiuto));
+    mostra(titolo, crea("p", () => testi.leggiIstruzioni), azioni, crea("p", () => testi.provaPrima), condividi(data.gioco, data.codice), riga, ancora, crea("p", () => testi.diario.segnata));
     titolo.focus({ preventScroll: true });
   };
   lavoro.onerror = () => {
@@ -563,11 +626,6 @@ function aiutoSuiLivelli({ lotte, livelli: percentuale }: Opzioni): string {
   const [inizio, fine] = [BOSS_INIZIO, BOSS_FINE].map((l) => livelloAllenatore(l, lotte, percentuale));
   const esempio = riempi(testi.livelliEsempio, { inizio: inizio!, fine: fine!, prima: BOSS_INIZIO, dopo: BOSS_FINE });
   return lotte === 4 ? `${testi.livelliHardcore} ${esempio}` : esempio;
-}
-
-function nomeDifficolta(o: Opzioni): string {
-  const nome = difficoltaDi(o);
-  return `${nome ? testi.difficolta[nome].nome : testi.personalizzata}. `;
 }
 
 /** La Hardcore ha livelli suoi, più alti: la percentuale si aggiunge a quelli. */
@@ -621,10 +679,12 @@ function condividi(gioco: string, codicePartita: string): HTMLElement {
   return riquadro;
 }
 
-/** Mostra il risultato e ci porta chi usa la pagina: sta sotto le scelte. */
+/** Mostra com'è andata la creazione; con la ROM pronta il riepilogo non serve più. */
 function mostra(...contenuto: HTMLElement[]) {
   risultato.replaceChildren(...contenuto);
-  risultato.scrollIntoView({ block: "end" });
+  riepilogo.hidden = trova("#t-finale").hidden = disegnaPronta !== undefined;
+  guida.aggiorna();
+  scrollTo({ top: 0 });
 }
 
 function annulla() {
@@ -632,6 +692,8 @@ function annulla() {
   liberaIndirizzi();
   disegnaPronta = undefined;
   risultato.replaceChildren();
+  riepilogo.hidden = trova("#t-finale").hidden = false;
+  guida.aggiorna();
 }
 
 function liberaIndirizzi() {

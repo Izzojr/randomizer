@@ -326,10 +326,9 @@
   },
   "scegliAiuto": "Tocca qui e prendi il file .nds del gioco. Dal computer puoi anche trascinarlo.",
   "cambiaRom": "Tocca qui per cambiarla.",
-  "romServe": "☝️ Prima serve la tua ROM: sceglila qui sopra.",
   "primaRom": "Si sblocca dopo aver scelto la ROM.",
   "partenza": "Quanto vuoi soffrire?",
-  "partenzaAiuto": "Basta un tocco per impostare tutto. Te ne penti? Più sotto puoi cambiare ogni dettaglio.",
+  "partenzaAiuto": "Basta un tocco per impostare tutto. Te ne penti? Nei prossimi passi puoi cambiare ogni dettaglio.",
   "percorsiAiuto": "Quelli che saltano fuori dall'erba, dalle grotte e dall'acqua appena finisci i Repellenti. 🌿",
   "lotteAiuto": "Incroci uno sguardo e parte la lotta: qui decidi con quale squadra ti aspettano. ⚔️",
   "altreScelte": "Altre opzioni",
@@ -337,13 +336,12 @@
   "codiceAiuto": "Incollalo qui per rifare la stessa partita, con lo stesso gioco. Se poi cambi una scelta, il codice si cancella.",
   "daCodice": "Dal codice",
   "daCodiceVecchio": "Dal codice, creato con un'altra versione del sito: la partita non sarà identica",
-  "riassunto": "Selvatici: {percorsi}. Allenatori: {lotte}. Livelli: {livelli}.",
   "copia": "Copia il codice",
   "copiato": "Copiato",
   "codiceDaCondividere": "Codice per rifare questa partita:",
   "invito": {
     "titolo": "Hai ricevuto una sfida! ⚔️",
-    "cosaFare": "È già tutto pronto: scegli la tua ROM qui sotto e premi “Crea la mia ROM”. Niente scuse. 😏",
+    "cosaFare": "È già tutto pronto: scegli la tua ROM qui sotto e vai avanti. Niente scuse. 😏",
     "stessa": "Accetto la sfida",
     "stessaAiuto": "Stessi Pokémon, stessi posti: vediamo chi arriva più lontano.",
     "diversa": "Faccio a modo mio",
@@ -588,7 +586,7 @@
     "spazioAiuto": "Puoi cancellare questa ROM: con quella originale e questo codice la rifai identica quando vuoi. Tieni però il salvataggio (.sav): quello non lo sappiamo rifare. 💾",
     "rifai": "Rifai questa ROM",
     "rifaiTitolo": "Si rifà! 🔁",
-    "rifaiAiuto": "Scegli la ROM originale di {gioco} qui sotto e premi “Crea la mia ROM”: torna identica a prima.",
+    "rifaiAiuto": "Scegli la ROM originale di {gioco} qui sotto e vai avanti: torna identica a prima.",
     "rifaiAltra": "Per averla identica serve {gioco}: quella che hai scelto è un'altra ROM.",
     "giocoInLingua": "{gioco} in {lingua}",
     "sfide": {
@@ -613,7 +611,47 @@
       "togli": "Togli",
       "aiuto": "Stessa partita, due allenatori: chi arriva più lontano vince. I nomi restano nel tuo diario e non finiscono mai nel racconto."
     },
-    "spazioVecchia": "Da quando l'hai creata il randomizer è cambiato: con questo codice la ROM può venire diversa. Meglio non cancellarla."
+    "spazioVecchia": "Da quando l'hai creata il randomizer è cambiato: con questo codice la ROM può venire diversa. Meglio non cancellarla.",
+    "salvataggio": {
+      "titolo": "Leggi il salvataggio",
+      "aiuto": "Scegli il file .sav (o .dsv) del tuo emulatore: medaglie e tempo di gioco si segnano da soli. 🏅 Prima salva dal menu del gioco: i salvataggi rapidi qui non funzionano. Il file resta sul tuo dispositivo.",
+      "tasto": "Scegli il salvataggio",
+      "nome": "Dal salvataggio",
+      "una": "1 medaglia, {ore} h {minuti} min",
+      "tante": "{medaglie} medaglie, {ore} h {minuti} min",
+      "letto": "Letto: {cosa}. Se sulla tua Scheda Allenatore c'è scritto altro, segnalacelo: questa funzione è nuova.",
+      "altro": "Questo salvataggio è di {suo}, ma la partita è di {gioco}.",
+      "grande": "Questo file è troppo grande per essere un salvataggio: forse è la ROM. Cerca quello che finisce in .sav o .dsv.",
+      "sconosciuto": "Qui dentro non trovo un salvataggio ({peso} byte). Salva dal menu del gioco, chiudi l'emulatore e riprova con il file .sav o .dsv."
+    }
   },
-  "versoDiario": "📖 Il tuo diario"
+  "guida": {
+    "stanze": {
+      "crea": "Crea",
+      "differenze": "Differenze",
+      "diario": "Diario"
+    },
+    "passi": {
+      "gioco": "Gioco",
+      "difficolta": "Difficoltà",
+      "percorsi": "Selvatici",
+      "lotte": "Allenatori",
+      "ritocchi": "Opzioni",
+      "finale": "Crea"
+    },
+    "conto": "Passo {numero}: {passo}",
+    "indietro": "← Indietro",
+    "avanti": "Avanti →",
+    "serveRom": "Prima serve la tua ROM ☝️",
+    "scorciatoia": "Ho fretta, portami alla fine ⏩",
+    "scorciatoiaAiuto": "La difficoltà ha già impostato tutto: i prossimi passi servono solo a cambiare i dettagli.",
+    "finale": "Ultima occhiata 👀",
+    "finaleAiuto": "Ecco cosa stai per creare. Hai cambiato idea? Tocca una voce e la sistemi.",
+    "si": "sì",
+    "no": "no",
+    "alDiario": "Vai al diario →",
+    "unAltra": "Creane un'altra 🎲",
+    "unAltraAiuto": "Stesse scelte, altri Pokémon.",
+    "prova": "Versione di prova"
+  }
 }

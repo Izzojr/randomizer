@@ -1,10 +1,12 @@
 // "Il tuo diario": le partite create su questo dispositivo, quante ne hai finite e come raccontarcele.
+import { leggi as leggiByte } from "../core/binario.ts";
+import { leggiSalvataggio, PESO_MASSIMO } from "../dati/salvataggio.ts";
 import { nomeTappa, riempi, type Lingua, type Testi } from "../i18n/lingua.ts";
 import { MOTORE, motoreDi } from "../random/opzioni.ts";
 import { figurina, mascotte } from "./creature.ts";
 import { versioneDi } from "./differenze.ts";
 import {
-  categoriaDi, chiaveDi, classifica, ESITI, leggiDiario, linkRacconto, LUNGHEZZA_NOME, LUNGHEZZA_NOTE, nomeCategoria, nuovaPartita, racconto,
+  categoriaDi, chiaveDi, classifica, daSalvataggio, ESITI, leggiDiario, linkRacconto, LUNGHEZZA_NOME, LUNGHEZZA_NOTE, nomeCategoria, nomeSalvataggio, nuovaPartita, racconto,
   riassumi, RISULTATI, scriviDiario, SFIDE_MASSIME, tappeDi, unisci, VOTI, type Conto, type Partita, type Sfida,
 } from "./partite.ts";
 
@@ -137,9 +139,10 @@ export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
     const testa = document.createElement("summary");
     const stato = crea("span", "", "stato");
     const spade = crea("span", "", "data");
+    const progressi = crea("span", "", "data");
     testa.append(
       crea("span", () => a.testi()[nome], `gioco ${classe}`), crea("strong", () => nomeCategoria(a.testi(), categoriaDi(p.codice))),
-      crea("span", () => (p.creata ? new Intl.DateTimeFormat(a.lingua(), { dateStyle: "medium" }).format(p.creata) : ""), "data"), spade, stato,
+      crea("span", () => (p.creata ? new Intl.DateTimeFormat(a.lingua(), { dateStyle: "medium" }).format(p.creata) : ""), "data"), progressi, spade, stato,
     );
     const mostraStato = () => {
       stato.replaceChildren(crea("span", () => t().esiti[p.esito]));
@@ -147,6 +150,9 @@ export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
       const iniziata = p.esito !== "daIniziare";
       tappa.hidden = !iniziata || p.esito === "finita";
       voto.hidden = racconta.hidden = !iniziata;
+      esito.querySelector("select")!.value = p.esito;
+      tappa.querySelector("select")!.value = p.tappa;
+      progressi.textContent = p.salvataggio ? `🏅 ${p.salvataggio.medaglie}` : "";
       manda.href = linkRacconto(a.progetto, p, a.testi());
       storia.textContent = racconto(p, a.testi());
       spade.textContent = p.sfide.length ? `⚔️ ${p.sfide.length}` : "";
@@ -177,12 +183,33 @@ export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
 
     const voto = campo(() => t().voto, VOTI.map((v) => opzione(() => t().voti[v], v)), p.voto, (v) => aggiorna({ voto: v as Partita["voto"] }));
     const campi = crea("div", "", "campi");
+    const esito = campo(() => t().esito, ESITI.map((e) => opzione(() => t().esiti[e], e)), p.esito, (v) => aggiorna({ esito: v as Partita["esito"] }));
     campi.append(
-      campo(() => t().esito, ESITI.map((e) => opzione(() => t().esiti[e], e)), p.esito, (v) => aggiorna({ esito: v as Partita["esito"] })),
+      esito,
       tappa,
       voto,
       note,
     );
+
+    // Il file del salvataggio: se ne leggono medaglie e tempo, e non esce dal dispositivo.
+    const letto = crea("p", "", "letto");
+    letto.setAttribute("role", "status");
+    const mostraLetto = () => { if (p.salvataggio) letto.replaceChildren(crea("span", () => riempi(t().salvataggio.letto, { cosa: nomeSalvataggio(a.testi(), p.salvataggio!) }))); };
+    mostraLetto();
+    const salvataggio = sceltaFile(() => t().salvataggio.tasto, "", async (file) => {
+      const byte = file.size > PESO_MASSIMO ? null : await leggiByte(file, 0, file.size).catch(() => null);
+      const avanzamento = byte && leggiSalvataggio(byte);
+      const novita = avanzamento && daSalvataggio(p, avanzamento);
+      letto.classList.toggle("errore", !novita);
+      if (novita) {
+        aggiorna(novita);
+        mostraLetto();
+        return;
+      }
+      letto.replaceChildren(crea("span", () => (avanzamento
+        ? riempi(t().salvataggio.altro, { suo: avanzamento.giochi.map((g) => a.testi()[versioneDi(g)![1]]).join(" / "), gioco: a.testi()[nome] })
+        : file.size > PESO_MASSIMO ? t().salvataggio.grande : riempi(t().salvataggio.sconosciuto, { peso: file.size }))));
+    });
 
     const sfide = crea("div", "", "sfide");
     const righe = crea("div", "", "righe");
@@ -260,12 +287,29 @@ export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
     const attuale = motoreDi(p.codice) === MOTORE;
     const dentro = crea("div", "", "dentro");
     dentro.append(
+      parte(() => t().salvataggio.titolo, crea("p", () => t().salvataggio.aiuto), salvataggio, letto),
       campi, sfide, racconta,
       parte(() => t().spazio, crea("p", () => (attuale ? t().spazioAiuto : t().spazioVecchia)), codice, altro),
     );
     riquadro.append(testa, dentro);
     mostraStato();
     return riquadro;
+  }
+
+  /** Un tasto per scegliere un file. Con `tipi` vuoto si vedono tutti: i telefoni spengono quelli che non conoscono. */
+  function sceltaFile(titolo: () => string, tipi: string, scelto: (file: File) => void): HTMLElement {
+    const el = crea("label", "", "ricarica");
+    const campoFile = document.createElement("input");
+    campoFile.type = "file";
+    campoFile.accept = tipi;
+    campoFile.addEventListener("change", () => {
+      const file = campoFile.files?.[0];
+      // Il file si legge prima di svuotare il campo, altrimenti alcuni browser lo perdono.
+      if (file) scelto(file);
+      campoFile.value = "";
+    });
+    el.append(crea("span", titolo), campoFile);
+    return el;
   }
 
   /** Il browser può cancellare tutto: una copia si salva e si ricarica, anche su un altro dispositivo. */
@@ -281,15 +325,7 @@ export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
       file.click();
       setTimeout(() => URL.revokeObjectURL(indirizzo), 10_000);
     });
-    const carica = crea("label", "", "ricarica");
-    const scelta = document.createElement("input");
-    scelta.type = "file";
-    scelta.accept = ".json,application/json";
-    carica.append(crea("span", () => t().caricaCopia), scelta);
-    scelta.addEventListener("change", async () => {
-      const file = scelta.files?.[0];
-      scelta.value = "";
-      if (!file) return;
+    const carica = sceltaFile(() => t().caricaCopia, ".json,application/json", async (file) => {
       // Un diario pesa poche centinaia di byte a partita: un file enorme è quello sbagliato, magari la ROM.
       const altre = file.size > 5_000_000 ? null : leggiDiario(await file.text().catch(() => ""));
       if (altre) {

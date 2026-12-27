@@ -1,4 +1,5 @@
 // Il diario delle partite: cosa si ricorda di ognuna, come si conta e come si racconta. Senza pagina, così si prova da solo.
+import type { Avanzamento } from "../dati/salvataggio.ts";
 import { TUTTI_I_PROFILI } from "../giochi/profili.ts";
 import { nomeTappa, riempi, type Testi } from "../i18n/lingua.ts";
 import { DIFFICOLTA, difficoltaDi, opzioniDa, type Difficolta } from "../random/opzioni.ts";
@@ -17,6 +18,9 @@ export const SFIDE_MASSIME = 20;
 /** La stessa partita giocata da un'altra persona: chi è arrivato più lontano lo decidono loro. */
 export interface Sfida { amico: string; risultato: Risultato }
 
+/** Quello che diceva l'ultimo salvataggio letto. */
+export interface Letto { medaglie: number; ore: number; minuti: number }
+
 export interface Partita {
   /** Codice prodotto completo, per esempio IREI: gioco e lingua. */
   gioco: string;
@@ -30,6 +34,7 @@ export interface Partita {
   voto: Voto;
   note: string;
   sfide: Sfida[];
+  salvataggio: Letto | null;
 }
 export type Categoria = Difficolta | "personalizzata";
 export const CATEGORIE: readonly Categoria[] = [...(Object.keys(DIFFICOLTA) as Difficolta[]), "personalizzata"];
@@ -45,6 +50,8 @@ function valida(x: unknown): Partita | null {
   if (typeof p.gioco !== "string" || typeof p.codice !== "string" || !opzioniDa(p.codice)) return null;
   if (!TUTTI_I_PROFILI.some((profilo) => profilo.codice === p.gioco)) return null;
   const tra = <T extends string>(valori: readonly T[], v: unknown) => valori.find((valore) => valore === v) ?? valori[0]!;
+  const letto = p.salvataggio as Letto | null | undefined;
+  const numero = (v: unknown, massimo: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= massimo;
   // 8,64e15 è l'ultima data che il browser sa scrivere.
   const data = (v: unknown) => (typeof v === "number" && v >= 0 && v <= 8.64e15 ? v : 0);
   return {
@@ -53,6 +60,8 @@ function valida(x: unknown): Partita | null {
     note: typeof p.note === "string" ? p.note.slice(0, LUNGHEZZA_NOTE) : "",
     sfide: (Array.isArray(p.sfide) ? p.sfide : []).slice(0, SFIDE_MASSIME).map((x: Partial<Sfida> | null) => (
       { amico: typeof x?.amico === "string" ? x.amico.slice(0, LUNGHEZZA_NOME) : "", risultato: tra(RISULTATI, x?.risultato) })),
+    salvataggio: letto && numero(letto.medaglie, 16) && numero(letto.ore, 0xffff) && numero(letto.minuti, 59)
+      ? { medaglie: letto.medaglie, ore: letto.ore, minuti: letto.minuti } : null,
   };
 }
 
@@ -78,7 +87,28 @@ export function unisci(prime: readonly Partita[], altre: readonly Partita[]): Pa
 }
 
 export const nuovaPartita = (gioco: string, codice: string, ora: number): Partita => (
-  { gioco, codice, creata: ora, cambiata: ora, esito: "daIniziare", tappa: "", voto: "nessuno", note: "", sfide: [] });
+  { gioco, codice, creata: ora, cambiata: ora, esito: "daIniziare", tappa: "", voto: "nessuno", note: "", sfide: [], salvataggio: null });
+
+/**
+ * Cosa cambia nel diario dopo aver letto un salvataggio; null se è di un altro gioco. Si va solo avanti: ciò che
+ * ha scritto chi gioca (un boss più lontano, "persa", "lasciata") non si tocca.
+ */
+export function daSalvataggio(p: Partita, letto: Avanzamento): Pick<Partita, "esito" | "tappa" | "salvataggio"> | null {
+  if (!letto.giochi.includes(p.gioco.slice(0, 3))) return null;
+  const tappe = tappeDi(p.gioco);
+  const ultima = Math.max(tappe.indexOf(p.tappa), ...letto.medaglie.map((nome) => tappe.indexOf(nome)));
+  const aperta = p.esito === "daIniziare" || p.esito === "inCorso";
+  return {
+    esito: aperta ? (letto.finita ? "finita" : "inCorso") : p.esito,
+    tappa: tappe[ultima] ?? "",
+    salvataggio: { medaglie: letto.medaglie.length, ore: letto.ore, minuti: letto.minuti },
+  };
+}
+/** "5 medaglie, 12 h 34 min" */
+export const nomeSalvataggio = (testi: Testi, letto: Letto) => riempi(
+  letto.medaglie === 1 ? testi.diario.salvataggio.una : testi.diario.salvataggio.tante,
+  { medaglie: letto.medaglie, ore: letto.ore, minuti: letto.minuti },
+);
 
 export interface Conto { create: number; finite: number; perse: number }
 const conta = (partite: readonly Partita[]): Conto => ({
@@ -129,6 +159,7 @@ export function racconto(p: Partita, testi: Testi): string {
     `${t.esito}: ${t.esiti[p.esito]}`,
   ];
   if (p.esito !== "finita" && p.esito !== "daIniziare") righe.push(`${t.tappa}: ${p.tappa ? nomeTappa(testi, p.tappa) : t.nessunBoss}`);
+  if (p.salvataggio) righe.push(`${t.salvataggio.nome}: ${nomeSalvataggio(testi, p.salvataggio)}`);
   if (p.voto !== "nessuno") righe.push(`${t.voto}: ${t.voti[p.voto]}`);
   if (p.note.trim()) righe.push("", p.note.trim());
   return righe.join("\n");

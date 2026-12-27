@@ -10,62 +10,70 @@
     <link rel="stylesheet" href="/src/ui/stile.css" />
   </head>
   <body>
+    <header class="cima">
+      <nav id="stanze" aria-label="Poké-Forge">
+        <button type="button" data-stanza="crea"><span aria-hidden="true">🎮</span> <span data-testo="guida.stanze.crea"></span></button>
+        <button type="button" data-stanza="differenze"><span aria-hidden="true">🔎</span> <span data-testo="guida.stanze.differenze"></span></button>
+        <button type="button" data-stanza="diario"><span aria-hidden="true">📖</span> <span data-testo="guida.stanze.diario"></span></button>
+      </nav>
+      <div class="lingua" role="group" aria-label="Lingua / Language">
+        <button type="button" lang="it" data-lingua="it" aria-label="Italiano">IT</button>
+        <button type="button" lang="en" data-lingua="en" aria-label="English">EN</button>
+      </div>
+    </header>
     <main>
-      <header class="copertina">
+      <div class="copertina">
         <div id="scena"></div>
         <div class="fascia">
-          <div class="cima">
-            <a href="#t-diario" data-testo="versoDiario"></a>
-            <div class="lingua" role="group" aria-label="Lingua / Language">
-              <button type="button" lang="it" data-lingua="it">Italiano</button>
-              <button type="button" lang="en" data-lingua="en">English</button>
-            </div>
+          <div class="insegna">
+            <h1 data-testo="titolo"></h1>
+            <p class="sottotitolo"><span data-testo="sottotitolo"></span> <span class="targhetta" data-testo="guida.prova"></span></p>
+            <ul class="giochi">
+              <li class="diamante" data-testo="giocoDiamante"></li><li class="perla" data-testo="giocoPerla"></li><li class="platino" data-testo="giocoPlatino"></li>
+              <li class="oro" data-testo="giocoOro"></li><li class="argento" data-testo="giocoArgento"></li>
+              <li class="nero" data-testo="giocoNero"></li><li class="bianco" data-testo="giocoBianco"></li>
+              <li class="nero2" data-testo="giocoNero2"></li><li class="bianco2" data-testo="giocoBianco2"></li>
+            </ul>
           </div>
-          <h1 data-testo="titolo"></h1>
-          <p class="sottotitolo" data-testo="sottotitolo"></p>
-          <ul class="giochi">
-            <li class="diamante" data-testo="giocoDiamante"></li><li class="perla" data-testo="giocoPerla"></li><li class="platino" data-testo="giocoPlatino"></li>
-            <li class="oro" data-testo="giocoOro"></li><li class="argento" data-testo="giocoArgento"></li>
-            <li class="nero" data-testo="giocoNero"></li><li class="bianco" data-testo="giocoBianco"></li>
-            <li class="nero2" data-testo="giocoNero2"></li><li class="bianco2" data-testo="giocoBianco2"></li>
-          </ul>
-          <p class="dialogo introduzione" data-testo="introduzione"></p>
           <noscript><p class="dialogo">Per usare questa pagina attiva JavaScript nel browser. / Please enable JavaScript to use this page.</p></noscript>
-          <section id="invito" class="invito" aria-labelledby="t-invito" hidden></section>
-          <div class="carica" id="zona">
-            <input id="rom" type="file" aria-describedby="rom-aiuto" />
-            <label for="rom">
-              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 5h25l5 6v32H9z" /><path class="chiaro" d="M14 11h18v15H14z" /><path class="chiaro" d="M14 36h3v7h-3zM20 36h3v7h-3zM26 36h3v7h-3zM32 36h3v7h-3z" /></svg>
-              <span><strong id="rom-nome" data-testo="scegli"></strong><small id="rom-aiuto" data-testo="scegliAiuto"></small></span>
-            </label>
-            <section id="esito" aria-live="polite"></section>
-          </div>
-          <p class="privacy" data-testo="privacy"></p>
-          <p class="privacy"><strong data-testo="prova"></strong> <span data-testo="provaAiuto"></span>
-            <a data-pagina="issues/new/choose" data-testo="segnala"></a></p>
+          <section data-dove="gioco" aria-labelledby="t-gioco">
+            <h2 id="t-gioco" class="solo-voce" data-testo="scegli"></h2>
+            <p class="dialogo introduzione" data-testo="introduzione"></p>
+            <section id="invito" class="invito" aria-labelledby="t-invito" hidden></section>
+            <div class="carica" id="zona">
+              <input id="rom" type="file" aria-describedby="rom-aiuto" />
+              <label for="rom">
+                <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 5h25l5 6v32H9z" /><path class="chiaro" d="M14 11h18v15H14z" /><path class="chiaro" d="M14 36h3v7h-3zM20 36h3v7h-3zM26 36h3v7h-3zM32 36h3v7h-3z" /></svg>
+                <span><strong id="rom-nome" data-testo="scegli"></strong><small id="rom-aiuto" data-testo="scegliAiuto"></small></span>
+              </label>
+              <section id="esito" aria-live="polite"></section>
+            </div>
+            <p class="privacy" data-testo="privacy"></p>
+          </section>
         </div>
-      </header>
+      </div>
 
       <form id="scelte">
-        <section class="fascia" aria-labelledby="t-partenza">
+        <section class="fascia" data-dove="difficolta" aria-labelledby="t-partenza" hidden>
           <h2 id="t-partenza" data-testo="partenza"></h2>
           <p data-testo="partenzaAiuto"></p>
           <div class="partenze"></div>
+          <p class="scorciatoia"><button type="button" id="scorciatoia" data-testo="guida.scorciatoia"></button> <span data-testo="guida.scorciatoiaAiuto"></span></p>
         </section>
 
-        <fieldset id="percorsi" class="fascia">
+        <fieldset id="percorsi" class="fascia" data-dove="percorsi" hidden>
           <legend data-testo="percorsi"></legend>
           <p data-testo="percorsiAiuto"></p>
           <div class="scala"></div>
         </fieldset>
 
-        <fieldset id="lotte" class="fascia">
+        <fieldset id="lotte" class="fascia" data-dove="lotte" hidden>
           <legend data-testo="lotte"></legend>
           <p data-testo="lotteAiuto"></p>
           <div class="scala"></div>
         </fieldset>
 
-        <section class="fascia" aria-labelledby="t-altro">
+        <section class="fascia" data-dove="ritocchi" aria-labelledby="t-altro" hidden>
           <h2 id="t-altro" data-testo="altreScelte"></h2>
           <p data-testo="altreScelteAiuto"></p>
           <div class="campi">
@@ -109,24 +117,34 @@
           </details>
         </section>
 
-        <section id="differenze" class="fascia" aria-labelledby="t-differenze">
-          <h2 id="t-differenze" tabindex="-1"></h2>
-          <p></p>
+        <section class="fascia" data-dove="finale" aria-labelledby="t-finale" hidden>
+          <h2 id="t-finale" data-testo="guida.finale"></h2>
+          <div id="risultato" aria-live="polite"></div>
+          <div id="riepilogo"></div>
         </section>
-
-        <div class="barra">
-          <p id="riassunto"></p>
-          <button type="submit" class="principale" data-testo="crea"></button>
-        </div>
       </form>
-      <section id="risultato" aria-live="polite"></section>
-      <section id="diario" class="fascia" aria-labelledby="t-diario"></section>
+
+      <section id="differenze" class="fascia" data-dove="differenze" aria-labelledby="t-differenze" hidden>
+        <h2 id="t-differenze"></h2>
+        <p></p>
+      </section>
+      <section id="diario" class="fascia" data-dove="diario" aria-labelledby="t-diario" hidden></section>
     </main>
+    <nav class="barra" aria-label="Passi / Steps">
+      <ol id="passi"></ol>
+      <button type="button" id="indietro" data-testo="guida.indietro"></button>
+      <p id="conto" role="status"></p>
+      <button type="button" id="avanti" class="principale"></button>
+      <button type="submit" form="scelte" id="crea" class="principale" data-testo="crea"></button>
+    </nav>
     <footer class="fascia">
+      <p><strong data-testo="prova"></strong> <span data-testo="provaAiuto"></span>
+        <a data-pagina="issues/new/choose" data-testo="segnala"></a></p>
       <p data-testo="nonUfficiale"></p>
       <p><span data-testo="crediti"></span>
         <a href="https://github.com/upr-fvx/universal-pokemon-randomizer-fvx" rel="noopener">Universal Pokémon Randomizer FVX</a>,
-        <a href="https://github.com/fuddlesworth/pokebw2" rel="noopener">pokebw2</a>.</p>
+        <a href="https://github.com/fuddlesworth/pokebw2" rel="noopener">pokebw2</a>,
+        <a href="https://github.com/kwsch/PKHeX" rel="noopener">PKHeX</a>.</p>
       <p><span data-testo="licenza"></span> <a data-pagina="" data-testo="sorgente"></a></p>
     </footer>
     <script type="module" src="/src/ui/main.ts"></script>

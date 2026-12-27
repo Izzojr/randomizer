@@ -326,10 +326,9 @@
   },
   "scegliAiuto": "Tap here and pick the game's .nds file. On a computer you can also drag it in.",
   "cambiaRom": "Tap here to change it.",
-  "romServe": "☝️ We need your ROM first: choose it above.",
   "primaRom": "Unlocks once you choose the ROM.",
   "partenza": "How much do you want to suffer?",
-  "partenzaAiuto": "One tap sets everything up. Regretting it? Further down you can change every detail.",
+  "partenzaAiuto": "One tap sets everything up. Regrets? You can change every detail in the next steps.",
   "percorsiAiuto": "The ones that jump out of the grass, caves and water the moment your Repel runs out. 🌿",
   "lotteAiuto": "Eyes meet and the battle starts: here you decide what team is waiting for you. ⚔️",
   "altreScelte": "More options",
@@ -337,13 +336,12 @@
   "codiceAiuto": "Paste it here to play the very same game again, with the same version. If you then change a choice, the code is cleared.",
   "daCodice": "From the code",
   "daCodiceVecchio": "From the code, made with another version of the site: the game won't be identical",
-  "riassunto": "Wild: {percorsi}. Trainers: {lotte}. Levels: {livelli}.",
   "copia": "Copy the code",
   "copiato": "Copied",
   "codiceDaCondividere": "Code to replay this game:",
   "invito": {
     "titolo": "You've been challenged! ⚔️",
-    "cosaFare": "Everything is ready: choose your ROM below and press “Create my ROM”. No excuses. 😏",
+    "cosaFare": "Everything's ready: choose your ROM below and go on. No excuses. 😏",
     "stessa": "Challenge accepted",
     "stessaAiuto": "Same Pokémon, same places: let's see who gets further.",
     "diversa": "I'll do it my way",
@@ -588,7 +586,7 @@
     "spazioAiuto": "You can delete this ROM: with the original one and this code you can make it again, identical, whenever you like. Keep your save file (.sav) though: that one we can't remake. 💾",
     "rifai": "Make this ROM again",
     "rifaiTitolo": "One more time! 🔁",
-    "rifaiAiuto": "Choose the original {gioco} ROM below and press “Create my ROM”: it comes back identical.",
+    "rifaiAiuto": "Choose the original {gioco} ROM below and go on: it comes back exactly the same.",
     "rifaiAltra": "To get it identical you need {gioco}: the one you chose is a different ROM.",
     "giocoInLingua": "{gioco} in {lingua}",
     "sfide": {
@@ -613,7 +611,47 @@
       "togli": "Remove",
       "aiuto": "Same game, two trainers: whoever gets further wins. Names stay in your diary and never end up in the story."
     },
-    "spazioVecchia": "The randomizer has changed since you made it: with this code the ROM may come out different. Better not delete it."
+    "spazioVecchia": "The randomizer has changed since you made it: with this code the ROM may come out different. Better not delete it.",
+    "salvataggio": {
+      "titolo": "Read your save file",
+      "aiuto": "Pick your emulator's .sav (or .dsv) file: badges and play time fill themselves in. 🏅 Save from the in-game menu first: save states don't work here. The file stays on your device.",
+      "tasto": "Choose the save file",
+      "nome": "From the save file",
+      "una": "1 badge, {ore} h {minuti} min",
+      "tante": "{medaglie} badges, {ore} h {minuti} min",
+      "letto": "Found: {cosa}. If your Trainer Card says something else, let us know: this feature is new.",
+      "altro": "This save file is from {suo}, but this playthrough is {gioco}.",
+      "grande": "This file is too big to be a save file: maybe it's the ROM. Look for the one ending in .sav or .dsv.",
+      "sconosciuto": "I can't find a save in here ({peso} bytes). Save from the in-game menu, close the emulator and try again with the .sav or .dsv file."
+    }
   },
-  "versoDiario": "📖 Your diary"
+  "guida": {
+    "stanze": {
+      "crea": "Create",
+      "differenze": "Differences",
+      "diario": "Diary"
+    },
+    "passi": {
+      "gioco": "Game",
+      "difficolta": "Difficulty",
+      "percorsi": "Wild",
+      "lotte": "Trainers",
+      "ritocchi": "Options",
+      "finale": "Create"
+    },
+    "conto": "Step {numero}: {passo}",
+    "indietro": "← Back",
+    "avanti": "Next →",
+    "serveRom": "Your ROM comes first ☝️",
+    "scorciatoia": "I'm in a hurry, take me to the end ⏩",
+    "scorciatoiaAiuto": "The difficulty has already set everything: the next steps are only for changing the details.",
+    "finale": "One last look 👀",
+    "finaleAiuto": "Here's what you're about to create. Changed your mind? Tap an item to fix it.",
+    "si": "yes",
+    "no": "no",
+    "alDiario": "Go to the diary →",
+    "unAltra": "Create another one 🎲",
+    "unAltraAiuto": "Same choices, different Pokémon.",
+    "prova": "Test version"
+  }
 }
