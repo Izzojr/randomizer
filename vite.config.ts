@@ -69,7 +69,6 @@ export default defineConfig(({ mode }) => ({
   build: IN_UN_FILE.includes(mode)
     ? { outDir: `dist-${mode}`, copyPublicDir: false, assetsInlineLimit: () => true, modulePreload: false,
         ...(mode === "controllo" ? { rolldownOptions: { input: "controllo.html" } } : {}) }
-    // TEMPORANEO: la pagina di controllo sta anche sul sito finché servono i rapporti. Poi qui torna `{}`.
-    : { rolldownOptions: { input: ["index.html", "controllo.html"] } },
+    : {},
   test: { testTimeout: 20_000, include: ["test/**/*.test.ts"] },
 }));
