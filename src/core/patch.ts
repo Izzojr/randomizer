@@ -16,6 +16,7 @@ export interface Pezzo {
  * Un file che non cresce resta al suo posto, e anche uno che cresce se basta il vuoto che
  * lo separa dal successivo. Altrimenti va nello spazio vuoto in fondo, ma sempre prima
  * dell'area DSi: in modalità DS la cartuccia non la lascia leggere e il gioco si blocca.
+ * Un archivio troppo grande per quello spazio resta dov'è: in fondo ci va il piccolo file che lo segue.
  */
 export async function costruisciRom(
   rom: Rom,
@@ -29,13 +30,23 @@ export async function costruisciRom(
   const spazio = await spazioLibero(rom);
   let libero = spazio.inizio;
 
-  for (const [id, dati] of [...modifiche].sort((a, b) => a[0] - b[0])) {
+  const tutte = new Map(modifiche);
+  const spostati = new Set<number>();
+  for (const [id, dati] of modifiche) {
+    const vicino = await vicinoDaSpostare(rom, id, dati.length);
+    if (vicino === null) continue;
+    spostati.add(vicino);
+    if (!tutte.has(vicino)) tutte.set(vicino, await leggiFile(rom, vicino));
+  }
+
+  for (const [id, dati] of [...tutte].sort((a, b) => a[0] - b[0])) {
     const vecchi = await leggiFile(rom, id);
-    if (uguali(vecchi, dati)) continue;
+    const daSpostare = spostati.has(id);
+    if (!daSpostare && uguali(vecchi, dati)) continue;
 
     const { inizio, fine } = rom.fat[id]!;
     let nuovoInizio = inizio;
-    if (dati.length > vecchi.length && !(await entraSulPosto(rom, fine, inizio + dati.length))) {
+    if (daSpostare || (dati.length > vecchi.length && !(await entraSulPosto(rom, fine, inizio + dati.length, spostati)))) {
       nuovoInizio = libero;
       await verificaVuoto(rom, nuovoInizio, nuovoInizio + dati.length, spazio.fine);
       libero = allinea(nuovoInizio + dati.length, 0x200);
@@ -43,8 +54,14 @@ export async function costruisciRom(
       intestazioneCambiata = true;
     }
     pezzi.push({ inizio: nuovoInizio, dati });
+    // Se ha preso il posto del vicino, quello che ne resta torna a essere riempimento.
+    const dopo = seguente(rom, fine);
+    const resto = nuovoInizio + dati.length;
+    if (nuovoInizio === inizio && dopo !== null && spostati.has(dopo) && resto > rom.fat[dopo]!.inizio && resto < rom.fat[dopo]!.fine) {
+      pezzi.push({ inizio: resto, dati: new Uint8Array(rom.fat[dopo]!.fine - resto).fill(0xff) });
+    }
 
-    if (dati.length !== vecchi.length) {
+    if (nuovoInizio !== inizio || dati.length !== vecchi.length) {
       const voce = new Uint8Array(8);
       scriviU32(voce, 0, nuovoInizio);
       scriviU32(voce, 4, nuovoInizio + dati.length);
@@ -89,20 +106,57 @@ export async function margine(rom: Rom, fine: number): Promise<number> {
   return occupato < 0 ? limite - fine : occupato;
 }
 
-/** Posto da lasciare ai file che crescono sempre, come squadre e script. */
-const RISERVA = 0x80000;
-/** Vero se il file può diventare lungo così: al suo posto, oppure in fondo senza togliere spazio agli altri. */
-export async function puoCrescere(rom: Rom, id: number, lunghezza: number): Promise<boolean> {
-  const { inizio, fine } = rom.fat[id]!;
-  if (await entraSulPosto(rom, fine, inizio + lunghezza)) return true;
-  const spazio = await spazioLibero(rom);
-  const arrivo = spazio.inizio + lunghezza + RISERVA;
-  return arrivo <= spazio.fine && await vuoto(rom, spazio.inizio, arrivo);
+/** Primo file che inizia da qui in poi. */
+function seguente(rom: Rom, da: number): number | null {
+  let trovato: number | null = null;
+  rom.fat.forEach((f, id) => {
+    if (f.inizio >= da && f.fine > f.inizio && (trovato === null || f.inizio < rom.fat[trovato]!.inizio)) trovato = id;
+  });
+  return trovato;
 }
 
-/** Vero se tra il file e il successivo c'è abbastanza riempimento. */
-async function entraSulPosto(rom: Rom, fine: number, nuovaFine: number): Promise<boolean> {
-  return nuovaFine <= fine + await margine(rom, fine);
+/** Posto da lasciare ai file che crescono sempre, come squadre e script. */
+const RISERVA = 0x80000;
+/** Nella quinta generazione in fondo ci sono meno di 300 KB: un archivio più grande di così non ci sta. */
+const GRANDE = 0x40000;
+const VICINO_PICCOLO = 0x8000;
+const RISERVA_VICINO = 0x20000;
+
+/**
+ * Se un archivio grande non può crescere né al suo posto né in fondo, il file che lo segue: spostando quello, che
+ * è piccolo, si libera lo spazio. In Nero e Nero 2 serve agli script, seguiti da un archivio di circa 10 KB.
+ */
+async function vicinoDaSpostare(rom: Rom, id: number, lunghezza: number): Promise<number | null> {
+  const { inizio, fine } = rom.fat[id]!;
+  if (lunghezza < GRANDE || await entraSulPosto(rom, fine, inizio + lunghezza) || await entraInFondo(rom, lunghezza + RISERVA)) return null;
+  const vicino = seguente(rom, fine);
+  if (vicino === null || ![...rom.percorsi.values()].includes(vicino)) return null;
+  const suo = rom.fat[vicino]!;
+  const daSolo = rom.fat.every((f, i) => i === vicino || f.fine <= suo.inizio || f.inizio >= suo.fine);
+  if (!daSolo || suo.fine - suo.inizio > VICINO_PICCOLO) return null;
+  if (!await entraSulPosto(rom, fine, inizio + lunghezza, new Set([vicino]))) return null;
+  return await entraInFondo(rom, suo.fine - suo.inizio + RISERVA_VICINO) ? vicino : null;
+}
+
+async function entraInFondo(rom: Rom, lunghezza: number): Promise<boolean> {
+  const { inizio, fine } = await spazioLibero(rom);
+  return inizio + lunghezza <= fine && await vuoto(rom, inizio, inizio + lunghezza);
+}
+
+/** Vero se il file può diventare lungo così, al suo posto o in fondo, senza togliere spazio agli altri. */
+export async function puoCrescere(rom: Rom, id: number, lunghezza: number): Promise<boolean> {
+  const { inizio, fine } = rom.fat[id]!;
+  return await entraSulPosto(rom, fine, inizio + lunghezza) || await entraInFondo(rom, lunghezza + RISERVA) ||
+    await vicinoDaSpostare(rom, id, lunghezza) !== null;
+}
+
+/** Vero se tra il file e il successivo c'è abbastanza riempimento, contando anche il posto lasciato dai file spostati. */
+async function entraSulPosto(rom: Rom, fine: number, nuovaFine: number, spostati: ReadonlySet<number> = new Set()): Promise<boolean> {
+  const vuoti = await margine(rom, fine);
+  const dopo = seguente(rom, fine);
+  if (dopo === null || !spostati.has(dopo) || rom.fat[dopo]!.inizio !== fine + vuoti) return nuovaFine <= fine + vuoti;
+  const { fine: liberato } = rom.fat[dopo]!;
+  return nuovaFine <= liberato + await margine(rom, liberato);
 }
 
 async function verificaVuoto(rom: Rom, inizio: number, fine: number, limite: number): Promise<void> {

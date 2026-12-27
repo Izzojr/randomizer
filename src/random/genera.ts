@@ -419,8 +419,7 @@ function selvaticiIn(incontri: Narc): Set<number> {
 }
 
 /**
- * Aggiunge i regali agli script delle palestre, a partire dai primi e finché c'è posto. In Nero 2 e Bianco 2 l'archivio
- * degli script è troppo grande per essere spostato: vale solo lo spazio libero subito dopo.
+ * Aggiunge i regali agli script delle palestre, a partire dai primi e finché c'è posto.
  */
 async function mettiRegali<R extends Regalo & { medaglia: number }>(
   rom: Rom, idScript: number, script: Narc, { storia, ...testo }: ProfiloQuinta["regali"], voluti: readonly R[],

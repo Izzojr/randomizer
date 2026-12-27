@@ -3,7 +3,7 @@ import { crc16, u32, uguali, type Byte } from "../src/core/binario.ts";
 import { ispeziona } from "../src/core/ispezione.ts";
 import { apriNarc, salvaNarc } from "../src/core/narc.ts";
 import { apriRom, idDi, leggiFile } from "../src/core/nds.ts";
-import { costruisciRom } from "../src/core/patch.ts";
+import { costruisciRom, margine, puoCrescere } from "../src/core/patch.ts";
 import { PROFILI } from "../src/giochi/profili.ts";
 import { byte, fintaRom, fintoNarc, type Opzioni } from "./finta-rom.ts";
 
@@ -155,6 +155,34 @@ describe("costruzione ROM", () => {
     const nuova = await costruisciRom(rom, new Map([[id, byte(fine - inizio + 4, 0xaa)]]));
     const letta = await altriIntatti(rom.blob, nuova, [id]);
     expect(letta.fat[id]).toEqual({ inizio, fine: fine + 4 });
+  });
+
+  it("fa posto a un archivio grande spostando in fondo il piccolo file che lo segue", async () => {
+    // Come gli script di Nero: 447 KB, un archivio da 9 KB subito dopo e troppo poco spazio in fondo prima dell'area DSi.
+    const [grande, piccolo] = [447336, 8876];
+    const file = { "a/0/5/6": byte(700, 1), "a/0/5/7": byte(grande, 2), "a/0/5/8": byte(piccolo, 3), "a/0/5/9": byte(900, 4) };
+    const con = (vicino: number) => apriRom(new Blob([fintaRom({ ...file, "a/0/5/8": byte(vicino, 3) }, { inizioDsi: 0x100000, fineDsi: 0x101000, capienza: 4 })]));
+    const rom = await con(piccolo);
+    const [id, vicino, dopo] = ["a/0/5/7", "a/0/5/8", "a/0/5/9"].map((p) => idDi(rom, p)) as [number, number, number];
+    for (const cresce of [600, 9000]) {
+      expect(await puoCrescere(rom, id, grande + cresce)).toBe(true);
+      const nuova = await costruisciRom(rom, new Map([[id, byte(grande + cresce, 5)], [dopo, byte(900, 6)]]));
+      const letta = await altriIntatti(rom.blob, nuova, [id, vicino, dopo]);
+      expect(letta.fat[id]).toEqual({ inizio: rom.fat[id]!.inizio, fine: rom.fat[id]!.fine + cresce });
+      expect(await leggiFile(letta, id)).toEqual(byte(grande + cresce, 5));
+      expect(await leggiFile(letta, vicino)).toEqual(byte(piccolo, 3));
+      expect(letta.fat[vicino]!.inizio).toBeGreaterThanOrEqual(rom.fat[dopo]!.fine);
+      expect(letta.fat[vicino]!.fine).toBeLessThanOrEqual(0x100000);
+      expect(letta.fat[dopo]).toEqual(rom.fat[dopo]);
+      expect(await margine(letta, letta.fat[id]!.fine)).toBeGreaterThan(0); // il resto è di nuovo vuoto
+      expect(letta.crcValido).toBe(true);
+    }
+    // Se cambia anche il vicino, in fondo va la versione nuova.
+    const insieme = await apriRom(await costruisciRom(rom, new Map([[id, byte(grande + 600, 5)], [vicino, byte(piccolo + 40, 7)]])));
+    expect(await leggiFile(insieme, vicino)).toEqual(byte(piccolo + 40, 7));
+    // Oltre il posto del vicino, o con un vicino grande, non si può.
+    expect(await puoCrescere(rom, id, grande + 10000)).toBe(false);
+    expect(await puoCrescere(await con(0x9000), id, grande + 600)).toBe(false);
   });
 
   it("si ferma se lo spazio finale è occupato o finito", async () => {
