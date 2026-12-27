@@ -35,6 +35,15 @@ function codice(): Byte {
   }
   return dati;
 }
+const parole = (...p: number[]) => {
+  const b = new Uint8Array(p.length * 2);
+  p.forEach((x, i) => scriviU16(b, i * 2, x));
+  return b;
+};
+/** Come nelle palestre vere: foto, medaglia, musichetta, annuncio, poi parla il capopalestra. */
+const palestra = (medaglia: number) => parole(286, medaglia, 214, medaglia, 170, 52, 2, 0, 54, 60, 0x400, 3, 4, 0, 0, 62, 2);
+/** Alla riga 7 c'è "… riceve …!", con le caselle per il giocatore e il Pokémon. */
+const ricevuto = Array.from({ length: 8 }, (_, i) => (i === 7 ? "\uf000\u0100\u0001\u0000 riceve\n\uf000\u0101\u0001\u0001!" : `Riga ${i}`));
 const TUTTO = { riforniti: true, evoluzioni: [] };
 const strumenti = () => Array.from({ length: 639 }, () => new Uint8Array(36));
 
@@ -162,6 +171,7 @@ describe("Nero e Bianco", () => {
       comandi[Number(n)] = file;
     }
     comandi[script] = Uint8Array.from([0, 0, 0x24, 0, 0xa7, 2, 0xe7, 0, 0, 0]);
+    for (const [k, medaglia] of [1, 3, 5, 7].entries()) comandi[[38, 126, 216, 242][k]!] = palestra(medaglia);
     const righe = Array.from({ length: 20 }, (_, i) => `Riga ${i} abbastanza lunga`);
     [righe[18], righe[17], righe[16]] = ["Tipo Erba!", "Tipo Fuoco!", "Tipo Acqua!"];
     const tipi = Array.from({ length: 17 }, (_, i) => ({ 9: "Fuoco", 10: "Acqua", 11: "Erba" })[i] ?? `T${i}`);
@@ -178,12 +188,12 @@ describe("Nero e Bianco", () => {
 
     const prima = new Blob([romDiGioco(nero, {
       [nero.archivi.script]: comandi, [nero.archivi.testi]: [cifra(tipi)],
-      [storia]: Array.from({ length: testo + 1 }, (_, i) => (i === testo ? cifra(righe) : new Uint8Array(4))),
+      [storia]: Array.from({ length: testo + 1 }, (_, i) => (i === testo ? cifra(righe) : i === nero.regali.file ? cifra(ricevuto) : new Uint8Array(4))),
       [sprite]: disegni,
       [valigetta]: Array.from({ length: 15 }, (_, i) => new Uint8Array(i < 6 ? 72 : 4656)),
       [dove.strumenti]: strumenti(),
     }, { 21: [chiudiBlz(codice()), true], [overlay]: [chiudiBlz(versi), true] })]);
-    const o = { ...PREDEFINITE, seme: "NERO", lotte: 4, percorsi: 6, starter: "scelti", starterScelti: [1, 4, 7] } as const;
+    const o = { ...PREDEFINITE, regali: true, seme: "NERO", lotte: 4, percorsi: 6, starter: "scelti", starterScelti: [1, 4, 7] } as const;
     const { rom, riepilogo } = await generaRom(prima, o);
     const dopo = await apriRom(rom);
     const nuovi = apriNarc(await leggiFile(dopo, idDi(dopo, nero.archivi.script)));
@@ -191,6 +201,13 @@ describe("Nero e Bianco", () => {
     expect(u16(nuovi.file[script]!, 2)).toBe(4);
     const suoni = apriBlz(await leggiFile(dopo, overlay));
     expect([100, 102, 104].map((p) => u16(suoni, p))).toEqual([1, 4, 7]);
+    expect(riepilogo.regali.map((r) => r.tappa)).toEqual(["Aloé", "Camelia", "Anemone", "Aristide e Iris"]);
+    riepilogo.regali.forEach(({ specie, livello }, k) => {
+      const nuovo = nuovi.file[[38, 126, 216, 242][k]!]!;
+      expect(u16(nuovo, 10)).toBe(30); // al posto dell'annuncio, il salto alla consegna
+      const consegna = parole(268, 0x8010, specie, 0, livello);
+      expect(Array.from(nuovo.keys()).some((i) => consegna.every((b, j) => nuovo[i + j] === b))).toBe(true);
+    });
     expect(riepilogo.negozi.length).toBeGreaterThan(5);
     const istruzioni = testoRiepilogo(riepilogo);
     expect(istruzioni).toMatch(/Levantopoli: .*₽/);

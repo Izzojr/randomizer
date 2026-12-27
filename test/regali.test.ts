@@ -23,13 +23,12 @@ const parole = (...p: number[]) => {
 const palestra = (medaglia: number) => parole(286, medaglia, 214, medaglia, 170, 52, 3, 0, 54, 60, 0x400, 4, 4, 2, 0, 62, 2);
 
 /** Segue i salti e restituisce i comandi incontrati, con la squadra piena oppure no. */
-function esegui(script: Uint8Array, piena: boolean): number[][] {
+function esegui(script: Uint8Array, piena: boolean, pc = 0): number[][] {
   const argomenti: Record<number, number> = {
-    286: 1, 214: 1, 170: 0, 52: 2, 54: 0, 60: 5, 62: 0, 2: 0, 259: 2, 9: 1, 8: 1, 17: 1, 290: 4, 268: 4, 169: 1, 75: 0,
+    286: 1, 214: 1, 170: 0, 52: 2, 54: 0, 60: 5, 61: 4, 62: 0, 2: 0, 259: 2, 9: 1, 8: 1, 17: 1, 290: 4, 268: 4, 169: 1, 75: 0,
   };
   const fatti: number[][] = [];
   const pila: number[] = [];
-  let pc = 0;
   const distanza = () => new DataView(script.buffer, script.byteOffset).getInt32(pc, true);
   for (let passi = 0; passi < 60; passi++) {
     const c = u16(script, pc);
@@ -67,6 +66,26 @@ describe("regali dopo le palestre", () => {
       const inizio = fatti.findIndex(([c]) => c === 259);
       const fine = fatti.findIndex(([c], i) => i > inizio && c === 62);
       expect([...fatti.slice(0, inizio), ...fatti.slice(fine + 1)]).toEqual(originale);
+    }
+  });
+
+  it("a Boreduopoli, in Nero e Bianco, regala il Pokémon con tutti e due i capipalestra", () => {
+    // Prima un capopalestra, poi l'altro: stessa medaglia, ma chi parla e la forma del fumetto cambiano.
+    const primo = palestra(7);
+    const secondo = parole(286, 7, 214, 7, 170, 52, 10, 0, 54, 61, 0x400, 4, 0, 0, 62, 2);
+    const insieme = new Uint8Array([...primo, ...secondo]);
+    const dopo = aggiungiRegalo(insieme, 7, { specie: 610, livello: 41 }, { file: 160, riga: 7 })!;
+    expect([...dopo.subarray(0, 10)]).toEqual([...insieme.subarray(0, 10)]);
+    for (const [inizio, fumetto] of [[0, [60, 160, 7, 4, 2, 0]], [primo.length, [61, 160, 7, 0, 0]]] as const) {
+      const originale = esegui(insieme, false, inizio);
+      for (const piena of [false, true]) {
+        const fatti = esegui(dopo, piena, inizio);
+        expect(fatti.filter(([c]) => c === 268 || c === 290)).toEqual([[piena ? 290 : 268, 0x8010, 610, 0, 41]]);
+        expect(fatti).toContainEqual(fumetto);
+        const da = fatti.findIndex(([c]) => c === 259);
+        const a = fatti.findIndex(([c], i) => i > da && c === 62);
+        expect([...fatti.slice(0, da), ...fatti.slice(a + 1)]).toEqual(originale);
+      }
     }
   });
 

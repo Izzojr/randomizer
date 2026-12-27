@@ -16,7 +16,7 @@
   "attesa": "Sto leggendo la ROM…",
   "riconosciuta": "Riconosciuta: {nome} ({lingua})",
   "sperimentale": "Questo gioco non è ancora stato provato fino in fondo: potresti trovare qualche errore.",
-  "crcErrato": "Questa ROM sembra già modificata. È meglio partire da una copia originale.",
+  "giaModificata": "Questa ROM sembra già modificata. È meglio partire da una copia originale.",
   "nonUfficiale": "Progetto amatoriale, non affiliato a Nintendo, Game Freak o The Pokémon Company. Usa solo copie delle tue cartucce.",
   "prova": "Versione di prova.",
   "provaAiuto": "Può avere degli errori, quindi conserva la ROM originale. Finora abbiamo giocato solo Nero 2 in italiano, fino alla prima palestra.",
@@ -355,7 +355,6 @@
   "regali": "Regalo ogni due palestre",
   "regaliAiuto": "Dopo la seconda, la quarta, la sesta e l'ottava medaglia il capopalestra ti regala un Pokémon raro. È una novità: salva prima della palestra.",
   "regaliAiutoQuarta": "Dopo la seconda, la quarta, la sesta e l'ottava medaglia il capopalestra ti regala un Pokémon raro. Se hai già sei Pokémon, fai posto e parlagli di nuovo. È una novità: salva prima della palestra.",
-  "regaliNo": "Per questo gioco non è ancora disponibile.",
   "versioni": {
     "IRE": "Pokémon Versione Nera 2",
     "IRD": "Pokémon Versione Bianca 2",

@@ -189,11 +189,9 @@ async function controllaQuinta(
       apriNarc(await file(merce)), await file(dimensioni), apriNarc(await file(strumenti)), profilo.negozi, perEvolvere);
     verifica("Strumenti per evolvere", vendita !== null, vendita ? "in vendita a Libecciopoli" : "il venditore di aromi non è quello previsto", true);
   }
-  if (profilo.regali) {
-    const storia = apriNarc(await leggiFile(rom, idDi(rom, profilo.regali.storia))).file[profilo.regali.file];
-    verifica("Messaggio dei regali", storia !== undefined && rigaDelRegalo(leggiTesto(storia)[profilo.regali.riga]));
-    const script = await apri("script");
-    const mancanti = [0, 1, 2, 3, 4, 5, 6, 7].filter((m) => scriptMedaglia(script, m) < 0);
-    verifica("Script delle otto medaglie", mancanti.length === 0, mancanti.map((m) => `manca la ${m + 1}`).join());
-  }
+  const storia = apriNarc(await leggiFile(rom, idDi(rom, profilo.regali.storia))).file[profilo.regali.file];
+  verifica("Messaggio dei regali", storia !== undefined && rigaDelRegalo(leggiTesto(storia)[profilo.regali.riga]), "", nuovo);
+  const script = await apri("script");
+  const mancanti = QUINTA.tappeConRegalo.filter((m) => scriptMedaglia(script, m) < 0);
+  verifica("Palestre che danno i regali", mancanti.length === 0, mancanti.map((m) => `manca la ${m + 1}`).join(), nuovo);
 }

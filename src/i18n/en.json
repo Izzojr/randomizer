@@ -16,7 +16,7 @@
   "attesa": "Reading the ROM…",
   "riconosciuta": "Recognised: {nome} ({lingua})",
   "sperimentale": "This game hasn't been fully tested yet, so you may run into a few bugs.",
-  "crcErrato": "This ROM looks modified already. It's better to start from an original copy.",
+  "giaModificata": "This ROM looks modified already. It's better to start from an original copy.",
   "nonUfficiale": "Fan project, not affiliated with Nintendo, Game Freak or The Pokémon Company. Only use copies of your own cartridges.",
   "prova": "Test version.",
   "provaAiuto": "It may have bugs, so keep your original ROM. So far we have only played the Italian Black 2, up to the first Gym.",
@@ -355,7 +355,6 @@
   "regali": "A gift every two gyms",
   "regaliAiuto": "After the second, fourth, sixth and eighth badge, the Gym Leader gives you a rare Pokémon. This is new: save before the Gym.",
   "regaliAiutoQuarta": "After the second, fourth, sixth and eighth badge, the Gym Leader gives you a rare Pokémon. If you already have six Pokémon, make room and talk to them again. This is new: save before the Gym.",
-  "regaliNo": "Not available for this game yet.",
   "versioni": {
     "IRE": "Pokémon Black Version 2",
     "IRD": "Pokémon White Version 2",

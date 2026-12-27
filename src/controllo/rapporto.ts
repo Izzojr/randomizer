@@ -36,8 +36,9 @@ export async function scriviRapporto(file: Blob, passo: (testo: string) => Promi
   };
 
   await passo("Riconosco il gioco");
-  const { rom, profilo, archivi } = await ispeziona(file);
+  const { rom, profilo, archivi, originale } = await ispeziona(file);
   nota(`Poké-Forge, rapporto di controllo\n${profilo.nome} [${rom.codice}], ${rom.fat.length} file, ${rom.blob.size} byte`);
+  if (!originale) nota("ATTENZIONE: questa ROM è già stata modificata. Per un controllo completo serve quella originale.");
   verifica("CRC dell'intestazione", rom.crcValido);
 
   await parte("Archivi", async () => {
@@ -48,15 +49,19 @@ export async function scriviRapporto(file: Blob, passo: (testo: string) => Promi
   });
   await parte("Dati di gioco", () => controllaFormati(rom, profilo, verifica, nota));
 
+  let regali = 0;
   for (const difficolta of PARTITE) {
     await parte(`Partita di prova: ${difficolta}`, async () => {
-      const opzioni: Opzioni = { ...PREDEFINITE, ...DIFFICOLTA[difficolta], starter: "equilibrati", seme: "0000C0DE" };
+      const opzioni: Opzioni = { ...PREDEFINITE, ...DIFFICOLTA[difficolta], starter: "equilibrati", regali: true, seme: "0000C0DE" };
       const nuova = await generaRom(file, opzioni);
       const riletta = await ispeziona(nuova.rom);
       verifica(`Creata e riletta: ${codiceDa(opzioni)}`, riletta.profilo.codice === profilo.codice, `${nuova.rom.size} byte`);
+      regali = nuova.riepilogo.regali.length;
+      verifica("Regali dopo le palestre", regali === 4, `${regali} su 4`, true);
     });
   }
-  if (profilo.generazione === 5 && !profilo.regali) {
+  // Se i regali non entrano, serve vedere come sono fatte le palestre di quella versione.
+  if (profilo.generazione === 5 && regali < 4) {
     await parte("Palestre e regali", async () => { for (const riga of await studiaPalestre(rom, profilo)) nota(riga); });
   }
   nota(`\nFine: ${errori} errori, ${avvisi} avvisi.`);

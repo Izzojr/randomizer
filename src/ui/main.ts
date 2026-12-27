@@ -172,9 +172,7 @@ async function preparaStarter(rom: Rom, profilo: Profilo) {
   scrivi(trova("#starter-aiuto"), () => testi.starterAiuto);
   scrivi(trova("#negozi-aiuto"), () => (profilo.generazione === 4 ? testi.negoziAiutoQuarta
     : "overlay" in profilo.negozi ? testi.negoziAiutoPrimi : testi.negoziAiuto));
-  const senzaRegali = profilo.generazione === 5 && !profilo.regali;
-  regali.disabled = senzaRegali;
-  scrivi(trova("#regali-aiuto"), () => (senzaRegali ? testi.regaliNo : profilo.generazione === 4 ? testi.regaliAiutoQuarta : testi.regaliAiuto));
+  scrivi(trova("#regali-aiuto"), () => (profilo.generazione === 4 ? testi.regaliAiutoQuarta : testi.regaliAiuto));
   const elenco = (nomi ?? []).slice(0, generazione.ultimaSpecie + 1).map((nome, id) => ({ nome, id })).slice(1)
     .sort((a, b) => a.nome.localeCompare(b.nome));
   scelti.replaceChildren(...generazione.starter.map((originale, i) => {
@@ -212,7 +210,7 @@ ingresso.addEventListener("change", async () => {
   let contenuto: HTMLElement[];
   let valida = false;
   try {
-    const { rom, profilo } = await ispeziona(scelto);
+    const { rom, profilo, originale } = await ispeziona(scelto);
     if (mia !== richiesta) return;
     await preparaStarter(rom, profilo);
     valida = true;
@@ -220,7 +218,7 @@ ingresso.addEventListener("change", async () => {
       nome: testi.versioni[profilo.codice.slice(0, 3) as "IRE"], lingua: testi.lingue[profilo.lingua as "italiano"],
     }))];
     if (profilo.stato === "sperimentale") contenuto.push(crea("p", () => testi.sperimentale));
-    if (!rom.crcValido) contenuto.push(crea("p", () => testi.crcErrato));
+    if (!originale) contenuto.push(crea("p", () => testi.giaModificata));
   } catch (errore) {
     console.error(errore);
     contenuto = [messaggio(errore instanceof ErroreRom ? errore.codice : "sconosciuto")];
@@ -398,7 +396,7 @@ function scelte(): Opzioni {
     livelli: Number(livelli.value) as Opzioni["livelli"],
     esperienza: esperienza.value as Opzioni["esperienza"],
     negozi: negozi.value as Opzioni["negozi"],
-    regali: regali.checked && !regali.disabled,
+    regali: regali.checked,
     starter: starter.value as Opzioni["starter"],
     starterScelti: starter.value === "scelti"
       ? [...scelti.querySelectorAll("select")].map((s) => Number(s.value)) : [],

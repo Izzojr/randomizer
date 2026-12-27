@@ -12,7 +12,7 @@ Il randomizer per i giochi Pokémon: una pagina web in italiano e inglese che ri
 - **Quattro difficoltà pronte**, da Facile a Hardcore Nuzlocke, tutte modificabili.
 - **Pokémon selvatici** distribuiti con criterio: poche ripetizioni, niente di troppo forte all'inizio.
 - **Squadre avversarie** casuali oppure studiate, ogni tanto con una strategia come pioggia o Distortozona.
-- **Evoluzioni senza scambi** e negozi riforniti; starter nuovi, anche scelti da te; un Pokémon in regalo ogni due palestre (non ancora in Nero e Bianco).
+- **Evoluzioni senza scambi** e negozi riforniti; starter nuovi, anche scelti da te; un Pokémon in regalo ogni due palestre.
 - **File delle istruzioni** con tutto ciò che è cambiato e un **codice** per rifare la stessa partita.
 
 Serve una copia della **tua** cartuccia. Qui non ci sono ROM: non chiederle e non allegarle.
@@ -43,7 +43,7 @@ Per aggiungere un gioco o una lingua si parte dalle tabelle in `src/giochi/profi
 
 ## Crediti e licenza
 - Codici dei giochi, percorsi dei file, numeri dei testi, tabella dei caratteri e posizioni nel codice: [Universal Pokémon Randomizer FVX](https://github.com/upr-fvx/universal-pokemon-randomizer-fvx) (GPL-3.0).
-- Comandi degli script, scelta delle mosse avversarie e regali: decompilazione [pokebw2](https://github.com/fuddlesworth/pokebw2) (GPL-3.0).
+- Comandi degli script, scelta delle mosse avversarie e regali: decompilazione [pokebw2](https://github.com/fuddlesworth/pokebw2) (GPL-3.0). Per Nero e Bianco i comandi sono confrontati con [aletheia](https://github.com/Project-Holon/aletheia) (MIT).
 - Funzionamento di script, starter, palestre e scelte degli avversari in Diamante, Perla e Platino: consultate le decompilazioni [pokediamond](https://github.com/pret/pokediamond) e [pokeplatinum](https://github.com/pret/pokeplatinum), senza copiarne codice o dati.
 - Illustrazione e disegni della pagina sono originali. Caratteri: [Gabarito](https://github.com/naipefoundry/gabarito) e [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), licenza SIL OFL 1.1 (`public/licenze-caratteri.txt`).
 

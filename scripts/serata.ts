@@ -137,7 +137,7 @@ async function accelera(blob: Blob): Promise<Blob> {
   const [idRecord, idSquadre] = [idDi(rom, profilo.archivi.allenatori), idDi(rom, profilo.archivi.squadre)];
   const [idScelte, scelte] = await apri(profilo.intelligenza);
   if (!correggiIntelligenza(scelte).aperture) {
-    if (profilo.regali) esci("Lo script delle strategie è diverso dal previsto.");
+    if (!profilo.starter.punti) esci("Lo script delle strategie è diverso dal previsto.");
     console.log("ATTENZIONE: in questo gioco gli avversari non useranno le strategie. Il resto si può provare.");
   } else {
     modifiche.set(idScelte, salvaNarc(scelte));
@@ -145,16 +145,15 @@ async function accelera(blob: Blob): Promise<Blob> {
     modifiche.set(idRecord, salvaNarc(record));
   }
   modifiche.set(idSquadre, salvaNarc(squadre));
-  if (profilo.regali) {
-    const [idScript, script] = await apri(profilo.archivi.script);
-    for (const medaglia of MEDAGLIE_VELOCI) {
-      const numero = scriptMedaglia(script, medaglia);
-      const nuovo = numero < 0 ? null : aggiungiRegalo(script.file[numero]!, medaglia, REGALO_VELOCE, profilo.regali);
-      if (!nuovo) esci(`Script della palestra ${medaglia + 1} diverso dal previsto: il regalo non si può aggiungere.`);
-      script.file[numero] = nuovo;
-    }
-    modifiche.set(idScript, salvaNarc(script));
+  const [idScript, script] = await apri(profilo.archivi.script);
+  // In Nero e Bianco la prima palestra ha tre capipalestra e una scena diversa: il regalo di prova arriva dalla seconda.
+  for (const medaglia of profilo.starter.punti ? MEDAGLIE_VELOCI.slice(1) : MEDAGLIE_VELOCI) {
+    const numero = scriptMedaglia(script, medaglia);
+    const nuovo = numero < 0 ? null : aggiungiRegalo(script.file[numero]!, medaglia, REGALO_VELOCE, profilo.regali);
+    if (!nuovo) esci(`Script della palestra ${medaglia + 1} diverso dal previsto: il regalo non si può aggiungere.`);
+    script.file[numero] = nuovo;
   }
+  modifiche.set(idScript, salvaNarc(script));
   return costruisciRom(rom, modifiche);
 }
 

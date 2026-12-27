@@ -6,7 +6,7 @@ import { ispeziona } from "../core/ispezione.ts";
 import { apriNarc, salvaNarc, type Narc } from "../core/narc.ts";
 import { idDi, leggiFile, type Rom } from "../core/nds.ts";
 import { idFile, overlayCompresso, voceCompressa, voceNonCompressa, voceOverlay } from "../core/overlay.ts";
-import { costruisciRom, margine, type Pezzo } from "../core/patch.ts";
+import { costruisciRom, margine, puoCrescere, type Pezzo } from "../core/patch.ts";
 import { CON_MOSSE, CON_STRUMENTO, postiSquadra } from "../dati/allenatori.ts";
 import { apriArchivi, apriArchivio, narcOppureNiente } from "../dati/archivi.ts";
 import { posti } from "../dati/incontri.ts";
@@ -151,7 +151,7 @@ export async function generaRom(
   if (speciali && o.percorsi > 1) modifiche.set(...speciali.salva(incontri.file.slice(quanteZone)));
   const altri: Pezzo[] = [];
   const regali: (Regalo & { medaglia: number })[] = [];
-  const voluti = !o.regali || (quinta && !quinta.regali) ? [] : scegliRegali(
+  const voluti = !o.regali ? [] : scegliRegali(
     generazione.tappeConRegalo.map((medaglia) => ({
       medaglia, livello: Math.max(1, livelloDi(profilo.tappe[medaglia]!.boss[0]![0]!) - 2),
       prossimoTipo: tipi[medaglia + 1] ?? null,
@@ -340,7 +340,7 @@ async function cambiaScript(
     if (salvaNarc(script).length > fine - inizio + await margine(rom, fine)) script.file[profilo.starter.script] = consegna!;
   }
   const pezzi = starter ? await vestiStarter(rom, profilo.starter, testi, starter, specie, modifiche) : [];
-  const ricevuti = profilo.regali && regali.length > 0 ? await mettiRegali(rom, idScript, script, profilo.regali, regali) : [];
+  const ricevuti = regali.length > 0 ? await mettiRegali(rom, idScript, script, profilo.regali, regali) : [];
   modifiche.set(idScript, salvaNarc(script));
   return { pezzi, ricevuti };
 }
@@ -419,17 +419,15 @@ function selvaticiIn(incontri: Narc): Set<number> {
 }
 
 /**
- * Aggiunge i regali agli script delle palestre. L'archivio degli script è troppo grande per essere spostato:
- * si mettono solo i regali che entrano nello spazio libero subito dopo, a partire dai primi.
+ * Aggiunge i regali agli script delle palestre, a partire dai primi e finché c'è posto. In Nero 2 e Bianco 2 l'archivio
+ * degli script è troppo grande per essere spostato: vale solo lo spazio libero subito dopo.
  */
 async function mettiRegali<R extends Regalo & { medaglia: number }>(
-  rom: Rom, idScript: number, script: Narc, { storia, ...testo }: NonNullable<ProfiloQuinta["regali"]>, voluti: readonly R[],
+  rom: Rom, idScript: number, script: Narc, { storia, ...testo }: ProfiloQuinta["regali"], voluti: readonly R[],
 ): Promise<R[]> {
   const idStoria = rom.percorsi.get(storia);
   const testi = idStoria === undefined ? undefined : apriNarc(await leggiFile(rom, idStoria)).file[testo.file];
   if (!testi || !rigaDelRegalo(leggiTesto(testi)[testo.riga])) return [];
-  const { inizio, fine } = rom.fat[idScript]!;
-  const spazio = fine - inizio + await margine(rom, fine);
   const messi: R[] = [];
   for (const regalo of voluti) {
     const numero = scriptMedaglia(script, regalo.medaglia);
@@ -437,7 +435,7 @@ async function mettiRegali<R extends Regalo & { medaglia: number }>(
     const nuovo = originale && aggiungiRegalo(originale, regalo.medaglia, regalo, testo);
     if (!nuovo) continue;
     script.file[numero] = nuovo;
-    if (salvaNarc(script).length > spazio) {
+    if (!await puoCrescere(rom, idScript, salvaNarc(script).length)) {
       script.file[numero] = originale;
       break;
     }

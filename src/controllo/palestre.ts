@@ -1,4 +1,4 @@
-// Cosa manca per i regali in Nero e Bianco: come le palestre consegnano la medaglia.
+// Se i regali non si possono aggiungere: come le palestre di quella ROM consegnano la medaglia.
 // Dagli script si copiano solo poche centinaia di byte attorno a quel punto, mai file interi o testi.
 import { u16 } from "../core/binario.ts";
 import { apriNarc } from "../core/narc.ts";

@@ -110,8 +110,8 @@ export interface ProfiloQuinta extends ProfiloComune {
   negozi: DatiNegozi | NegoziNelCodice;
   /** Archivio con gli script che scelgono le mosse avversarie: si cambiano solo se sono quelli previsti. */
   intelligenza: string;
-  /** Archivio e riga del messaggio "ha ricevuto…!"; null: per questo gioco i regali non ci sono ancora. */
-  regali: ({ storia: string } & TestoRegalo) | null;
+  /** Archivio e riga del messaggio "ha ricevuto…!". */
+  regali: { storia: string } & TestoRegalo;
 }
 
 /** Diamante, Perla e Platino. */
@@ -255,8 +255,8 @@ const PRIMI = {
   },
   // In Nero 2 è a/1/6/9: gli archivi vicini (scambi, zone del Pokédex) qui sono tutti spostati di due posti.
   intelligenza: "a/1/7/1",
-  // Gli script delle palestre sono diversi da quelli dei seguiti: servono prove su una ROM.
-  regali: null,
+  // La frase che il gioco usa quando regala una delle tre scimmie (script 304).
+  regali: { storia: "a/0/0/3", file: 160, riga: 7 },
   tappe: TAPPE_PRIMI,
 };
 /** Posizioni di indirizzi e quantità dei negozi: cambiano con la versione e con la lingua. */
