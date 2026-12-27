@@ -127,7 +127,7 @@ export function tastoYConBox(p: PuntiBox, script: number): { eventi: Ritocco[]; 
 
 const C = {
   fine: 2, mettiNumero: 8, metti: 9, confronta: 17, salta: 30, saltaSe: 31, fermaTutti: 46, liberaTutti: 47, chiudiEventi: 48,
-  contaSquadra: 259, apriBox: 335, dalNero: 419, alNero: 420, attendiDissolvenza: 423,
+  contaSquadra: 259, apriBox: 335,
 } as const;
 const FINE_ELENCO = 0xfd13;
 const APPOGGIO = 0x8010;
@@ -137,15 +137,13 @@ const SPOSTA = 2;
 /** Le quattro voci del PC che il menu originale apre dallo stesso script: deposita, ritira, sposta, sposta strumenti. */
 const VOCI = [0, 1, 2, 3];
 
-/** Le schermate che diventano nere e tornano, come sono scritte negli script: null sta per "qualsiasi numero". */
-const AL_NERO = [[C.alNero, C.attendiDissolvenza], [428, C.attendiDissolvenza], [179, null, 0, 16, null, 180]];
-const DAL_NERO = [[C.dalNero, C.attendiDissolvenza], [427, C.attendiDissolvenza], [179, null, 16, 0, null, 180]];
-
-/** Le parole di una di quelle forme, se in quel punto c'è. */
-function formaQui(f: Uint8Array, pos: number, forme: readonly (readonly (number | null)[])[]): number[] | null {
-  const forma = forme.find((x) => pos + x.length * 2 <= f.length && x.every((n, i) => n === null || u16(f, pos + i * 2) === n));
-  return forma ? forma.map((_, i) => u16(f, pos + i * 2)) : null;
-}
+/** Lo schermo che diventa nero e poi torna, con la sua attesa: in Nero e Bianco questi comandi hanno altri numeri. */
+const DISSOLVENZE = [
+  { alNero: [420, 423], dalNero: [419, 423] }, // Nero 2 e Bianco 2
+  { alNero: [430, 433], dalNero: [429, 433] }, // Nero e Bianco
+] as const;
+const eQui = (f: Uint8Array, pos: number, parole: readonly number[]) => (
+  pos + parole.length * 2 <= f.length && parole.every((n, i) => u16(f, pos + i * 2) === n));
 
 /** Dove un file apre il Box, e con quale voce del PC. */
 export function apertureDelBox(f: Uint8Array): { pos: number; voce: number }[] {
@@ -156,8 +154,8 @@ export function apertureDelBox(f: Uint8Array): { pos: number; voce: number }[] {
   return trovate;
 }
 
-/** Il file del PC e le sue dissolvenze: l'ultima prima di aprire il Box e la prima dopo. */
-export interface ScriptPc { file: number; alNero: number[]; dalNero: number[] }
+/** Il file del PC e le dissolvenze che usa: l'ultima prima di aprire il Box e una uguale dopo. */
+export interface ScriptPc { file: number; alNero: readonly number[]; dalNero: readonly number[] }
 
 /**
  * Il file con lo script del PC: apre il Box in tutti e quattro i modi, tra una dissolvenza e l'altra. Se ce n'è più di
@@ -168,13 +166,11 @@ export function scriptDelPc(script: Narc, eventi: CodiceCaricato): ScriptPc | nu
     const aperture = apertureDelBox(f);
     if (!aperture.some((a) => a.voce === SPOSTA)) return [];
     let [prima, dopo] = [aperture[0]!.pos - 1, aperture.at(-1)!.pos + 6];
-    while (prima >= 0 && !formaQui(f, prima, AL_NERO)) prima--;
-    while (dopo < f.length && !formaQui(f, dopo, DAL_NERO)) dopo++;
-    if (prima < 0 || dopo >= f.length) return [];
-    return [{
-      file, alNero: formaQui(f, prima, AL_NERO)!, dalNero: formaQui(f, dopo, DAL_NERO)!,
-      completo: VOCI.every((v) => aperture.some((a) => a.voce === v)),
-    }];
+    while (prima >= 0 && !DISSOLVENZE.some((d) => eQui(f, prima, d.alNero))) prima--;
+    const usata = DISSOLVENZE.find((d) => prima >= 0 && eQui(f, prima, d.alNero));
+    if (!usata) return [];
+    while (dopo < f.length && !eQui(f, dopo, usata.dalNero)) dopo++;
+    return dopo < f.length ? [{ file, ...usata, completo: VOCI.every((v) => aperture.some((a) => a.voce === v)) }] : [];
   });
   const completi = adatti.filter((x) => x.completo);
   const ovunque = (elenco: typeof adatti) => elenco.filter((x) => numeriDelFile(eventi, x.file));

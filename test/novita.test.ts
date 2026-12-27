@@ -35,7 +35,7 @@ import * as cinque from "./dati-finti.ts";
 import * as quattro from "./dati-quarta.ts";
 import { fintoNarc } from "./finta-rom.ts";
 import { esegui, type Partita } from "./storia-quarta.ts";
-import { BASE_CAMPO, BASE_EVENTI, CREA, DOMANDA, FILE_PC, FUNZIONI, PRIMO, scriptPc, tastoY } from "./tasto-y.ts";
+import { BASE_CAMPO, BASE_EVENTI, CREA, DISSOLVENZE_PRIMI, DOMANDA, FILE_PC, FUNZIONI, PRIMO, scriptPc, tastoY } from "./tasto-y.ts";
 
 const opzioni = (altro: Partial<Opzioni>): Opzioni => ({ ...PREDEFINITE, seme: "NOVITA", ...altro });
 const esadecimale = (testo: string) => Uint8Array.from(testo.trim().split(/\s+/).map((x) => parseInt(x, 16)));
@@ -387,9 +387,9 @@ describe("Box sempre con te: Nero, Bianco e seguiti", () => {
     expect(trova([scriptPc(), scriptPc(), new Uint8Array(8), new Uint8Array(8)])).toBeNull();
     // Il file del PC che apre il Box in meno modi, accanto a uno identico che non è nella tabella.
     expect(trova([scriptPc([2]), new Uint8Array(8), new Uint8Array(8), scriptPc([0, 2])])?.file).toBe(FILE_PC);
-    // Le dissolvenze si copiano da lì, anche se il gioco le scrive in un altro modo; se mancano, niente.
-    const altre = { alNero: [179, 3, 0, 16, 2, 180], dalNero: [179, 3, 16, 0, 2, 180] };
-    expect(trova([...file.slice(0, 3), scriptPc(undefined, altre)])).toEqual({ file: FILE_PC, ...altre });
+    // Nero e Bianco hanno altri numeri per le dissolvenze; se mancano, o se la seconda è dell'altro gioco, niente.
+    expect(trova([...file.slice(0, 3), scriptPc(undefined, DISSOLVENZE_PRIMI)])).toEqual({ file: FILE_PC, ...DISSOLVENZE_PRIMI });
+    expect(trova([...file.slice(0, 3), scriptPc(undefined, { alNero: [430, 433], dalNero: [419, 423] })])).toBeNull();
     expect(trova([...file.slice(0, 3), scriptPc(undefined, { alNero: [46], dalNero: [47] })])).toBeNull();
     expect(numeriDelFile(caricati()[0], FILE_PC)).toMatchObject({ primo: PRIMO, ultimo: PRIMO + 9 });
     expect(numeriDelFile(caricati()[0], 77)).toBeNull();
@@ -407,7 +407,7 @@ describe("Box sempre con te: Nero, Bianco e seguiti", () => {
       const primi = profilo.codice.startsWith("IRB") || profilo.codice.startsWith("IRA");
       const [a, b] = primi ? [10, 21] : [12, 36];
       const y = tastoY();
-      const script = [new Uint8Array(8), new Uint8Array(8), new Uint8Array(8), scriptPc()];
+      const script = [new Uint8Array(8), new Uint8Array(8), new Uint8Array(8), scriptPc(undefined, primi ? DISSOLVENZE_PRIMI : undefined)];
       const crea = (eventi: Byte) => generaRom(new Blob([cinque.romDiGioco(profilo, { [profilo.archivi.script]: script }, {
         [a!]: [chiudiBlz(eventi), true], [b!]: [chiudiBlz(y.campo), true],
       }, { [a!]: BASE_EVENTI, [b!]: BASE_CAMPO })]), opzioni({ extra: ["box"] }));
@@ -417,7 +417,8 @@ describe("Box sempre con te: Nero, Bianco e seguiti", () => {
       const [eventi, campo] = [await apriOverlay(nuova, a!), await apriOverlay(nuova, b!)];
       expect([eventi.base, u32(eventi.dati, DOMANDA + 28)]).toEqual([BASE_EVENTI, PRIMO + 1]);
       expect(u16(campo.dati, 0x200)).toBe(0x2001);
-      expect(apriNarc(await leggiFile(nuova, idDi(nuova, profilo.archivi.script))).file[3]!.length).toBeGreaterThan(80);
+      const pc = apriNarc(await leggiFile(nuova, idDi(nuova, profilo.archivi.script))).file[3]!;
+      expect(eseguiQuinta(pc, 8 + u32(pc, 4), 1, primi)).toEqual(["ferma", "al nero", "attende", "box 2", "dal nero", "attende", "chiude", "libera"]);
 
       const guasto = await crea(new Uint8Array(0x2000));
       expect(guasto.riepilogo.comodita).toEqual({ fatte: [], mancate: ["box"] });
@@ -426,7 +427,8 @@ describe("Box sempre con te: Nero, Bianco e seguiti", () => {
   });
 });
 /** Segue lo script come farebbe il gioco, solo per i comandi che servono qui. */
-function eseguiQuinta(d: Uint8Array, inizio: number, squadra: number): string[] {
+function eseguiQuinta(d: Uint8Array, inizio: number, squadra: number, primi = false): string[] {
+  const spostate = primi ? 10 : 0;
   const visto: string[] = [];
   let [pos, a, b] = [inizio, 0, 0];
   const legge = () => { pos += 2; return u16(d, pos - 2); };
@@ -438,9 +440,9 @@ function eseguiQuinta(d: Uint8Array, inizio: number, squadra: number): string[] 
     if (comando === 46) visto.push("ferma");
     else if (comando === 47) visto.push("libera");
     else if (comando === 48) visto.push("chiude");
-    else if (comando === 419) visto.push("dal nero");
-    else if (comando === 420) visto.push("al nero");
-    else if (comando === 423) visto.push("attende");
+    else if (comando === 419 + spostate) visto.push("dal nero");
+    else if (comando === 420 + spostate) visto.push("al nero");
+    else if (comando === 423 + spostate) visto.push("attende");
     else if (comando === 259) { legge(); legge(); variabile = squadra; }
     else if (comando === 9) { legge(); a = variabile; }
     else if (comando === 8) b = legge();

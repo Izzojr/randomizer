@@ -44,6 +44,8 @@ export function tastoY({ pila = 0, chiamate = [0x200, 0x600] } = {}): { eventi: 
   return { eventi, campo };
 }
 
+/** Le dissolvenze di Nero e Bianco, che hanno numeri diversi da quelle dei seguiti. */
+export const DISSOLVENZE_PRIMI = { alNero: [430, 433], dalNero: [429, 433] };
 /** File dello script del PC: una voce, le dissolvenze e il Box aperto in quattro modi. */
 export function scriptPc(modi = [0, 1, 2, 3], { alNero = [420, 423], dalNero = [419, 423] } = {}): Byte {
   const d = new Uint8Array(96);

@@ -11,7 +11,7 @@ import { senzaScambi } from "../src/random/evoluzioni.ts";
 import { PROFILI } from "../src/giochi/profili.ts";
 import { chiudiBlz } from "../src/core/compressione.ts";
 import { romDiGioco } from "./dati-finti.ts";
-import { BASE_CAMPO, BASE_EVENTI, DOMANDA, scriptPc, tastoY } from "./tasto-y.ts";
+import { BASE_CAMPO, BASE_EVENTI, DISSOLVENZE_PRIMI, DOMANDA, scriptPc, tastoY } from "./tasto-y.ts";
 
 const nero = PROFILI.find((p) => p.codice === "IRBI")!;
 
@@ -42,7 +42,7 @@ describe("rapporto di controllo", () => {
     const prova = async (guasta: boolean) => {
       const { eventi, campo } = tastoY();
       if (guasta) eventi[DOMANDA + 33] = 0;
-      const script = [new Uint8Array(8), new Uint8Array(8), new Uint8Array(8), scriptPc()];
+      const script = [new Uint8Array(8), new Uint8Array(8), new Uint8Array(8), scriptPc(undefined, DISSOLVENZE_PRIMI)];
       const rom = romDiGioco(nero, { [nero.archivi.script]: script }, { 10: [chiudiBlz(eventi), true], 21: [chiudiBlz(campo), true] },
         { 10: BASE_EVENTI, 21: BASE_CAMPO });
       const righe: string[] = [];
