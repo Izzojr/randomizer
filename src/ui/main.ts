@@ -10,7 +10,7 @@ import {
 import { apriNarc } from "../core/narc.ts";
 import { idDi, leggiFile, type Rom } from "../core/nds.ts";
 import { nomiDa } from "../dati/nomi.ts";
-import { QUARTA, QUINTA } from "../giochi/generazioni.ts";
+import { generazioneDi } from "../giochi/generazioni.ts";
 import type { Profilo } from "../giochi/profili.ts";
 // Dentro la pagina, non in un file a parte: così funziona anche aprendo la versione in un file solo.
 import Generatore from "../random/worker.ts?worker&inline";
@@ -165,7 +165,7 @@ async function preparaStarter(rom: Rom, profilo: Profilo) {
   negozi.disabled = false;
   starter.value = PREDEFINITE.starter;
   scelti.hidden = true;
-  const generazione = profilo.generazione === 4 ? QUARTA : QUINTA;
+  const generazione = generazioneDi(profilo);
   const nomi = nomiDa(apriNarc(await leggiFile(rom, idDi(rom, profilo.archivi.testi))), profilo, "specie");
   starter.disabled = false;
   starter.querySelector<HTMLOptionElement>('[value="scelti"]')!.disabled = !nomi;

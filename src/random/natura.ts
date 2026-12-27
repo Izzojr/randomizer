@@ -18,21 +18,27 @@ export function natura(byteValori: number, livello: number, specie: number, alle
 
 export type CalcoloNatura = typeof natura;
 
-/** Classi di allenatore femminili di Diamante, Perla e Platino: il sesso entra nel calcolo. */
-const FEMMINILI: ReadonlySet<number> = new Set([
+/** Classi di allenatore femminili: il sesso entra nel calcolo. Prima Sinnoh, poi Johto. */
+const FEMMINILI_SINNOH: ReadonlySet<number> = new Set([
   1, 3, 5, 7, 8, 10, 13, 17, 18, 21, 22, 25, 26, 30, 33, 35, 36, 40, 43, 45, 50, 54, 56, 61, 66, 69, 72, 74, 76, 77, 78, 80,
   84, 85, 87, 88, 89, 90, 92, 94, 96, 98, 99, 101, 104,
 ]);
+const FEMMINILI_JOHTO: ReadonlySet<number> = new Set([
+  1, 3, 5, 7, 8, 10, 13, 17, 18, 21, 22, 25, 26, 30, 33, 35, 36, 40, 43, 45, 47, 50, 54, 56, 61, 62, 67, 70, 74, 76, 77, 80,
+  82, 84, 85, 87, 88, 90, 92, 94, 96, 99, 101, 103, 105, 106, 107, 114, 126,
+]);
 /** Quarta generazione: altro generatore di numeri, stessa idea. */
-export function naturaQuarta(byteValori: number, livello: number, specie: number, allenatore: number, classe: number): number {
+const calcolo = (femminili: ReadonlySet<number>): CalcoloNatura => (byteValori, livello, specie, allenatore, classe) => {
   let stato = byteValori + livello + specie + allenatore;
   let caso = 0;
   for (let i = 0; i < classe; i++) {
     stato = (Math.imul(stato, 1103515245) + 24691) >>> 0;
     caso = stato >>> 16;
   }
-  return (caso * 256 + (FEMMINILI.has(classe) ? 120 : 136)) % 25;
-}
+  return (caso * 256 + (femminili.has(classe) ? 120 : 136)) % 25;
+};
+export const naturaQuarta = calcolo(FEMMINILI_SINNOH);
+export const naturaJohto = calcolo(FEMMINILI_JOHTO);
 
 /** Attacco, difesa, velocità, attacco speciale, difesa speciale. */
 export function effetto(numero: number): number[] {

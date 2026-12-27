@@ -4,6 +4,7 @@
 import { ErroreRom } from "../core/errori.ts";
 import type { Rom } from "../core/nds.ts";
 import type { TestoRegalo } from "../dati/regali.ts";
+import { PROFILI_JOHTO } from "./johto.ts";
 import { PROFILI_QUARTA } from "./quarta.ts";
 
 export const NOMI_ARCHIVI = [
@@ -47,6 +48,8 @@ export interface Tappa {
   lega?: true;
   /** Le lotte più dure del gioco originale: devono restarlo anche con la Normale. */
   culmine?: true;
+  /** Dopo la storia: dura quanto la tappa con questo numero, invece di seguire l'ordine. */
+  comeTappa?: number;
 }
 
 export interface DatiStarter {
@@ -114,25 +117,40 @@ export interface ProfiloQuinta extends ProfiloComune {
   regali: { storia: string } & TestoRegalo;
 }
 
-/** Diamante, Perla e Platino. */
+/** Diamante, Perla e Platino da una parte, HeartGold e SoulSilver dall'altra: stesso motore, dati in ordine diverso. */
+export type Regione = "sinnoh" | "johto";
+
+/** Quarta generazione. */
 export interface ProfiloQuarta extends ProfiloComune {
   generazione: 4;
+  regione: Regione;
   archivi: Record<Exclude<NomeArchivio, "script">, string>;
   /** Script del gioco: servono solo a starter e regali, quindi se mancano la ROM va bene lo stesso. */
   script: string;
-  /** Schermata della scelta iniziale: overlay con il codice, file del testo e file con le categorie del Pokédex. */
-  starter: { overlay: number; testo: number; categorie: number };
-  /** Vero per il Platino, che salva anche i bolli delle Ball degli allenatori. */
+  /** Schermata della scelta iniziale: overlay con il codice, file del testo e, a Sinnoh, file con le categorie del Pokédex. */
+  starter: { overlay: number; testo: number; categorie?: number };
+  /** Vero se si salvano anche i bolli delle Ball degli allenatori: tutti tranne Diamante e Perla. */
   bolli: boolean;
   /** Tabella delle mappe nel codice principale, elenco delle mappe e byte che occupa il numero del luogo. */
   mappe: { tabella: number; elenco: string; byteNome: 1 | 2 };
   /** Quante zone ha il gioco, livelli attesi in alcune ([zona, minimo, massimo]) e zone mai usate. */
   zone: { quante: number; riscontri: readonly (readonly [number, number, number])[]; inutili: readonly number[] };
-  /** Archivio degli incontri fuori dalle zone, file dei tre gruppi degli alberi di miele, zone del giardino e della palude. */
-  speciali: { percorso: string; miele: readonly [number, number, number]; giardino: readonly number[]; palude: readonly number[] };
+  speciali: SpecialiSinnoh | SpecialiJohto;
   /** Posizione, nel codice principale, dell'indirizzo dei negozi; dati degli strumenti e primo numero senza dati. */
   negozi: { puntatore: number; strumenti: string; primoVuoto: number };
 }
+/** Diamante, Perla e Platino. */
+export interface ProfiloSinnoh extends ProfiloQuarta {
+  regione: "sinnoh";
+  starter: Required<ProfiloQuarta["starter"]>;
+  speciali: SpecialiSinnoh;
+}
+/** Archivio degli incontri fuori dalle zone, file dei tre gruppi degli alberi di miele, zone del giardino e della palude. */
+export interface SpecialiSinnoh {
+  percorso: string; miele: readonly [number, number, number]; giardino: readonly number[]; palude: readonly number[];
+}
+/** Alberi da colpire con Bottintesta (un file per mappa), aree della Zona Safari e gara di cattura. */
+export interface SpecialiJohto { alberi: string; safari: string; gara: string }
 export type Profilo = ProfiloQuinta | ProfiloQuarta;
 
 const COMUNI = {
@@ -296,7 +314,7 @@ export const PROFILI: ProfiloQuinta[] = GIOCHI.flatMap((gioco) => LINGUE.map(([l
 }));
 
 export function riconosci(rom: Rom): Profilo {
-  const profilo = [...PROFILI, ...PROFILI_QUARTA].find((p) => p.codice === rom.codice);
+  const profilo = [...PROFILI, ...PROFILI_QUARTA, ...PROFILI_JOHTO].find((p) => p.codice === rom.codice);
   if (!profilo) {
     throw new ErroreRom("gioco_sconosciuto", `Codice ROM non riconosciuto: ${rom.codice}`);
   }

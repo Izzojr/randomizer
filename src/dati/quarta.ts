@@ -1,4 +1,4 @@
-// Diamante, Perla e Platino salvano gli stessi dati della quinta generazione, ma in un altro ordine.
+// La quarta generazione salva gli stessi dati della quinta, ma in un altro ordine.
 // Qui si traducono nella forma usata da tutto il randomizer e, a lavoro finito, si riportano in quella
 // del gioco. Un file che non è cambiato resta identico, byte per byte.
 // Posizioni dei dati da Universal Pokémon Randomizer FVX (GPL-3.0), Gen4RomHandler.java:
@@ -100,7 +100,7 @@ export const traduciMosseApprese = (narc: Narc): Narc => ({
   }),
 });
 
-/** Byte per Pokémon: valori, livello, specie, poi strumento e mosse; il Platino aggiunge i bolli della Ball. */
+/** Byte per Pokémon: valori, livello, specie, poi strumento e mosse; dal Platino in poi anche i bolli della Ball. */
 const passoQuarta = (t: number, bolli: boolean) => passo(t) - 2 + (bolli ? 2 : 0);
 
 function traduciSquadra(record: Uint8Array, squadra: Uint8Array, bolli: boolean, id: number): Byte {
@@ -110,7 +110,7 @@ function traduciSquadra(record: Uint8Array, squadra: Uint8Array, bolli: boolean,
   const d = new Uint8Array(quanti * la);
   for (let i = 0; i < quanti; i++) {
     const [da, a] = [i * qui, i * la];
-    d[a] = Math.min(255, u16(squadra, da));
+    d[a] = squadra[da]!; // il byte dopo sceglie sesso e abilità: lo usano solo HeartGold e SoulSilver
     d[a + 2] = u16(squadra, da + 2);
     const specie = u16(squadra, da + 4);
     scriviU16(d, a + 4, specie & 0x3ff);
@@ -138,7 +138,9 @@ export function riportaSquadre(record: Narc, squadre: Narc, nuoviRecord: Narc, n
       const d = new Uint8Array(quanti * a);
       for (let i = 0; i < quanti; i++) {
         const [p, q] = [i * da, i * a];
-        scriviU16(d, q, squadra[p]!);
+        d[q] = squadra[p]!;
+        const eraQui = i < vecchio[3]! && u16(originale, i * vecchioPasso + 4) === (u16(squadra, p + 4) | u16(squadra, p + 6) << 10);
+        if (eraQui) d[q + 1] = originale[i * vecchioPasso + 1]!; // con un'altra specie, sesso e abilità normali
         scriviU16(d, q + 2, squadra[p + 2]!);
         scriviU16(d, q + 4, u16(squadra, p + 4) | u16(squadra, p + 6) << 10);
         d.set(squadra.subarray(p + 8, p + da), q + 6);
@@ -151,7 +153,7 @@ export function riportaSquadre(record: Narc, squadre: Narc, nuoviRecord: Narc, n
 }
 
 const INIZIO_GRUPPO = GRUPPI.map((_, g) => 8 + GRUPPI.slice(0, g).reduce((t, x) => t + x, 0) * 4);
-const postoIn = (gruppo: number, indice: number) => INIZIO_GRUPPO[gruppo]! + indice * 4;
+export const postoIn = (gruppo: number, indice: number) => INIZIO_GRUPPO[gruppo]! + indice * 4;
 
 /** Erba: 12 posti con livello (byte) e specie. */
 const erba = (i: number) => 4 + i * 8;
@@ -224,13 +226,21 @@ function riportaZona(originale: Byte, nuova: Uint8Array, numero: number): Byte {
   return z;
 }
 
+/** Come sono scritte le zone di una regione. `lunga`: byte di una zona tradotta. */
+export interface FormaZone {
+  traduci(zona: Uint8Array, numero: number): Byte;
+  riporta(originale: Byte, nuova: Uint8Array, numero: number): Byte;
+  lunga: number;
+}
+export const ZONE_SINNOH: FormaZone = { traduci: traduciZona, riporta: riportaZona, lunga: DIM_BLOCCO };
+
 /** `inutili`: zone rimaste nei dati ma che il gioco non usa; qui risultano vuote. */
-export function traduciIncontri(narc: Narc, inutili: readonly number[] = []): Narc {
-  const file = narc.file.map((z, i) => (inutili.includes(i) ? new Uint8Array(DIM_BLOCCO) : traduciZona(z, i)));
+export function traduciIncontri(narc: Narc, inutili: readonly number[] = [], forma = ZONE_SINNOH): Narc {
+  const file = narc.file.map((z, i) => (inutili.includes(i) ? new Uint8Array(forma.lunga) : forma.traduci(z, i)));
   if (file.every((z) => z.every((b) => b === 0))) throw inatteso("Nessuna zona di incontri leggibile.");
   return { ...narc, file };
 }
 
-export const riportaIncontri = (narc: Narc, nuovi: Narc, inutili: readonly number[] = []): Narc => ({
-  ...narc, file: narc.file.map((z, i) => (inutili.includes(i) ? z : riportaZona(z, nuovi.file[i]!, i))),
+export const riportaIncontri = (narc: Narc, nuovi: Narc, inutili: readonly number[] = [], forma = ZONE_SINNOH): Narc => ({
+  ...narc, file: narc.file.map((z, i) => (inutili.includes(i) ? z : forma.riporta(z, nuovi.file[i]!, i))),
 });

@@ -88,6 +88,51 @@ const [PESO_BYTE, PESO_RIFERIMENTO] = [9, 17];
  */
 export function chiudiBlz(dati: Uint8Array): Byte {
   const n = dati.length;
+  // Il taglio migliore: fino a qui i byte compressi, da qui in poi i byte lasciati com'erano.
+  let taglio: Taglio = { compressi: 0, letti: 0 };
+  const uscita = comprimi(dati, (t) => {
+    if (t.compressi - t.letti < taglio.compressi - taglio.letti) taglio = t;
+    return false;
+  });
+  const intera = new Uint8Array(allinea(n, 4) + 4); // non conviene comprimere: coda con tutti zeri
+  intera.set(dati);
+  const lungo = allinea(n - taglio.letti + taglio.compressi, 4) + CODA_BLZ;
+  return lungo >= n ? intera : componiBlz(dati, uscita, taglio, lungo);
+}
+
+/**
+ * Come `chiudiBlz`, ma il risultato è lungo proprio `lungo` byte e i primi `fermi` restano com'erano: così il codice
+ * principale torna al suo posto e tutto quello che ne indica la fine resta giusto. Null se non ci sta.
+ */
+export function chiudiBlzEsatto(dati: Uint8Array, lungo: number, fermi: number): Byte | null {
+  const n = dati.length;
+  // Ci si ferma appena basta. Ogni passo toglie al massimo 16 byte, quindi in coda ne avanzano pochi.
+  let taglio: Taglio | undefined;
+  const uscita = comprimi(dati, (t) => {
+    if (allinea(n - t.letti + t.compressi, 4) + CODA_BLZ > lungo) return false;
+    taglio = t;
+    return true;
+  });
+  return taglio && n - taglio.letti >= fermi ? componiBlz(dati, uscita, taglio, lungo) : null;
+}
+
+const CODA_BLZ = 8;
+interface Taglio { compressi: number; letti: number }
+
+function componiBlz(dati: Uint8Array, uscita: readonly number[], { compressi, letti }: Taglio, lungo: number): Byte {
+  const testa = dati.length - letti;
+  const corpo = testa + compressi;
+  const finale = new Uint8Array(lungo).fill(0xff);
+  finale.set(dati.subarray(0, testa));
+  for (let k = 0; k < compressi; k++) finale[corpo - 1 - k] = uscita[k]!;
+  scriviU32(finale, lungo - 8, (lungo - testa) | (lungo - corpo) << 24);
+  scriviU32(finale, lungo - 4, dati.length - lungo);
+  return finale;
+}
+
+/** Byte compressi, dalla fine all'inizio. Dopo ogni passo chiede a `basta` se fermarsi. */
+function comprimi(dati: Uint8Array, basta: (taglio: Taglio) => boolean): number[] {
+  const n = dati.length;
   const verso = dati.slice().reverse(); // si lavora al contrario
   const ultimo = new Int32Array(1 << 16).fill(-1);
   const prima = new Int32Array(n).fill(-1);
@@ -118,8 +163,6 @@ export function chiudiBlz(dati: Uint8Array): Byte {
 
   const uscita: number[] = [];
   let [segno, bit] = [0, 0];
-  // Il taglio migliore: fino a qui i byte compressi, da qui in poi i byte lasciati com'erano.
-  let taglio = { compressi: 0, letti: 0, totale: n };
   for (let i = 0; i < n; bit >>= 1) {
     if (bit === 0) {
       segno = uscita.length;
@@ -132,18 +175,7 @@ export function chiudiBlz(dati: Uint8Array): Byte {
       uscita.push((passo[i]! - 3) << 4 | (distanze[i]! - 3) >> 8, (distanze[i]! - 3) & 255);
     }
     i += passo[i]!;
-    if (uscita.length + (n - i) < taglio.totale) taglio = { compressi: uscita.length, letti: i, totale: uscita.length + (n - i) };
+    if (basta({ compressi: uscita.length, letti: i })) break;
   }
-  const intera = new Uint8Array(allinea(n, 4) + 4); // non conviene comprimere: coda con tutti zeri
-  intera.set(dati);
-  const testa = n - taglio.letti;
-  const corpo = testa + taglio.compressi;
-  const lungo = allinea(corpo, 4) + 8;
-  if (lungo >= n) return intera;
-  const finale = new Uint8Array(lungo).fill(0xff);
-  finale.set(dati.subarray(0, testa));
-  for (let k = 0; k < taglio.compressi; k++) finale[corpo - 1 - k] = uscita[k]!;
-  scriviU32(finale, lungo - 8, (lungo - testa) | (lungo - corpo) << 24);
-  scriviU32(finale, lungo - 4, n - lungo);
-  return finale;
+  return uscita;
 }

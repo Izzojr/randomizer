@@ -3,10 +3,11 @@ import { ErroreRom } from "../core/errori.ts";
 import { apriNarc, salvaNarc, type Narc } from "../core/narc.ts";
 import { idDi, leggiFile, type Rom } from "../core/nds.ts";
 import type { NomeArchivio, Profilo } from "../giochi/profili.ts";
+import { ZONE_JOHTO } from "./incontri-johto.ts";
 import { zonePreviste } from "./luoghi-quarta.ts";
 import {
   riportaEvoluzioni, riportaIncontri, riportaSquadre, traduciEvoluzioni, traduciIncontri, traduciMosse, traduciMosseApprese,
-  traduciSquadre, traduciStatistiche,
+  traduciSquadre, traduciStatistiche, ZONE_SINNOH,
 } from "./quarta.ts";
 
 /** I dati del gioco, sempre nella forma della quinta generazione. */
@@ -53,19 +54,20 @@ export async function apriArchivi(rom: Rom, profilo: Profilo): Promise<Archivi> 
       ]),
     };
   }
-  const zoneNote = zonePreviste(incontri, profilo.zone);
+  const zoneNote = zonePreviste(incontri, profilo);
+  const forma = profilo.regione === "johto" ? ZONE_JOHTO : ZONE_SINNOH;
   const inutili = zoneNote ? profilo.zone.inutili : [];
   const dati = {
     testi, esperienza, statistiche: traduciStatistiche(statistiche), mosseApprese: traduciMosseApprese(mosseApprese),
     evoluzioni: traduciEvoluzioni(evoluzioni), mosse: traduciMosse(mosse),
     record: { ...record, file: [...record.file] }, squadre: traduciSquadre(record, squadre, profilo.bolli),
-    incontri: traduciIncontri(incontri, inutili),
+    incontri: traduciIncontri(incontri, inutili, forma),
   };
   return {
     ...dati, zoneNote,
     salva: () => daSalvare([
       [idEvoluzioni, riportaEvoluzioni(evoluzioni, dati.evoluzioni)],
-      [idIncontri, riportaIncontri(incontri, dati.incontri, inutili)],
+      [idIncontri, riportaIncontri(incontri, dati.incontri, inutili, forma)],
       [idRecord, dati.record],
       [idSquadre, riportaSquadre(record, squadre, dati.record, dati.squadre, profilo.bolli)],
       [idEsperienza, dati.esperienza],

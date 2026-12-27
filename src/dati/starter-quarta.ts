@@ -1,15 +1,15 @@
-// Starter di Diamante, Perla e Platino. Punti da cambiare individuati grazie a Universal Pokémon Randomizer FVX
+// Starter della quarta generazione. Punti da cambiare individuati grazie a Universal Pokémon Randomizer FVX
 // (GPL-3.0, https://github.com/upr-fvx/universal-pokemon-randomizer-fvx); qui si cercano dalla forma del codice,
 // così valgono per ogni lingua, e se la forma è diversa non si tocca niente.
 import { scriviU16, scriviU32, u16, u32, type Byte } from "../core/binario.ts";
 import type { Narc } from "../core/narc.ts";
 import type { Pezzo } from "../core/patch.ts";
-import type { ProfiloQuarta } from "../giochi/profili.ts";
+import type { ProfiloQuarta, Regione } from "../giochi/profili.ts";
 import type { Terna } from "./starter.ts";
 import { codificaQuarta, componiQuarta, letteraBase, righeQuarta, semeQuarta, senzaFine, spazioDi } from "./testo-quarta.ts";
 
 export const STARTER_QUARTA = [387, 390, 393] as const;
-const quale = (specie: number) => STARTER_QUARTA.indexOf(specie as 387);
+export const STARTER_JOHTO = [152, 155, 158] as const;
 
 /** Unica posizione in cui `giusta` è vera; -1 se non c'è o se è dubbia. */
 function unica(fine: number, passo: number, giusta: (pos: number) => boolean): number {
@@ -96,33 +96,40 @@ export function cambiaNomi(codice: Uint8Array, inizio: number, nuovi: Terna): Pe
 
 // Negli script, dopo "quale starter ha chi gioca?" seguono i confronti che scelgono la squadra del rivale. Il
 // professore invece guarda il primo Pokémon della squadra e lo confronta con tutti e tre, uno dopo l'altro.
-const [LEGGI_STARTER, CONFRONTA, SALTA_SE, CHIAMA_SE] = [0xde, 0x11, 0x1c, 0x1d];
+// A Johto c'è solo il primo caso, e si salta se il Pokémon è diverso invece che se è uguale.
+const [CONFRONTA, SALTA_SE, CHIAMA_SE] = [0x11, 0x1c, 0x1d];
+const SCRIPT = {
+  sinnoh: { leggi: 0xde, condizione: 1, terna: STARTER_QUARTA },
+  johto: { leggi: 0xce, condizione: 5, terna: STARTER_JOHTO },
+} as const satisfies Record<Regione, unknown>;
 const DISTANZA = 40;
 /** Byte di un confronto con il suo salto. */
 const DIM_CONFRONTO = 13;
-/** Il gioco ne ha una quarantina: con molti meno, i numeri dei comandi sono altri. */
+/** Sinnoh ne ha una quarantina, Johto sedici: con molti meno, i numeri dei comandi sono altri. */
 const CONFRONTI_MINIMI = 10;
 
 /** Quale starter viene confrontato in `pos` con quella casella della memoria; -1 se non è un confronto. */
-function confrontato(file: Uint8Array, pos: number, casella: number): number {
+function confrontato(file: Uint8Array, pos: number, casella: number, { condizione, terna }: (typeof SCRIPT)[Regione]): number {
   return pos + 9 <= file.length && u16(file, pos) === CONFRONTA && u16(file, pos + 2) === casella &&
-    (u16(file, pos + 6) === SALTA_SE || u16(file, pos + 6) === CHIAMA_SE) && file[pos + 8] === 1 ? quale(u16(file, pos + 4)) : -1;
+    (u16(file, pos + 6) === SALTA_SE || u16(file, pos + 6) === CHIAMA_SE) && file[pos + 8] === condizione ? terna.findIndex((s) => s === u16(file, pos + 4)) : -1;
 }
 
 /** Aggiorna i confronti in tutti gli script; falso, senza toccare niente, se sono troppo pochi. */
-export function cambiaConfronti(script: Narc, nuovi: Terna): boolean {
+export function cambiaConfronti(script: Narc, nuovi: Terna, regione: Regione = "sinnoh"): boolean {
+  const forma = SCRIPT[regione];
   let quanti = 0;
   const cambiati = script.file.map((file) => {
     const punti = new Map<number, number>();
     for (let pos = 0; pos + 4 <= file.length; pos++) {
       const [comando, casella] = [u16(file, pos), u16(file, pos + 2)];
       if (casella < 0x4000 || casella >= 0x9000) continue;
-      if (comando === LEGGI_STARTER) {
+      if (comando === forma.leggi) {
         for (let q = pos + 4; q < pos + DISTANZA; q++) {
-          if (confrontato(file, q, casella) >= 0) punti.set(q + 4, confrontato(file, q, casella));
+          const i = confrontato(file, q, casella, forma);
+          if (i >= 0) punti.set(q + 4, i);
         }
-      } else if (comando === CONFRONTA && STARTER_QUARTA.every((_, i) => confrontato(file, pos + i * DIM_CONFRONTO, casella) === i)) {
-        STARTER_QUARTA.forEach((_, i) => punti.set(pos + i * DIM_CONFRONTO + 4, i));
+      } else if (comando === CONFRONTA && forma.terna.every((_, i) => confrontato(file, pos + i * DIM_CONFRONTO, casella, forma) === i)) {
+        forma.terna.forEach((_, i) => punti.set(pos + i * DIM_CONFRONTO + 4, i));
       }
     }
     if (punti.size === 0) return file;
@@ -156,7 +163,7 @@ export function cambiaTestoScelta(
   testi: Narc, { starter, testi: { specie }, lingua }: Pick<ProfiloQuarta, "starter" | "testi" | "lingua">, nuovi: Terna,
 ): Byte | null {
   const file = testi.file[starter.testo];
-  const [righe, nomi, categorie] = [starter.testo, specie, starter.categorie].map((n) => testi.file[n] && righeQuarta(testi.file[n]!));
+  const [righe, nomi, categorie] = [starter.testo, specie, starter.categorie ?? -1].map((n) => testi.file[n] && righeQuarta(testi.file[n]!));
   const nostra = VUOI_QUESTO[lingua];
   if (!file || !righe || righe.length <= STARTER_QUARTA.length || !nomi || !categorie || !nostra) return null;
   const spazio = spazioDi(righe);
@@ -165,6 +172,61 @@ export function cambiaTestoScelta(
     if (nuovo!.length === 0) return null;
     const riga = sostituisci(righe[i + 1]!, nome!, nuovo!);
     righe[i + 1] = riga && sostituisci(riga, categoria!, nuova!) || codificaQuarta(nostra, [nuovo!], spazio);
+  }
+  return componiQuarta(righe, semeQuarta(file));
+}
+
+// Johto: i tre Pokémon mostrati e ricevuti stanno nel codice principale, i loro versi nella schermata della scelta.
+/** Byte che seguono i tre numeri, dopo uno di distanza. */
+const DOPO_I_TRE = [0x03, 0x03, 0x1a, 0x12, 0x01, 0x23, 0x00, 0x00];
+const treDi = (codice: Uint8Array, pos: number) => STARTER_JOHTO.every((s, i) => u32(codice, pos + i * 4) === s);
+const tre = (nuovi: Terna): Byte => {
+  const dati = new Uint8Array(12);
+  nuovi.forEach((s, i) => scriviU32(dati, i * 4, s));
+  return dati;
+};
+/** Codice della schermata con i versi nuovi; null se non è quello previsto. */
+export function cambiaVersiJohto(codice: Byte, nuovi: Terna): Byte | null {
+  const pos = unica(codice.length - 12, 4, (p) => treDi(codice, p));
+  if (pos < 0) return null;
+  const nuovo = codice.slice();
+  nuovo.set(tre(nuovi), pos);
+  return nuovo;
+}
+/** Modifica al codice principale; null se non è quello previsto. */
+export function cambiaPokeBall(codice: Uint8Array, inizio: number, nuovi: Terna): Pezzo | null {
+  const pos = unica(codice.length - 21, 1, (p) => codice[p] === STARTER_JOHTO[0] && treDi(codice, p) && DOPO_I_TRE.every((b, i) => codice[p + 13 + i] === b));
+  return pos < 0 ? null : { inizio: inizio + pos, dati: tre(nuovi) };
+}
+
+/** {0}: il Pokémon. Nel gioco le due frasi nominano anche il tipo, che ora può essere un altro. */
+const E_QUI: Record<string, string> = {
+  italiano: "In questa Poké Ball\nc'è {0}!", inglese: "{0} is\nin this Poké Ball!", francese: "{0} est\ndans cette Poké Ball!",
+  tedesco: "In diesem Pokéball\nist {0}!", spagnolo: "¡{0} está\nen esta Poké Ball!",
+  giapponese: "この モンスターボールには\n{0}が いるよ！", coreano: "이 몬스터볼에는\n{0}!",
+};
+const [VARIABILE, COLORE] = [0xfffe, 0xff00];
+/** Il nome è scritto con il colore del suo tipo: si tiene quello della riga, che non dipende dal Pokémon. */
+function colorato(riga: readonly number[], nome: readonly number[]): number[] {
+  const inizio = riga.findIndex((c, i) => c === VARIABILE && riga[i + 1] === COLORE && riga[i + 2] === 1);
+  return inizio < 0 ? [...nome] : [...riga.slice(inizio, inizio + 4), ...nome, VARIABILE, COLORE, 1, 0];
+}
+/** Testo della scelta: tre domande (righe 1-3) e tre descrizioni (4-6). Null se non è quello previsto. */
+export function cambiaTestoJohto(
+  testi: Narc, { starter, testi: { specie }, lingua }: Pick<ProfiloQuarta, "starter" | "testi" | "lingua">, nuovi: Terna,
+): Byte | null {
+  const file = testi.file[starter.testo];
+  const [righe, nomi] = [starter.testo, specie].map((n) => testi.file[n] && righeQuarta(testi.file[n]!));
+  const frasi = [VUOI_QUESTO[lingua], E_QUI[lingua]];
+  if (!file || !righe || righe.length < 7 || !nomi) return null;
+  const spazio = spazioDi(righe);
+  for (const [k, frase] of frasi.entries()) {
+    for (const [i, s] of nuovi.entries()) {
+      const nome = senzaFine(nomi[s] ?? []);
+      if (nome.length === 0 || !frase) return null;
+      const riga = 1 + k * 3 + i;
+      righe[riga] = codificaQuarta(frase, [colorato(righe[riga]!, nome)], spazio);
+    }
   }
   return componiQuarta(righe, semeQuarta(file));
 }

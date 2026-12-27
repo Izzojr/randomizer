@@ -36,7 +36,7 @@ const PROVE = 10;
 const SCAMBI = 48;
 
 /** Dove e quando si incontra un boss. */
-export interface Appuntamento { tappa: number; finale?: Tappa["finale"]; lega?: boolean; culmine?: boolean }
+export interface Appuntamento { tappa: number; finale?: Tappa["finale"]; lega?: boolean; culmine?: boolean; comeTappa?: number }
 export interface Mondo {
   o: Opzioni;
   regole: Regole;
@@ -309,7 +309,7 @@ function regola(
   const dove = m.appuntamenti.get(id);
   const tappa = dove?.tappa ?? regole.obiettivi.length - 1;
   const voluto = dove?.lega && dove.finale ? regole.obiettiviLega[dove.finale]
-    : regole.obiettivi[Math.min(tappa, regole.obiettivi.length - 1)]!;
+    : regole.obiettivi[Math.min(dove?.comeTappa ?? tappa, regole.obiettivi.length - 1)]!;
   const valuta = m.sfidanti!(tappa, Math.max(...livelli) - (regole.stile === "comune" ? 1 : 0), regole.stile);
   const stimaDi = (squadra: readonly Schierato[], c = cure) => {
     const campi = campiDi(struttura, squadra);

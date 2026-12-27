@@ -59,7 +59,7 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it"): string {
   if (r.negozi.length > 0) {
     const luoghi: Record<string, string> = t.luoghi;
     righe.push(t.merce);
-    if (!r.negozi.some((n) => /^(nero|sinnoh)/.test(n.negozio))) righe.push(t.meandri);
+    if (!r.negozi.some((n) => /^(nero|sinnoh|johto)/.test(n.negozio))) righe.push(t.meandri);
     for (const n of r.negozi) {
       righe.push(`${luoghi[n.negozio]}: ${n.oggetti.map((x) => `${strumento(x.id)} ${x.prezzo}₽`).join(", ")}`);
     }
@@ -92,14 +92,19 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it"): string {
   righe.push("", zone.size > 0 ? t.selvatici : t.selvaticiInvariati);
   if (zone.size > 0) {
     const speciali: Record<string, string> = t.speciali;
-    const nomeZona = (z: number) => r.luoghi.get(z) ?? speciali[r.speciali.get(z) ?? ""] ?? `${t.zona} ${z + 1}`;
+    const johto = r.regione === "johto";
+    const nomeSpeciale = (z: number) => {
+      const s = r.speciali.get(z);
+      return s && (s.luogo ? riempi(speciali[s.nome]!, { luogo: s.luogo }) : speciali[s.nome]!.replace(" ({luogo})", ""));
+    };
+    const nomeZona = (z: number) => nomeSpeciale(z) ?? r.luoghi.get(z) ?? `${t.zona} ${z + 1}`;
     const inViaggio = r.viaggio.map((v) => ({ titolo: riempi(t.prima, { tappa: tappa(v.tappa).toUpperCase() }), zone: v.zone }));
     const viste = new Set([...inViaggio.flatMap((v) => v.zone), ...r.speciali.keys()]);
     const altre = [...zone.keys()].filter((z) => !viste.has(z));
     // I luoghi speciali dicono già da soli se si pesca.
     const nomiSpeciali = new Set(Object.values(speciali));
     for (const { titolo, zone: qui } of [
-      ...inViaggio, { titolo: t.altriLuoghi, zone: altre }, { titolo: t.titoloSpeciali, zone: [...r.speciali.keys()] },
+      ...inViaggio, { titolo: t.altriLuoghi, zone: altre }, { titolo: johto ? t.titoloSpecialiJohto : t.titoloSpeciali, zone: [...r.speciali.keys()] },
     ]) {
       const luoghi = raccogli(qui.flatMap((z) => zone.get(z) ?? []), nomeZona);
       if (luoghi.size === 0) continue;
@@ -111,7 +116,7 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it"): string {
         righe.push(`${luogo}: ${parti.join(". ")}`);
       }
     }
-    if (r.specialiOriginali) righe.push("", t.specialiOriginali);
+    if (r.specialiOriginali) righe.push("", johto ? t.specialiOriginaliJohto : t.specialiOriginali);
     righe.push("");
   }
   righe.push(riempi(t.mn, r.mn), "");

@@ -10,6 +10,8 @@
   "giocoDiamante": "Diamante",
   "giocoPerla": "Perla",
   "giocoPlatino": "Platino",
+  "giocoOro": "HeartGold",
+  "giocoArgento": "SoulSilver",
   "ps": "PS",
   "privacy": "La tua ROM resta sul tuo dispositivo: non viene inviata a nessuno.",
   "scegli": "Scegli la tua ROM",
@@ -27,7 +29,7 @@
   "errori": {
     "rom_non_valida": "Questo file non sembra un gioco per Nintendo DS. Se è dentro un .zip o un .7z, prima estrailo.",
     "rom_troncata": "La ROM è incompleta. Prova a copiarla di nuovo dalla cartuccia.",
-    "gioco_sconosciuto": "Questo gioco non è ancora supportato. Per ora funzionano Diamante, Perla, Platino, Nero, Bianco, Nero 2 e Bianco 2.",
+    "gioco_sconosciuto": "Questo gioco non è ancora supportato. Per ora funzionano Diamante, Perla, Platino, HeartGold, SoulSilver, Nero, Bianco, Nero 2 e Bianco 2.",
     "file_mancante": "In questa ROM mancano dei dati. Forse è già stata modificata: prova con una copia originale.",
     "narc_non_valido": "Alcuni dati della ROM non si leggono. Forse è danneggiata o già modificata: prova con una copia originale.",
     "formato_inatteso": "I dati della ROM non sono come previsto. Forse è un'altra versione del gioco, o è già stata modificata.",
@@ -172,7 +174,9 @@
     "starterAssenti": "POKÉMON INIZIALI: in questa ROM non è stato possibile cambiarli, quindi restano i tre originali.",
     "nomiVecchi": "Qualche dialogo potrebbe ancora nominare i Pokémon iniziali originali.",
     "specialiOriginali": "In questa ROM i Pokémon sugli alberi di miele, quelli del giorno nel Giardino Trofeo e nella Gran Palude, e Feebas restano originali.",
+    "specialiOriginaliJohto": "In questa ROM i Pokémon sugli alberi, nella Zona Safari e nella gara di cattura restano originali.",
     "titoloSpeciali": "INCONTRI SPECIALI (sugli alberi di miele i Pokémon sono sempre tra il livello 5 e il 15)",
+    "titoloSpecialiJohto": "INCONTRI SPECIALI",
     "speciali": {
       "mieleComuni": "Alberi di miele, Pokémon comuni",
       "mieleInsoliti": "Alberi di miele, Pokémon meno comuni",
@@ -180,7 +184,10 @@
       "palude": "Gran Palude, Pokémon del giorno",
       "giardino": "Giardino Trofeo, Pokémon del giorno (con il Pokédex Nazionale)",
       "paludeNazionale": "Gran Palude, Pokémon del giorno con il Pokédex Nazionale",
-      "feebas": "Monte Corona, caselle nascoste per la pesca"
+      "feebas": "Monte Corona, caselle nascoste per la pesca",
+      "alberi": "Alberi da colpire con Bottintesta ({luogo})",
+      "safari": "Zona Safari, tutte le aree",
+      "gara": "Parco Nazionale, gara di cattura"
     },
     "selvatici": "POKÉMON SELVATICI, NELL'ORDINE DEL VIAGGIO (originale -> nuovo)",
     "selvaticiInvariati": "Le specie dei Pokémon selvatici sono quelle originali.",
@@ -233,7 +240,22 @@
       "sinnoh17": "Arenipoli",
       "sinnoh18": "Lega Pokémon",
       "sinnoh9": "Grande magazzino di Rupepoli, piano 1, banco di sinistra",
-      "sinnoh10": "Grande magazzino di Rupepoli, piano 2, banco in alto"
+      "sinnoh10": "Grande magazzino di Rupepoli, piano 2, banco in alto",
+      "johto0": "Fiorpescopoli",
+      "johto1": "Violapoli",
+      "johto2": "Azalina",
+      "johto4": "Centro Commerciale di Fiordoropoli, piano 2",
+      "johto5": "Centro Commerciale di Fiordoropoli, piano 3",
+      "johto9": "Amarantopoli",
+      "johto10": "Olivinopoli",
+      "johto12": "Ebanopoli",
+      "johto14": "Zona Safari",
+      "johto15": "Zafferanopoli",
+      "johto16": "Lavandonia",
+      "johto17": "Celestopoli",
+      "johto24": "Fucsiapoli",
+      "johto25": "Plumbeopoli",
+      "johto26": "Smeraldopoli"
     },
     "prima": "FINO A: {tappa}",
     "altriLuoghi": "ALTRI LUOGHI, ANCHE DOPO LA STORIA",
@@ -362,7 +384,9 @@
     "IRA": "Pokémon Versione Bianca",
     "ADA": "Pokémon Versione Diamante",
     "APA": "Pokémon Versione Perla",
-    "CPU": "Pokémon Versione Platino"
+    "CPU": "Pokémon Versione Platino",
+    "IPK": "Pokémon Versione Oro HeartGold",
+    "IPG": "Pokémon Versione Argento SoulSilver"
   },
   "lingue": {
     "italiano": "italiano",
@@ -400,6 +424,24 @@
     "Bianca": "Bianca",
     "Cyrus": "Cyrus",
     "Corrado": "Corrado",
-    "Camilla": "Camilla"
+    "Camilla": "Camilla",
+    "Valerio": "Valerio",
+    "Raffaello": "Raffaello",
+    "Chiara": "Chiara",
+    "Angelo": "Angelo",
+    "Furio": "Furio",
+    "Jasmine": "Jasmine",
+    "Alfredo": "Alfredo",
+    "Sandra": "Sandra",
+    "Lance": "Lance",
+    "Lt. Surge": "Lt. Surge",
+    "Sabrina": "Sabrina",
+    "Misty": "Misty",
+    "Erika": "Erika",
+    "Nina": "Nina",
+    "Brock": "Brock",
+    "Blaine": "Blaine",
+    "Blu": "Blu",
+    "Rosso": "Rosso"
   }
 }

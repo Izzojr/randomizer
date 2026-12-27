@@ -10,6 +10,8 @@
   "giocoDiamante": "Diamond",
   "giocoPerla": "Pearl",
   "giocoPlatino": "Platinum",
+  "giocoOro": "HeartGold",
+  "giocoArgento": "SoulSilver",
   "ps": "HP",
   "privacy": "Your ROM stays on your device: it isn't sent to anyone.",
   "scegli": "Choose your ROM",
@@ -27,7 +29,7 @@
   "errori": {
     "rom_non_valida": "This file doesn't look like a Nintendo DS game. If it's inside a .zip or .7z, extract it first.",
     "rom_troncata": "The ROM is incomplete. Try copying it from the cartridge again.",
-    "gioco_sconosciuto": "This game is not supported yet. For now you can use Diamond, Pearl, Platinum, Black, White, Black 2 and White 2.",
+    "gioco_sconosciuto": "This game is not supported yet. For now you can use Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2.",
     "file_mancante": "This ROM is missing some data. It may already be modified: try an original copy.",
     "narc_non_valido": "Some of the ROM's data can't be read. It may be damaged or already modified: try an original copy.",
     "formato_inatteso": "The ROM's data isn't as expected. It may be another version of the game, or already modified.",
@@ -172,7 +174,9 @@
     "starterAssenti": "STARTERS: they couldn't be changed in this ROM, so you get the three original ones.",
     "nomiVecchi": "Some dialogue may still mention the original starters.",
     "specialiOriginali": "In this ROM, Pokémon on Honey Trees, the daily ones in the Trophy Garden and the Great Marsh, and Feebas are unchanged.",
+    "specialiOriginaliJohto": "In this ROM, Pokémon in Headbutt trees, the Safari Zone and the Bug-Catching Contest are unchanged.",
     "titoloSpeciali": "SPECIAL ENCOUNTERS (Pokémon on Honey Trees are always between level 5 and 15)",
+    "titoloSpecialiJohto": "SPECIAL ENCOUNTERS",
     "speciali": {
       "mieleComuni": "Honey Trees, common Pokémon",
       "mieleInsoliti": "Honey Trees, less common Pokémon",
@@ -180,7 +184,10 @@
       "palude": "Great Marsh, daily Pokémon",
       "giardino": "Trophy Garden, daily Pokémon (with the National Pokédex)",
       "paludeNazionale": "Great Marsh, daily Pokémon with the National Pokédex",
-      "feebas": "Mt. Coronet, hidden fishing tiles"
+      "feebas": "Mt. Coronet, hidden fishing tiles",
+      "alberi": "Headbutt trees ({luogo})",
+      "safari": "Safari Zone, all areas",
+      "gara": "National Park, Bug-Catching Contest"
     },
     "selvatici": "WILD POKÉMON, IN THE ORDER OF THE JOURNEY (original -> new)",
     "selvaticiInvariati": "The wild Pokémon species are the original ones.",
@@ -233,7 +240,22 @@
       "sinnoh17": "Sunyshore City",
       "sinnoh18": "Pokémon League",
       "sinnoh9": "Veilstone Department Store, floor 1, left counter",
-      "sinnoh10": "Veilstone Department Store, floor 2, top counter"
+      "sinnoh10": "Veilstone Department Store, floor 2, top counter",
+      "johto0": "Cherrygrove City",
+      "johto1": "Violet City",
+      "johto2": "Azalea Town",
+      "johto4": "Goldenrod Dept. Store, 2F",
+      "johto5": "Goldenrod Dept. Store, 3F",
+      "johto9": "Ecruteak City",
+      "johto10": "Olivine City",
+      "johto12": "Blackthorn City",
+      "johto14": "Safari Zone Gate",
+      "johto15": "Saffron City",
+      "johto16": "Lavender Town",
+      "johto17": "Cerulean City",
+      "johto24": "Fuchsia City",
+      "johto25": "Pewter City",
+      "johto26": "Viridian City"
     },
     "prima": "UP TO: {tappa}",
     "altriLuoghi": "OTHER PLACES, INCLUDING AFTER THE STORY",
@@ -362,7 +384,9 @@
     "IRA": "Pokémon White Version",
     "ADA": "Pokémon Diamond Version",
     "APA": "Pokémon Pearl Version",
-    "CPU": "Pokémon Platinum Version"
+    "CPU": "Pokémon Platinum Version",
+    "IPK": "Pokémon HeartGold Version",
+    "IPG": "Pokémon SoulSilver Version"
   },
   "lingue": {
     "italiano": "Italian",
@@ -400,6 +424,24 @@
     "Bianca": "Candice",
     "Cyrus": "Cyrus",
     "Corrado": "Volkner",
-    "Camilla": "Cynthia"
+    "Camilla": "Cynthia",
+    "Valerio": "Falkner",
+    "Raffaello": "Bugsy",
+    "Chiara": "Whitney",
+    "Angelo": "Morty",
+    "Furio": "Chuck",
+    "Jasmine": "Jasmine",
+    "Alfredo": "Pryce",
+    "Sandra": "Clair",
+    "Lance": "Lance",
+    "Lt. Surge": "Lt. Surge",
+    "Sabrina": "Sabrina",
+    "Misty": "Misty",
+    "Erika": "Erika",
+    "Nina": "Janine",
+    "Brock": "Brock",
+    "Blaine": "Blaine",
+    "Blu": "Blue",
+    "Rosso": "Red"
   }
 }

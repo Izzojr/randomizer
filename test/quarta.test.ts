@@ -11,14 +11,15 @@ import { riportaIncontri, riportaSquadre, traduciIncontri, traduciSquadre } from
 import { leggiSpecie } from "../src/dati/specie.ts";
 import { codificaQuarta, comeNome, leggiTestoQuarta } from "../src/dati/testo-quarta.ts";
 import { QUARTA } from "../src/giochi/generazioni.ts";
-import { riconosci, type ProfiloQuarta } from "../src/giochi/profili.ts";
+import { riconosci, type ProfiloSinnoh } from "../src/giochi/profili.ts";
 import { PROFILI_QUARTA } from "../src/giochi/quarta.ts";
 import { generaRom } from "../src/random/genera.ts";
 import { opzioniDa } from "../src/random/opzioni.ts";
 import { naturaQuarta } from "../src/random/natura.ts";
 import { testoBoss, testoRiepilogo } from "../src/random/riepilogo.ts";
 import { cambiaConfronti, cambiaNomi, cambiaScelta, cambiaTestoScelta, VUOI_QUESTO } from "../src/dati/starter-quarta.ts";
-import { aggiungiMessaggi, leggiPalestra, regalaConMt, testoDelloScript } from "../src/dati/regali-quarta.ts";
+import { testoDelloScript } from "../src/dati/luoghi-quarta.ts";
+import { aggiungiMessaggi, leggiPalestra, regalaConMt } from "../src/dati/regali-quarta.ts";
 import { idFile, voceOverlay } from "../src/core/overlay.ts";
 import { LEGGENDARI, nuota, SOLO_ACQUA } from "../src/dati/specie.ts";
 import { analizzaFamiglie } from "../src/random/famiglie.ts";
@@ -35,13 +36,13 @@ const CODICI = {
   facile: "P3.L1.E1.G0.W0.X0.SEME", normale: "P4.L2.E1.G0.W0.X0.R1.SEME",
   difficile: "P5.L3.E1.G0.W10.X1.SEME", hardcore: "P6.L4.E1.G0.W10.X1.A0.N0.R1.S1.SEME",
 };
-const genera = async (p: ProfiloQuarta, codice: string, rom = romQuarta(p)) => {
+const genera = async (p: ProfiloSinnoh, codice: string, rom = romQuarta(p)) => {
   const originale = new Blob([rom]);
   return { originale, ...await generaRom(originale, opzioniDa(codice)!) };
 };
 /** Le partite Hardcore richiedono qualche secondo: ognuna si crea una volta sola. */
 const pronte = new Map<string, ReturnType<typeof genera>>();
-const hardcore = (p: ProfiloQuarta) => {
+const hardcore = (p: ProfiloSinnoh) => {
   if (!pronte.has(p.codice)) pronte.set(p.codice, genera(p, CODICI.hardcore));
   return pronte.get(p.codice)!;
 };
@@ -82,7 +83,7 @@ describe("profili di Diamante, Perla e Platino", () => {
       expect(boss.every((b) => p.limiti.boss.includes(b))).toBe(true);
     }
     // Stesso viaggio, ma Fannie sta in un altro punto.
-    const zone = (p: ProfiloQuarta) => p.tappe.flatMap((t) => t.luoghi.flat()).sort((a, b) => a - b);
+    const zone = (p: ProfiloSinnoh) => p.tappe.flatMap((t) => t.luoghi.flat()).sort((a, b) => a - b);
     expect(zone(PLATINO)).toEqual(zone(DIAMANTE));
   });
 });
@@ -507,9 +508,7 @@ describe("regali della quarta generazione", () => {
     }
   });
   it("il file di testo si trova dalla tabella delle mappe, se è uno solo", () => {
-    const codice = new Uint8Array(24 * 4);
-    [[7, 50], [8, 51], [7, 50], [8, 52]].forEach(([s, t], i) => codice.set([s!, 0, 0, 0, t!], i * 24 + 4));
-    const elenco = new Uint8Array(16 * 4);
-    expect([7, 8, 9].map((n) => testoDelloScript(codice, elenco, 0, n))).toEqual([50, null, null]);
+    const mappe = [[7, 50], [8, 51], [7, 50], [8, 52]].map(([script, testo]) => ({ zona: null, script: script!, testo: testo!, luogo: 0 }));
+    expect([7, 8, 9].map((n) => testoDelloScript(mappe, n))).toEqual([50, null, null]);
   });
 });

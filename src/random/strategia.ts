@@ -144,6 +144,7 @@ function ricorda<T>(memorie: WeakMap<DatiMosse, Map<number, T>>, dati: DatiMosse
 }
 const REPERTORI = new WeakMap<DatiMosse, Map<number, readonly number[]>>();
 const PERICOLI = new WeakMap<DatiMosse, Map<number, number>>();
+const CON_ATTACCHI = new WeakMap<DatiMosse, Map<number, boolean>>();
 
 /** Vero se tra le mosse ce n'è una che potenzia il suo attacco migliore. */
 export function siPotenzia(s: Specie, livello: number, dati: DatiMosse, note: readonly number[]): boolean {
@@ -165,7 +166,7 @@ function attacchiDi(s: Specie, livello: number, dati: DatiMosse, mosse: readonly
 
 /** Vero se a quel livello ha almeno un attacco che vale un turno: Magikarp con Splash e Ditto restano fuori. */
 export const haAttacchi = (s: Specie, livello: number, dati: DatiMosse) =>
-  attacchiDi(s, livello, dati, repertorio(s, livello, dati, usaMt(livello))).length > 0;
+  ricorda(CON_ATTACCHI, dati, s.id * 128 + livello, () => attacchiDi(s, livello, dati, repertorio(s, livello, dati, usaMt(livello))).length > 0);
 
 /** Quanto è pericolosa una specie a quel livello: danno, resistenza e velocità. */
 export function pericolo(s: Specie, livello: number, dati: DatiMosse, conMt: boolean, campo = LIBERO): number {

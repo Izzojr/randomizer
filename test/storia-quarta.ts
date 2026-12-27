@@ -107,8 +107,12 @@ export function scriptQuarta(capi: readonly number[]): Byte[] {
 }
 
 export interface Partita { squadra: number[]; borsaPiena: boolean; mt: number[]; bandiera: boolean; registro: string[] }
+/** Comandi che in HeartGold e SoulSilver hanno un altro numero, con quello di Sinnoh. */
+const DA_JOHTO: Record<number, number> = {
+  0x29: 0x28, 0x2d: 0x2c, 0x32: 0x31, 0x35: 0x34, 0x7f: 0x7d, 0x89: 0x96, 0xbe: 0xcd, 0xca: 0xda, 0x14c: 0x177,
+};
 /** Esegue uno script dalla posizione indicata fino alla fine, come farebbe il gioco. Accetta anche quelli veri. */
-export function esegui(script: Uint8Array, inizio: number, stato: Partita): Partita {
+export function esegui(script: Uint8Array, inizio: number, stato: Partita, johto = false): Partita {
   const memoria = new Map<number, number>();
   const vale = (n: number) => (n >= 0x4000 ? memoria.get(n) ?? 0 : n);
   let [pos, uguali] = [inizio, false];
@@ -116,13 +120,15 @@ export function esegui(script: Uint8Array, inizio: number, stato: Partita): Part
   const ottetto = () => script[pos++]!;
   const arrivo = () => { pos += 4; return pos + (u32(script, pos - 4) | 0); };
   for (let passi = 0; passi < 200; passi++) {
-    const comando = parola();
+    const letto = parola();
+    const comando = johto ? DA_JOHTO[letto] ?? letto : letto;
     if (comando === 2) return stato;
     if (comando === 0x11) uguali = vale(parola()) === parola();
     else if (comando === 0x14) {
       const comune = parola();
-      if (comune === 0x7fc) stato.mt.push(memoria.get(0x8004)!);
-      stato.registro.push(comune === 0x7fc ? "mt" : "borsa piena");
+      const consegna = comune === (johto ? 0x7f1 : 0x7fc);
+      if (consegna) stato.mt.push(memoria.get(0x8004)!);
+      stato.registro.push(consegna ? "mt" : "borsa piena");
     } else if (comando === 0x16) pos = arrivo();
     else if (comando === 0x1c) {
       if (ottetto() !== 1) throw new Error("condizione inattesa");
@@ -134,8 +140,9 @@ export function esegui(script: Uint8Array, inizio: number, stato: Partita): Part
     else if (comando === 0x4e) stato.registro.push(`musica ${parola().toString(16)}`);
     else if (comando === 0x7d) { pos += 4; memoria.set(parola(), stato.borsaPiena ? 0 : 1); }
     else if (comando === 0x96) {
-      const [specie, livello, strumento, esito] = [parola(), parola(), parola(), parola()];
-      if (strumento !== 0) throw new Error("strumento inatteso");
+      const [specie, livello, ...altro] = Array.from({ length: johto ? 6 : 4 }, parola) as [number, number, ...number[]];
+      const esito = altro.pop()!; // prima ci sono lo strumento e, a Johto, forma e abilità
+      if (altro.some((n) => n !== 0)) throw new Error("strumento inatteso");
       if (stato.squadra.length < 6) stato.squadra.push(specie * 1000 + livello);
       memoria.set(esito, 1);
     } else if (comando === 0xcd) { if (ottetto() !== 0) throw new Error("posto del nome"); }

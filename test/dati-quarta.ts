@@ -2,7 +2,7 @@
 import { chiudiBlz } from "../src/core/compressione.ts";
 import { scriviU16, scriviU32, type Byte } from "../src/core/binario.ts";
 import { aggiornaCrc } from "../src/core/nds.ts";
-import type { ProfiloQuarta } from "../src/giochi/profili.ts";
+import type { ProfiloSinnoh } from "../src/giochi/profili.ts";
 import { fintaRom, fintoNarc } from "./finta-rom.ts";
 import { funzioniNomi, overlayScelta, PRIMA_PALESTRA, scriptQuarta, variabile } from "./storia-quarta.ts";
 
@@ -65,7 +65,7 @@ export const EVOLUZIONI_QUARTA: Record<number, [number, number, number][]> = {
   387: [[4, 18, 388]], 388: [[4, 32, 389]], 390: [[4, 14, 391]], 391: [[4, 36, 392]], 393: [[4, 16, 394]], 394: [[4, 36, 395]],
 };
 
-function statistiche(): Byte[] {
+export function statistiche(): Byte[] {
   return Array.from({ length: SPECIE_QUARTA }, (_, id) => {
     const s = new Uint8Array(44);
     if (id === 0) return s;
@@ -85,19 +85,19 @@ function statistiche(): Byte[] {
   });
 }
 
-const evoluzioni = (): Byte[] => Array.from({ length: SPECIE_QUARTA }, (_, id) => {
+export const evoluzioni = (): Byte[] => Array.from({ length: SPECIE_QUARTA }, (_, id) => {
   const e = new Uint8Array(44);
   (EVOLUZIONI_QUARTA[id] ?? []).flat().forEach((n, i) => scriviU16(e, i * 2, n));
   return e;
 });
 
 /** Quattro mosse per tutti, ai livelli 1, 5, 10 e 20. */
-const mosseApprese = (): Byte[] => Array.from({ length: SPECIE_QUARTA }, (_, id) => {
+export const mosseApprese = (): Byte[] => Array.from({ length: SPECIE_QUARTA }, (_, id) => {
   const d = new Uint8Array(12).fill(0xff);
   [[33, 1], [45, 5], [1 + (id % 400), 10], [89, 20]].forEach(([m, l], i) => scriviU16(d, i * 2, m! | l! << 9));
   return d;
 });
-const mosse = (): Byte[] => Array.from({ length: 471 }, (_, id) => {
+export const mosse = (): Byte[] => Array.from({ length: 471 }, (_, id) => {
   const m = new Uint8Array(16);
   const t = id % 17;
   m.set([id % 3, id % 3 === 2 ? 0 : 40 + (id % 60), t > 8 ? t + 1 : t, id % 10 === 0 ? 0 : 100, 20], 2);
@@ -192,7 +192,7 @@ const MAPPE = 200;
 /** Testi di ogni palestra, posizione delle funzioni sui nomi degli starter. */
 export const [TESTI_PALESTRA, FUNZIONI_NOMI] = [100, 0xf9000];
 export const codiciDi = (testo: string) => [...testo].map(codiceDi);
-const elenco = (n: number, nome: string) => Array.from({ length: n }, (_, i) => `${nome} ${i}`);
+export const elenco = (n: number, nome: string) => Array.from({ length: n }, (_, i) => `${nome} ${i}`);
 
 /** Strumenti senza i numeri vuoti; prezzo 10 volte il numero, tranne i quattro che il randomizer riconosce. */
 function strumenti(primoVuoto: number): Byte[] {
@@ -204,20 +204,21 @@ function strumenti(primoVuoto: number): Byte[] {
   });
 }
 
+export const curve = (): Byte[] => Array.from({ length: 8 }, () => {
+  const c = new Uint8Array(404);
+  for (let l = 2; l <= 100; l++) scriviU32(c, l * 4, l ** 3);
+  return c;
+});
+
 /** L'overlay con cui ragionano gli avversari. */
 export const PENSIERI = 14;
 /** Una ROM finta completa. `guasti`: cambia il codice principale prima di scriverla. `pensieri`: script degli avversari. */
 export function romQuarta(
-  profilo: ProfiloQuarta, guasti: (codice: Byte) => void = () => {}, { scelta = overlayScelta(), coda = 0x100000, pensieri, speciali = specialiQuarta() }:
+  profilo: ProfiloSinnoh, guasti: (codice: Byte) => void = () => {}, { scelta = overlayScelta(), coda = 0x100000, pensieri, speciali = specialiQuarta() }:
   { scelta?: Byte; coda?: number; pensieri?: Byte; speciali?: Byte[] } = {},
 ): Byte {
-  const curve = Array.from({ length: 8 }, () => {
-    const c = new Uint8Array(404);
-    for (let l = 2; l <= 100; l++) scriviU32(c, l * 4, l ** 3);
-    return c;
-  });
   const { record, squadre } = squadreQuarta(profilo.bolli);
-  const nomi: Record<keyof ProfiloQuarta["testi"], string[]> = {
+  const nomi: Record<keyof ProfiloSinnoh["testi"], string[]> = {
     specie: elenco(496, "SPECIE"), strumenti: elenco(468, "Strumento"), mosse: elenco(468, "Mossa"),
     luoghi: elenco(130, "Luogo"), allenatori: elenco(record.length, "Tizio"), classi: elenco(105, "Classe"),
   };
@@ -233,8 +234,8 @@ export function romQuarta(
   capi.forEach((_, i) => {
     testi[TESTI_PALESTRA + i] = cifraQuarta(["Lotta", [...variabile(0x103, 0), ...codiciDi(" ha la medaglia")], "Una mossa"]);
   });
-  const contenuti: Record<keyof ProfiloQuarta["archivi"], Byte[]> = {
-    testi, statistiche: statistiche(), esperienza: curve, mosseApprese: mosseApprese(), evoluzioni: evoluzioni(), mosse: mosse(),
+  const contenuti: Record<keyof ProfiloSinnoh["archivi"], Byte[]> = {
+    testi, statistiche: statistiche(), esperienza: curve(), mosseApprese: mosseApprese(), evoluzioni: evoluzioni(), mosse: mosse(),
     allenatori: record, squadre, selvatici: zoneQuarta(),
   };
 
@@ -267,14 +268,20 @@ export function romQuarta(
     codice: profilo.codice, coda, capienza: 6,
     overlay: Array.from({ length: 80 }, (_, i) => (i === profilo.starter.overlay ? scelta : i === PENSIERI && pensieri ? chiudiBlz(pensieri) : new Uint8Array(4))),
   });
-  // Il codice principale e la tabella degli overlay stanno in fondo, oltre lo spazio per i file spostati.
-  const tabella = new Uint8Array(80 * 32);
-  for (let i = 0; i < 80; i++) {
+  return conCodice(corpo, codice, 80, pensieri ? new Map([[PENSIERI, pensieri]]) : new Map());
+}
+
+/** Aggiunge alla ROM il codice principale e la tabella degli overlay. `compressi`: contenuto di quelli compressi. */
+export function conCodice(corpo: Byte, codice: Byte, overlay: number, compressi: ReadonlyMap<number, Byte>): Byte {
+  // Stanno in fondo, oltre lo spazio per i file spostati.
+  const tabella = new Uint8Array(overlay * 32);
+  for (let i = 0; i < overlay; i++) {
     scriviU32(tabella, i * 32, i);
     scriviU32(tabella, i * 32 + 24, i);
-    if (i !== PENSIERI || !pensieri) continue;
-    scriviU32(tabella, i * 32 + 8, pensieri.length);
-    scriviU32(tabella, i * 32 + 28, chiudiBlz(pensieri).length | 1 << 24);
+    const dati = compressi.get(i);
+    if (!dati) continue;
+    scriviU32(tabella, i * 32 + 8, dati.length);
+    scriviU32(tabella, i * 32 + 28, chiudiBlz(dati).length | 1 << 24);
   }
   const rom = new Uint8Array(corpo.length + codice.length + tabella.length);
   rom.set(corpo);

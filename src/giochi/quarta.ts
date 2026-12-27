@@ -1,7 +1,7 @@
 // Diamante, Perla e Platino. Percorsi dei file, numeri dei testi e posizioni nel codice ricavati da
 // Universal Pokémon Randomizer FVX (GPL-3.0), romentries/gen4_offsets.ini e Gen4Constants.java:
 // https://github.com/upr-fvx/universal-pokemon-randomizer-fvx
-import type { LimitiSquadre, ProfiloQuarta, Tappa } from "./profili.ts";
+import type { LimitiSquadre, ProfiloSinnoh, Tappa } from "./profili.ts";
 
 const tra = (da: number, a: number) => Array.from({ length: a - da + 1 }, (_, i) => da + i);
 /** Tipi, con i numeri usati dal randomizer. */
@@ -145,12 +145,12 @@ const LINGUE = [
   ["I", "italiano"], ["E", "inglese"], ["F", "francese"], ["D", "tedesco"], ["S", "spagnolo"], ["J", "giapponese"], ["K", "coreano"],
 ] as const;
 
-export const PROFILI_QUARTA: ProfiloQuarta[] = GIOCHI.flatMap((gioco) => LINGUE.map(([lettera, lingua]) => {
+export const PROFILI_QUARTA: ProfiloSinnoh[] = GIOCHI.flatMap((gioco) => LINGUE.map(([lettera, lingua]) => {
   const [specie, allenatori, classi, mosse, strumenti, luoghi] = gioco.testi[lettera] ?? gioco.testi["altre"]!;
   const [testo, categorie] = gioco.scelta[lettera] ?? gioco.scelta["altre"]!;
   const [tabella, puntatore] = gioco.codice[lettera]!;
   return {
-    generazione: 4 as const, codice: gioco.prefisso + lettera, nome: `Pokémon Versione ${gioco.nome} (${lingua})`, lingua,
+    generazione: 4 as const, regione: "sinnoh" as const, codice: gioco.prefisso + lettera, nome: `Pokémon Versione ${gioco.nome} (${lingua})`, lingua,
     stato: "sperimentale" as const,
     archivi: gioco.archivi, script: `fielddata/script/scr_seq${gioco.platino || lettera === "J" ? "" : "_release"}.narc`,
     starter: { overlay: gioco.platino ? 78 : 64, testo, categorie },

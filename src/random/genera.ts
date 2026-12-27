@@ -1,6 +1,6 @@
 import { u16, u32, type Byte } from "../core/binario.ts";
 import { apriBlz, chiudiBlz } from "../core/compressione.ts";
-import { leggiCodice } from "../core/codice.ts";
+import { chiudiCodice, type Codice } from "../core/codice.ts";
 import { ErroreRom } from "../core/errori.ts";
 import { ispeziona } from "../core/ispezione.ts";
 import { apriNarc, salvaNarc, type Narc } from "../core/narc.ts";
@@ -12,7 +12,7 @@ import { apriArchivi, apriArchivio, narcOppureNiente } from "../dati/archivi.ts"
 import { posti } from "../dati/incontri.ts";
 import { apriSpeciali, type NomeSpeciale } from "../dati/incontri-speciali.ts";
 import { luoghiDelleZone } from "../dati/luoghi.ts";
-import { luoghiQuarta } from "../dati/luoghi-quarta.ts";
+import { luoghiQuarta, type Mappa } from "../dati/luoghi-quarta.ts";
 import {
   arricchisciMeandri, rifornisci, rifornisciPrimi, vendiEvoluzioni, type MerceVoluta, type NegozioNuovo,
 } from "../dati/negozi.ts";
@@ -27,8 +27,8 @@ import {
 } from "../dati/starter.ts";
 import { nomiDa } from "../dati/nomi.ts";
 import { leggiTesto } from "../dati/testo.ts";
-import { QUARTA, QUINTA, type Generazione } from "../giochi/generazioni.ts";
-import type { DatiStarter, NegoziNelCodice, Profilo, ProfiloQuarta, ProfiloQuinta } from "../giochi/profili.ts";
+import { generazioneDi, type Generazione } from "../giochi/generazioni.ts";
+import type { DatiStarter, NegoziNelCodice, Profilo, ProfiloQuarta, ProfiloQuinta, Regione } from "../giochi/profili.ts";
 import { velocizzaEsperienza } from "./esperienza.ts";
 import { senzaScambi, strumentiPerEvolvere, type EvoluzioneCambiata } from "./evoluzioni.ts";
 import { analizzaFamiglie } from "./famiglie.ts";
@@ -37,7 +37,7 @@ import { generaLotte, tipoDiSquadra, type RiepilogoLotte } from "./lotte.ts";
 import { codiceDa, type Opzioni } from "./opzioni.ts";
 import { scegliRegali } from "./regali.ts";
 import { scegliStarter } from "./starter.ts";
-import { apriStoria, cambiaStarterQuarta, mettiRegaliQuarta, salvaStoria } from "./storia-quarta.ts";
+import { apriStoria, cambiaStarterQuarta, codiceEMappe, mettiRegaliQuarta, salvaStoria } from "./storia-quarta.ts";
 import { generaPercorsi, type ZonaCambiata } from "./percorsi.ts";
 import type { Appuntamento } from "./studiate.ts";
 
@@ -53,10 +53,11 @@ export interface Riepilogo {
   starterAssenti: boolean;
   /** Vero se gli starter sono nuovi ma qualche dialogo può ancora nominare quelli originali. */
   nomiVecchi: boolean;
-  /** Zone in più per alberi di miele e simili: numero della zona e nome. */
-  speciali: Map<number, NomeSpeciale>;
+  /** Zone in più per alberi di miele e simili: numero della zona, nome e, se si sa, luogo. */
+  speciali: Map<number, { nome: NomeSpeciale; luogo: string }>;
   /** Vero se in questa ROM quegli incontri dovevano cambiare ma non è stato possibile. */
   specialiOriginali: boolean;
+  regione: Regione | null;
   /** Negozi con merce nuova; vuoto se sono quelli originali. */
   negozi: NegozioNuovo[];
   /** Vero se i negozi andavano riforniti ma in questa ROM non è stato possibile. */
@@ -90,13 +91,18 @@ export interface Riepilogo {
 }
 export interface Schierato { specie: number; livello: number; strumento: number; mosse: number[] }
 
+/**
+ * `toccaCodice`: falso solo per riprovare quando il codice principale, compresso in HeartGold e SoulSilver, non torna
+ * alla lunghezza di prima; starter e negozi restano allora quelli originali.
+ */
 export async function generaRom(
-  blob: Blob, o: Opzioni,
+  blob: Blob, o: Opzioni, toccaCodice = true,
 ): Promise<{ rom: Blob; profilo: Profilo; riepilogo: Riepilogo }> {
   const { rom, profilo } = await ispeziona(blob);
   // I Meandri Nascosti esistono solo nella quinta generazione.
   const quinta = profilo.generazione === 5 ? profilo : null;
-  const generazione = quinta ? QUINTA : QUARTA;
+  const generazione = generazioneDi(profilo);
+  const quarta = profilo.generazione === 4 ? { profilo, ...await codiceEMappe(rom, profilo) } : null;
   const archivi = await apriArchivi(rom, profilo);
   const { statistiche, evoluzioni, incontri, record, squadre, esperienza, testi, mosseApprese, mosse } = archivi;
 
@@ -116,7 +122,7 @@ export async function generaRom(
     const squadra = boss.length === 1 ? schierati(record.file[boss[0]![0]!], squadre.file[boss[0]![0]!]) : [];
     return tipoDiSquadra(squadra.flatMap((p) => specie[p.specie] ?? []));
   });
-  const speciali = !quinta && archivi.zoneNote ? await apriSpeciali(rom, profilo as ProfiloQuarta, incontri) : null;
+  const speciali = quarta && archivi.zoneNote ? await apriSpeciali(rom, quarta.profilo, incontri, quarta.mappe) : null;
   const quanteZone = incontri.file.length;
   const zoneSpeciali = new Map(speciali?.zone.map((z, i) => [quanteZone + i, z]));
   incontri.file.push(...[...zoneSpeciali.values()].map((z) => z.dati));
@@ -127,8 +133,9 @@ export async function generaRom(
   const datiMosse = leggiMosse(mosseApprese, mosse, generazione);
   const scelti = scegliStarter(specie, o, datiMosse.potenza, generazione.ultimaSpecie);
   // Nella quarta generazione gli starter si possono cambiare solo se il codice è quello previsto: va saputo subito.
-  const storia = profilo.generazione === 4 && (scelti || o.regali) ? await apriStoria(rom, profilo, testi) : null;
-  const sceltaQuarta = storia && scelti ? await cambiaStarterQuarta(rom, profilo as ProfiloQuarta, storia, scelti) : null;
+  const storia = quarta && (scelti || o.regali) ? await apriStoria(rom, quarta.profilo, testi) : null;
+  const sceltaQuarta = quarta && storia && scelti && toccaCodice
+    ? await cambiaStarterQuarta(rom, quarta.profilo, quarta.codice, storia, scelti) : null;
   const starter = quinta || sceltaQuarta ? scelti : null;
   const primi = () => profilo.limiti.primeLotte.map((id) => squadre.file[id] ? u16(squadre.file[id], 4) : 0);
   const rivalePrima = primi();
@@ -145,11 +152,15 @@ export async function generaRom(
   });
   const rivaleDopo = primi();
   velocizzaEsperienza(esperienza, o.esperienza);
-  const cambiate = o.evoluzioniSenzaScambi ? senzaScambi(evoluzioni) : [];
+  const cambiate = o.evoluzioniSenzaScambi ? senzaScambi(evoluzioni, generazione.senzaLuoghi) : [];
 
   const modifiche = archivi.salva();
-  if (speciali && o.percorsi > 1) modifiche.set(...speciali.salva(incontri.file.slice(quanteZone)));
+  if (speciali && o.percorsi > 1) {
+    for (const [id, dati] of speciali.salva(incontri.file.slice(quanteZone))) modifiche.set(id, dati);
+  }
   const altri: Pezzo[] = [];
+  /** Modifiche al codice principale della quarta generazione. */
+  const nelCodicePrincipale: Pezzo[] = [];
   const regali: (Regalo & { medaglia: number })[] = [];
   const voluti = !o.regali ? [] : scegliRegali(
     generazione.tappeConRegalo.map((medaglia) => ({
@@ -157,12 +168,13 @@ export async function generaRom(
       prossimoTipo: tipi[medaglia + 1] ?? null,
     })), specie, famiglie, o, { starter: terna, selvatici: selvaticiIn(incontri) },
   );
-  if (storia) {
+  if (quarta && storia) {
     if (sceltaQuarta) {
       modifiche.set(...sceltaQuarta.overlay);
-      altri.push(...sceltaQuarta.pezzi);
+      altri.push(sceltaQuarta.voce);
+      nelCodicePrincipale.push(...sceltaQuarta.nelCodice);
     }
-    regali.push(...await mettiRegaliQuarta(rom, profilo as ProfiloQuarta, storia, voluti));
+    regali.push(...await mettiRegaliQuarta(rom, quarta.profilo, quarta.mappe, storia, voluti));
     for (const [id, dati] of salvaStoria(storia)) modifiche.set(id, dati);
   }
   if (quinta) {
@@ -183,16 +195,16 @@ export async function generaRom(
   let venditaEvoluzioni: NegozioNuovo[] = [];
   const riforniti = o.negozi === "riforniti" || (o.negozi === "auto" && o.lotte === 4);
   const perEvolvere = strumentiPerEvolvere(cambiate);
-  if (!quinta) {
-    const fatto = riforniti || perEvolvere.length > 0
-      ? await negoziQuarta(rom, profilo as ProfiloQuarta, { riforniti, evoluzioni: perEvolvere }) : null;
+  if (quarta) {
+    const fatto = toccaCodice && (riforniti || perEvolvere.length > 0)
+      ? await negoziQuarta(rom, quarta.profilo, quarta.codice, { riforniti, evoluzioni: perEvolvere }) : null;
     if (fatto) {
       negozi = fatto.elenco;
       venditaEvoluzioni = fatto.evoluzioni;
       modifiche.set(...fatto.strumenti);
-      altri.push(...fatto.pezzi);
+      nelCodicePrincipale.push(...fatto.pezzi);
     }
-  } else if ("overlay" in quinta.negozi) {
+  } else if (quinta && "overlay" in quinta.negozi) {
     const fatto = riforniti || perEvolvere.length > 0
       ? await negoziNelCodice(rom, quinta.negozi, { riforniti, evoluzioni: perEvolvere }) : null;
     if (fatto) {
@@ -201,7 +213,7 @@ export async function generaRom(
       fatto.file.forEach((dati, id) => modifiche.set(id, dati));
       altri.push(fatto.voce);
     }
-  } else {
+  } else if (quinta && !("overlay" in quinta.negozi)) {
     const { merce, dimensioni, strumenti } = quinta.negozi;
     const [idMerce, idDimensioni, idStrumenti] = [merce, dimensioni, strumenti].map((p) => (
       riforniti ? idDi(rom, p) : rom.percorsi.get(p)));
@@ -225,11 +237,17 @@ export async function generaRom(
     arricchisciMeandri(meandri);
     modifiche.set(idMeandri, salvaNarc(meandri));
   }
+  if (quarta) {
+    const chiusi = chiudiCodice(quarta.codice, nelCodicePrincipale);
+    if (!chiusi) return generaRom(blob, o, false);
+    altri.push(...chiusi);
+  }
   const limiti = o.lotte === 0 && o.livelli === 0 ? [] : profilo.tappe.flatMap((t) => {
     const livello = Math.max(...t.boss.map(([id]) => livelloDi(id!)));
     return livello > 0 ? [{ nome: t.nome, livello }] : [];
   });
 
+  const nomiDeiLuoghi = quarta && nomiDa(testi, profilo, "luoghi");
   return {
     rom: await costruisciRom(rom, modifiche, altri),
     profilo,
@@ -242,8 +260,10 @@ export async function generaRom(
       starter,
       starterAssenti: scelti !== null && starter === null,
       nomiVecchi: sceltaQuarta?.nomiVecchi ?? false,
-      speciali: new Map([...zoneSpeciali].map(([zona, { nome }]) => [zona, nome])),
+      speciali: new Map([...zoneSpeciali].map(([zona, { nome, luoghi: dove = [] }]) => (
+        [zona, { nome, luogo: dove.map((n) => nomiDeiLuoghi?.[n]).filter(Boolean).join(" / ") }]))),
       specialiOriginali: !quinta && !speciali,
+      regione: quarta?.profilo.regione ?? null,
       negozi,
       negoziAssenti: riforniti && negozi.length === 0,
       venditaEvoluzioni,
@@ -261,7 +281,7 @@ export async function generaRom(
       nomi: nomiDa(testi, profilo, "specie"),
       strumenti: nomiDa(testi, profilo, "strumenti"),
       mosse: nomiDa(testi, profilo, "mosse"),
-      luoghi: await nomiLuoghi(rom, profilo, testi),
+      luoghi: await nomiLuoghi(rom, profilo, testi, quarta?.mappe ?? []),
       allenatori: nomiAllenatori(record, profilo, testi),
     },
   };
@@ -279,13 +299,15 @@ function schierati(scheda: Byte | undefined, squadra: Byte | undefined): Schiera
 }
 
 /** Servono solo alle istruzioni: se qualcosa non torna si resta senza nomi, ma la ROM si crea lo stesso. */
-async function nomiLuoghi(rom: Rom, profilo: Profilo, testi: Narc): Promise<Map<number, string>> {
+async function nomiLuoghi(rom: Rom, profilo: Profilo, testi: Narc, mappe: readonly Mappa[]): Promise<Map<number, string>> {
   const nomi = nomiDa(testi, profilo, "luoghi");
-  const id = rom.percorsi.get(profilo.generazione === 5 ? profilo.mappe.percorso : profilo.mappe.elenco);
-  if (!nomi || id === undefined) return new Map();
-  const dati = await leggiFile(rom, id);
-  const zone = profilo.generazione === 5 ? luoghiDelleZone(apriNarc(dati).file[0] ?? new Uint8Array(), profilo.mappe.bit)
-    : luoghiQuarta((await leggiCodice(rom)).dati, dati, profilo);
+  if (!nomi) return new Map();
+  let zone = luoghiQuarta(mappe);
+  if (profilo.generazione === 5) {
+    const id = rom.percorsi.get(profilo.mappe.percorso);
+    if (id === undefined) return new Map();
+    zone = luoghiDelleZone(apriNarc(await leggiFile(rom, id)).file[0] ?? new Uint8Array(), profilo.mappe.bit);
+  }
   return new Map([...zone].flatMap(([zona, numeri]) => {
     const nome = numeri.map((n) => nomi[n]).filter(Boolean).join(" / ");
     return nome ? [[zona, nome]] : [];
@@ -307,16 +329,19 @@ export function appuntamentiDi(profilo: Pick<Profilo, "tappe" | "limiti">): Map<
   const mappa = new Map<number, Appuntamento>(profilo.limiti.boss.map((id) => [id, { tappa: ultima, finale: "compagno" }]));
   profilo.tappe.forEach((t, tappa) => {
     for (const id of t.altri ?? []) mappa.set(id, { tappa });
-    for (const id of t.boss.flat()) mappa.set(id, { tappa, ...(t.finale ? { finale: t.finale } : {}), ...(t.lega ? { lega: true } : {}), ...(t.culmine ? { culmine: true } : {}) });
+    for (const id of t.boss.flat()) mappa.set(id, {
+      tappa, ...(t.finale ? { finale: t.finale } : {}), ...(t.lega ? { lega: true } : {}), ...(t.culmine ? { culmine: true } : {}),
+      ...(t.comeTappa !== undefined ? { comeTappa: t.comeTappa } : {}),
+    });
   });
   return mappa;
 }
 
-/** Negozi di Diamante, Perla e Platino; null se non sono dove dovrebbero. */
-async function negoziQuarta(rom: Rom, { negozi }: ProfiloQuarta, voluta: MerceVoluta) {
+/** Negozi della quarta generazione; null se non sono dove dovrebbero. */
+async function negoziQuarta(rom: Rom, { negozi, regione }: ProfiloQuarta, codice: Codice, voluta: MerceVoluta) {
   const id = rom.percorsi.get(negozi.strumenti);
   const strumenti = id === undefined ? null : await narcOppureNiente(rom, id);
-  const fatto = strumenti && rifornisciQuarta(await leggiCodice(rom), strumenti, negozi, voluta);
+  const fatto = strumenti && rifornisciQuarta(codice, strumenti, negozi, voluta, regione);
   return fatto ? { ...fatto, strumenti: [id!, salvaNarc(strumenti)] as const } : null;
 }
 

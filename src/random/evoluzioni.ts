@@ -5,6 +5,11 @@ import { DIM_EVOLUZIONI, METODO, ULTIMA_SPECIE } from "../dati/specie.ts";
 
 export const LIVELLO_SCAMBIO = 37;
 const PIETRAIDRICA = 84;
+/**
+ * Evoluzioni che chiedono un posto preciso (campo magnetico, Roccia Muschio, Roccia Ghiaccio) e la pietra che le
+ * sostituisce dove quel posto non c'è: Pietratuono, Pietrafoglia, Pietralbore.
+ */
+const IN_UN_LUOGO: Readonly<Record<number, number>> = { 25: 83, 26: 85, 27: 109 };
 /** Karrablast e Shelmet si scambiano tra loro: serve avere l'altro in squadra. */
 const COMPAGNI: Record<number, number> = { 588: 616, 616: 588 };
 
@@ -20,8 +25,11 @@ export interface EvoluzioneCambiata {
 export const strumentiPerEvolvere = (cambiate: readonly EvoluzioneCambiata[]): number[] =>
   [...new Set(cambiate.filter((e) => e.come === "strumento" || e.come === "pietra").map((e) => e.valore))];
 
-/** Sostituisce ogni evoluzione per scambio con una ottenibile da soli. Modifica `narc.file`. */
-export function senzaScambi(narc: Narc): EvoluzioneCambiata[] {
+/**
+ * Sostituisce ogni evoluzione per scambio con una ottenibile da soli. Modifica `narc.file`.
+ * `senzaLuoghi`: in quel gioco mancano i posti che servono ad alcune evoluzioni, quindi cambiano anche quelle.
+ */
+export function senzaScambi(narc: Narc, senzaLuoghi = false): EvoluzioneCambiata[] {
   const cambiate: EvoluzioneCambiata[] = [];
   for (let id = 1; id <= ULTIMA_SPECIE && id < narc.file.length; id++) {
     const originale = narc.file[id]!;
@@ -65,6 +73,10 @@ export function senzaScambi(narc: Narc): EvoluzioneCambiata[] {
         scrivi(pos, METODO.strumentoDiGiorno, parametro, a);
         scrivi(libero, METODO.strumentoDiNotte, parametro, a);
         cambiate.push({ da: id, a, come: "strumento", valore: parametro });
+      } else if (senzaLuoghi && IN_UN_LUOGO[m] !== undefined) {
+        const pietra = IN_UN_LUOGO[m]!;
+        scrivi(pos, METODO.pietra, pietra, a);
+        cambiate.push({ da: id, a, come: "pietra", valore: pietra });
       } else continue;
       cambiata = true;
     }

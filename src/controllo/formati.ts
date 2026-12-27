@@ -1,7 +1,7 @@
 // Confronta con la ROM reale le ipotesi sui formati usate dai generatori.
 import { u16, u32 } from "../core/binario.ts";
 import { apriNarc, type Narc } from "../core/narc.ts";
-import { leggiCodice } from "../core/codice.ts";
+import { chiudiCodice } from "../core/codice.ts";
 import { idDi, leggiFile, type Rom } from "../core/nds.ts";
 import { apriArchivi } from "../dati/archivi.ts";
 import { postiSquadra } from "../dati/allenatori.ts";
@@ -16,24 +16,24 @@ import { apriSpeciali } from "../dati/incontri-speciali.ts";
 import { rigaDelRegalo, scriptMedaglia } from "../dati/regali.ts";
 import { cambiaPunti, STARTER_ORIGINALI, trovaTipi } from "../dati/starter.ts";
 import { leggiTesto } from "../dati/testo.ts";
-import { QUARTA, QUINTA } from "../giochi/generazioni.ts";
+import { generazioneDi, QUINTA } from "../giochi/generazioni.ts";
 import type { Profilo, ProfiloQuarta, ProfiloQuinta } from "../giochi/profili.ts";
 import { vendiEvoluzioni } from "../dati/negozi.ts";
 import { senzaScambi, strumentiPerEvolvere } from "../random/evoluzioni.ts";
-import { nomiDa } from "../dati/nomi.ts";
+import { linguaDeiTesti, nomiDa } from "../dati/nomi.ts";
 import { negoziNelCodice } from "../random/genera.ts";
-import { apriStoria, cambiaStarterQuarta, mettiRegaliQuarta } from "../random/storia-quarta.ts";
+import { apriStoria, cambiaStarterQuarta, codiceEMappe, mettiRegaliQuarta } from "../random/storia-quarta.ts";
 
 export type Verifica = (nome: string, ok: boolean, dettaglio?: string, facoltativa?: boolean) => void;
 type Nota = (testo: string) => void;
 
 export async function controllaFormati(rom: Rom, profilo: Profilo, verifica: Verifica, nota: Nota = console.log) {
-  // In Diamante, Perla e Platino i dati arrivano già tradotti nella forma della quinta generazione.
+  // Nella quarta generazione i dati arrivano già tradotti nella forma della quinta generazione.
   const archivi = await apriArchivi(rom, profilo);
   const { statistiche, evoluzioni, testi, record, squadre } = archivi;
   const specie = leggiSpecie(statistiche, evoluzioni);
   const quarta = profilo.generazione === 4;
-  const { mn, ultimaSpecie } = quarta ? QUARTA : QUINTA;
+  const { mn, ultimaSpecie, starter, senzaLuoghi } = generazioneDi(profilo);
 
   const bulbasaur = [...statistiche.file[1]!.subarray(0, 8)];
   verifica("Statistiche e tipi di Bulbasaur",
@@ -80,7 +80,7 @@ export async function controllaFormati(rom: Rom, profilo: Profilo, verifica: Ver
     }
   }
   verifica(`Squadre (${mostri} Pokémon)`, errati === 0, `${errati} voci strane`);
-  // La prima lotta contro il rivale: devono comparire gli starter (495, 498, 501).
+  // La prima lotta contro il rivale: devono comparire gli starter.
   const rivali = profilo.limiti.primeLotte.map((i) => (squadre.file[i] ? u16(squadre.file[i], 4) : "?"));
   nota(`       Allenatori ${profilo.limiti.primeLotte.join(", ")} (rivale all'inizio?): specie ${rivali.join(", ")}`);
 
@@ -90,13 +90,15 @@ export async function controllaFormati(rom: Rom, profilo: Profilo, verifica: Ver
 
   const nomi = nomiDa(testi, profilo, "specie");
   verifica("Nomi dei Pokémon", nomi !== null && nomi[1] !== "",
-    nomi ? [1, 94, quarta ? 387 : 495].map((i) => nomi[i]).join(", ") : "");
+    nomi ? [1, 94, starter[0]].map((i) => nomi[i]).join(", ") : "");
   // Lo strumento 84 è la Pietraidrica (in inglese Water Stone).
   const strumenti = nomiDa(testi, profilo, "strumenti");
   verifica("Nomi degli strumenti", strumenti !== null &&
     (profilo.lingua !== "italiano" || strumenti[84] === "Pietraidrica"), strumenti?.[84] ?? "");
 
   const italiano = profilo.lingua === "italiano";
+  const vera = linguaDeiTesti(testi, profilo);
+  if (vera !== profilo.lingua) nota(`ATTENZIONE: il programma è ${profilo.lingua}, ma i testi sono in ${vera}: qualcuno ha modificato la ROM.`);
   const mosse = nomiDa(testi, profilo, "mosse");
   verifica("Nomi delle mosse", mosse !== null && (!italiano || mosse[33] === "Azione"), mosse?.[33] ?? "");
   const allenatori = nomiDa(testi, profilo, "allenatori");
@@ -106,7 +108,7 @@ export async function controllaFormati(rom: Rom, profilo: Profilo, verifica: Ver
   verifica("Nomi degli allenatori", suo !== "" && (!italiano || profilo.tappe[0]!.nome.startsWith(suo)),
     `${classi?.[record.file[primo]![1]!] ?? "classe?"} ${suo}`);
   const luoghi = nomiDa(testi, profilo, "luoghi");
-  const perEvolvere = strumentiPerEvolvere(senzaScambi({ ...evoluzioni, file: [...evoluzioni.file] }));
+  const perEvolvere = strumentiPerEvolvere(senzaScambi({ ...evoluzioni, file: [...evoluzioni.file] }, senzaLuoghi));
   if (profilo.generazione === 4) return controllaQuarta(rom, profilo, verifica, { testi, incontri: archivi.incontri, zoneNote: archivi.zoneNote, luoghi, perEvolvere });
   await controllaQuinta(rom, profilo, verifica, nota, { testi, luoghi, perEvolvere });
 }
@@ -117,25 +119,32 @@ async function controllaQuarta(
   rom: Rom, profilo: ProfiloQuarta, verifica: Verifica, { testi, incontri, zoneNote, luoghi, perEvolvere }: Letti & { testi: Narc; incontri: Narc; zoneNote: boolean },
 ) {
   verifica("Ordine delle zone", zoneNote, zoneNote ? "" : "il viaggio si ricava dai livelli", true);
-  const speciali = zoneNote ? await apriSpeciali(rom, profilo, incontri) : null;
-  verifica("Alberi di miele, giardino, palude e Feebas", speciali !== null, speciali ? "" : "restano quelli originali", true);
+  const { codice, mappe } = await codiceEMappe(rom, profilo);
+  const johto = profilo.regione === "johto";
+  const speciali = zoneNote ? await apriSpeciali(rom, profilo, incontri, mappe) : null;
+  verifica(johto ? "Alberi, Zona Safari e gara di cattura" : "Alberi di miele, giardino, palude e Feebas", speciali !== null, speciali ? "" : "restano quelli originali", true);
   verifica("Script degli avversari", await correggiIntelligenzaQuarta(rom) !== null, "", true);
-  const codice = await leggiCodice(rom);
-  const mappe = luoghiQuarta(codice.dati, await leggiFile(rom, idDi(rom, profilo.mappe.elenco)), profilo);
-  const dove = (zona: number) => (mappe.get(zona) ?? []).map((n) => luoghi?.[n]).join(" / ");
-  verifica("Luoghi delle zone 140 e 141", dove(140) !== "" && (profilo.lingua !== "italiano" || dove(140) === "Percorso 201"),
-    `${dove(140)}, ${dove(141)}`, true);
+  const luoghiZone = luoghiQuarta(mappe);
+  const dove = (zona: number) => (luoghiZone.get(zona) ?? []).map((n) => luoghi?.[n]).join(" / ");
+  const [prima, seconda, atteso] = johto ? [1, 3, "Percorso 29"] as const : [140, 141, "Percorso 201"] as const;
+  verifica(`Luoghi delle zone ${prima} e ${seconda}`, dove(prima) !== "" && (profilo.lingua !== "italiano" || dove(prima) === atteso),
+    `${dove(prima)}, ${dove(seconda)}`, true);
   const negozi = rifornisciQuarta(codice, apriNarc(await leggiFile(rom, idDi(rom, profilo.negozi.strumenti))), profilo.negozi,
-    { riforniti: true, evoluzioni: perEvolvere });
+    { riforniti: true, evoluzioni: perEvolvere }, profilo.regione);
   verifica("Negozi", negozi !== null, negozi ? `${negozi.elenco.length} si possono rifornire` : "restano quelli originali", true);
   const venduti = negozi?.evoluzioni.flatMap((v) => v.oggetti).length ?? 0;
   verifica("Strumenti per evolvere", venduti === perEvolvere.length, `${venduti} su ${perEvolvere.length} in vendita`, true);
   const storia = await apriStoria(rom, profilo, testi);
-  const starter = storia && await cambiaStarterQuarta(rom, profilo, storia, [1, 252, 493]);
+  const starter = storia && await cambiaStarterQuarta(rom, profilo, codice, storia, [1, 252, 493]);
   verifica("Starter: schermata della scelta e script", !!starter, starter ? "" : "restano i tre originali", true);
   if (starter) verifica("Starter: nomi nei dialoghi", !starter.nomiVecchi, starter.nomiVecchi ? "qualcuno resta quello originale" : "", true);
-  const palestre = profilo.tappe.flatMap((t, medaglia) => (t.lega || t.finale ? [] : [{ medaglia, specie: 64, livello: 30 }]));
-  const regali = storia ? await mettiRegaliQuarta(rom, profilo, storia, palestre) : [];
+  if (codice.compresso) {
+    const chiuso = chiudiCodice(codice, [...negozi?.pezzi ?? [], ...starter?.nelCodice ?? []]);
+    verifica("Codice compresso di nuovo alla stessa lunghezza", chiuso !== null, chiuso ? "" : "starter e negozi restano originali", true);
+  }
+  // A Kanto le palestre non danno regali.
+  const palestre = profilo.tappe.flatMap((t, medaglia) => (t.lega || t.finale || t.comeTappa !== undefined ? [] : [{ medaglia, specie: 64, livello: 30 }]));
+  const regali = storia ? await mettiRegaliQuarta(rom, profilo, mappe, storia, palestre) : [];
   verifica("Regali dei capipalestra", regali.length === palestre.length, `${regali.length} palestre su ${palestre.length}`, true);
 }
 

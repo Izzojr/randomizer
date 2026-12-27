@@ -6,7 +6,7 @@ import { comeNome, leggiNomiQuarta } from "./testo-quarta.ts";
 
 /** Meno nomi di così vuol dire che il file è un altro. */
 const MINIMO_NOMI: Record<4 | 5, Record<keyof Profilo["testi"], number>> = {
-  4: { specie: 494, strumenti: 460, mosse: 467, luoghi: 100, allenatori: 800, classi: 90 },
+  4: { specie: 494, strumenti: 460, mosse: 467, luoghi: 100, allenatori: 700, classi: 90 },
   5: { specie: 650, strumenti: 500, mosse: 500, luoghi: 50, allenatori: 300, classi: 50 },
 };
 /** Nomi presi dalla ROM, nella lingua del gioco; null se il file non è quello previsto. */
@@ -15,4 +15,18 @@ export function nomiDa(testi: Narc, { generazione, testi: numeri }: Pick<Profilo
   if (generazione === 5) return leggiNomi(testi, numeri[quali], minimo);
   const nomi = leggiNomiQuarta(testi, numeri[quali], minimo);
   return quali === "specie" ? nomi?.map(comeNome) ?? null : nomi;
+}
+
+/** Lo strumento 84 nelle lingue dei giochi, senza spazi e maiuscole. */
+const PIETRAIDRICA = new Map([
+  ["pietraidrica", "italiano"], ["waterstone", "inglese"], ["pierreeau", "francese"], ["wasserstein", "tedesco"],
+  ["piedraagua", "spagnolo"], ["みずのいし", "giapponese"], ["물의돌", "coreano"],
+]);
+/**
+ * Lingua in cui sono scritti davvero i testi. Il codice del gioco non basta: esistono ROM inglesi tradotte in italiano,
+ * e lì le frasi aggiunte da noi devono essere in italiano. Se il nome non si riconosce vale la lingua del profilo.
+ */
+export function linguaDeiTesti(testi: Narc, profilo: Pick<Profilo, "generazione" | "testi" | "lingua">): string {
+  const nome = nomiDa(testi, profilo, "strumenti")?.[84] ?? "";
+  return PIETRAIDRICA.get(nome.toLowerCase().replaceAll(/[\s-]/g, "")) ?? profilo.lingua;
 }

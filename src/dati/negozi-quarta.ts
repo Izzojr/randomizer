@@ -1,11 +1,11 @@
-// Negozi di Diamante, Perla e Platino. Gli elenchi stanno nel codice principale e non possono allungarsi:
+// Negozi della quarta generazione. Gli elenchi stanno nel codice principale e non possono allungarsi:
 // la merce nuova prende il posto di messaggi e Ball speciali nelle città, e di messaggi e strumenti X al
 // Centro Commerciale. Se qualcosa non è come previsto non si tocca niente.
 import { scriviU16, u16, u32, type Byte } from "../core/binario.ts";
 import { BASE } from "../core/codice.ts";
 import type { Narc } from "../core/narc.ts";
 import type { Pezzo } from "../core/patch.ts";
-import type { ProfiloQuarta } from "../giochi/profili.ts";
+import type { ProfiloQuarta, Regione } from "../giochi/profili.ts";
 import { PREZZI, PREZZO_EVOLUZIONI, type MerceVoluta, type NegozioNuovo } from "./negozi.ts";
 
 const FINE = 0xffff;
@@ -15,15 +15,35 @@ const messaggio = (id: number) => id >= 137 && id <= 148;
 const ball = (id: number) => id >= 1 && id <= 16;
 const strumentoX = (id: number) => id >= 55 && id <= 62;
 
-/** Banchi secondari delle città, nell'ordine del gioco: numero dell'elenco e strumenti, dal più utile. */
-const CITTA: readonly (readonly [number, readonly number[]])[] = [
+interface Assortimento {
+  /** Quanti elenchi ha il gioco. */
+  quanti: number;
+  /** Banchi secondari delle città, nell'ordine del gioco: numero dell'elenco e strumenti, dal più utile. */
+  citta: readonly (readonly [number, readonly number[]])[];
+  /** Dove si vendono gli strumenti per evolvere, e quale merce lascia loro il posto. */
+  perEvolvere: readonly { banco: number; cede: (id: number) => boolean }[];
+}
+const messaggioOX = (id: number) => messaggio(id) || strumentoX(id);
+const SINNOH: Assortimento = { quanti: 19, citta: [
   [0, [155, 50]], [1, [155, 50, 149]], [2, [155, 50, 251]], [3, [158, 50, 249, 243]], [5, [158, 50, 275, 241]],
   [6, [158, 50, 275, 242]], [7, [158, 50, 157, 238]], [14, [158, 50, 157, 268]], [16, [158, 50, 234, 270]],
   [15, [158, 50, 234, 270]], [17, [50, 158]], [18, [158, 157, 50, 234, 270, 275, 220, 297]],
-];
-/** Centro Commerciale di Rupepoli: banco del primo piano (messaggi) e del secondo (strumenti X). */
-const CENTRO_COMMERCIALE = [9, 10];
-const QUANTI = 19;
+],
+  // Centro Commerciale di Rupepoli: banco del primo piano (messaggi) e del secondo (strumenti X).
+  perEvolvere: [{ banco: 9, cede: messaggioOX }, { banco: 10, cede: messaggioOX }],
+};
+const JOHTO: Assortimento = { quanti: 30, citta: [
+  // Fiorpescopoli, Violapoli, Azalina, Amarantopoli, Olivinopoli, Ebanopoli, Zona Safari.
+  [0, [155, 50]], [1, [155, 50, 149]], [2, [155, 50, 251]], [9, [158, 50, 275]], [10, [158, 50, 241]], [12, [158, 50, 157]],
+  [14, [158, 50, 275, 268]],
+  // Kanto: Zafferanopoli, Lavandonia, Celestopoli, Fucsiapoli, Plumbeopoli, Smeraldopoli.
+  [15, [158, 50, 234]], [16, [158, 50, 275]], [17, [50, 158]], [24, [158, 50, 270]], [25, [158, 50, 220]], [26, [158, 50, 297]],
+],
+  // Centro Commerciale di Fiordoropoli: secondo piano (messaggi) e terzo (strumenti X). Le pietre che restano fuori
+  // vanno ad Amarantopoli, che a quel punto non ha altra merce nuova.
+  perEvolvere: [{ banco: 4, cede: messaggioOX }, { banco: 5, cede: messaggioOX }, { banco: 9, cede: () => true }],
+};
+const ASSORTIMENTI: Record<Regione, Assortimento> = { sinnoh: SINNOH, johto: JOHTO };
 
 /** Prezzi originali di quattro strumenti lontani tra loro: se tornano, i numeri dei file sono quelli giusti. */
 const PREZZI_NOTI = [[57, 500], [84, 2100], [235, 2100], [252, 2100]] as const;
@@ -33,9 +53,10 @@ const fileDi = (id: number, primoVuoto: number) => (id < primoVuoto ? id : id - 
 
 export function rifornisciQuarta(
   codice: { inizio: number; dati: Byte }, oggetti: Narc, { puntatore, primoVuoto }: Omit<ProfiloQuarta["negozi"], "strumenti">,
-  { riforniti, evoluzioni }: MerceVoluta,
+  { riforniti, evoluzioni }: MerceVoluta, regione: Regione = "sinnoh",
 ): { pezzi: Pezzo[]; elenco: NegozioNuovo[]; evoluzioni: NegozioNuovo[] } | null {
   const { inizio, dati } = codice;
+  const { quanti, citta, perEvolvere } = ASSORTIMENTI[regione];
   const indirizzo = (pos: number) => (pos >= 0 && pos + 4 <= dati.length ? u32(dati, pos) - BASE : -1);
   const tabella = indirizzo(puntatore);
   const banco = (n: number): { pos: number; merce: number[] } | null => {
@@ -50,11 +71,11 @@ export function rifornisciQuarta(
       merce.push(id);
     }
   };
-  const banchi = Array.from({ length: QUANTI }, (_, n) => banco(n));
+  const banchi = Array.from({ length: quanti }, (_, n) => banco(n));
   const prezzoDi = (id: number) => oggetti.file[fileDi(id, primoVuoto)];
   if (banchi.some((b) => !b) || PREZZI_NOTI.some(([id, prezzo]) => !prezzoDi(id) || u16(prezzoDi(id)!, 0) !== prezzo)) return null;
   // Nelle città il banco secondario vende solo messaggi e Ball speciali.
-  if (CITTA.some(([n]) => banchi[n]!.merce.some((id) => !messaggio(id) && !ball(id)))) return null;
+  if (citta.some(([n]) => banchi[n]!.merce.some((id) => !messaggio(id) && !ball(id)))) return null;
 
   const pezzi: Pezzo[] = [];
   const esponi = (n: number, merce: readonly number[]) => {
@@ -71,22 +92,23 @@ export function rifornisciQuarta(
 
   const daVendere = [...evoluzioni];
   const vendite: NegozioNuovo[] = [];
-  for (const n of CENTRO_COMMERCIALE) {
+  for (const { banco: n, cede } of perEvolvere) {
     const messi: number[] = [];
     const merce = banchi[n]!.merce.map((id) => {
-      const nuovo = messaggio(id) || strumentoX(id) ? daVendere.shift() : undefined;
+      const nuovo = cede(id) ? daVendere.shift() : undefined;
       if (nuovo !== undefined) messi.push(nuovo);
       return nuovo ?? id;
     });
     if (messi.length === 0) continue;
     esponi(n, merce);
-    vendite.push({ negozio: `sinnoh${n}`, oggetti: messi.map((id) => conPrezzo(id, PREZZO_EVOLUZIONI)) });
+    vendite.push({ negozio: regione + n, oggetti: messi.map((id) => conPrezzo(id, PREZZO_EVOLUZIONI)) });
   }
-  const elenco = !riforniti ? [] : CITTA.map(([n, voluta]) => {
+  const occupati = new Set(vendite.map((v) => v.negozio));
+  const elenco = !riforniti ? [] : citta.filter(([n]) => !occupati.has(regione + n)).map(([n, voluta]) => {
     // Se c'è più posto del previsto, in fondo resta la merce di prima.
     const merce = [...new Set([...voluta, ...banchi[n]!.merce])].slice(0, banchi[n]!.merce.length);
     esponi(n, merce);
-    return { negozio: `sinnoh${n}`, oggetti: merce.filter((id) => voluta.includes(id)).map((id) => conPrezzo(id, PREZZI[id]!)) };
+    return { negozio: regione + n, oggetti: merce.filter((id) => voluta.includes(id)).map((id) => conPrezzo(id, PREZZI[id]!)) };
   });
   return { pezzi, elenco, evoluzioni: vendite };
 }

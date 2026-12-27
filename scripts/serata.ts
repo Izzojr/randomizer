@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, openAsBlob, readdirSync } from "node:fs";
 import { rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { scriviU16, u16, type Byte } from "../src/core/binario.ts";
+import { leggiCodice } from "../src/core/codice.ts";
 import { apriNarc, salvaNarc, type Narc } from "../src/core/narc.ts";
 import { apriRom, idDi, leggiFile } from "../src/core/nds.ts";
 import { costruisciRom, inizioAreaDsi } from "../src/core/patch.ts";
@@ -14,10 +15,10 @@ import { apriArchivi } from "../src/dati/archivi.ts";
 import { correggiIntelligenza } from "../src/dati/intelligenza.ts";
 import { correggiIntelligenzaQuarta } from "../src/dati/intelligenza-quarta.ts";
 import { aggiungiRegalo, scriptMedaglia } from "../src/dati/regali.ts";
-import { QUARTA, QUINTA } from "../src/giochi/generazioni.ts";
+import { generazioneDi } from "../src/giochi/generazioni.ts";
 import { riconosci } from "../src/giochi/profili.ts";
 import { generaRom } from "../src/random/genera.ts";
-import { apriStoria, mettiRegaliQuarta, salvaStoria } from "../src/random/storia-quarta.ts";
+import { apriStoria, codiceEMappe, mettiRegaliQuarta, salvaStoria } from "../src/random/storia-quarta.ts";
 import { opzioniDa } from "../src/random/opzioni.ts";
 import { testoBoss, testoRiepilogo } from "../src/random/riepilogo.ts";
 import { INTELLIGENZA_APERTURE, INTELLIGENZA_PIENA } from "../src/random/studiate.ts";
@@ -27,7 +28,7 @@ const [cartellaOrigine = "../Originale", cartellaUscita = "../Lavoro"] = process
 
 /** Le ROM da provare. "veloce": avversari al livello 3; alla prima palestra una strategia e un regalo. */
 const PROVE = [
-  // In Diamante, Perla e Platino anche gli starter sono nuovi, perché lì sono da provare.
+  // Nella quarta generazione anche gli starter sono nuovi, perché lì sono da provare.
   { nome: "PROVA-VELOCE2", codice: "P3.L2.E1.G0.W0.X0.A1.N2.R0.S0.VELOCE2", quarta: "P3.L2.E1.G0.W0.X0.A1.N2.R0.S1.VELOCE2", veloce: true },
   { nome: "HARDCORE9", codice: "P6.L4.E1.G0.W10.X1.A0.N0.R1.S0.HARDCORE9", quarta: "P6.L4.E1.G0.W10.X1.A0.N0.R1.S0.HARDCORE9", veloce: false },
 ];
@@ -128,7 +129,7 @@ async function accelera(blob: Blob): Promise<Blob> {
     const nuovi = archivi.salva();
     if (pensieri) nuovi.set(pensieri.id, pensieri.dati);
     const storia = await apriStoria(rom, profilo, archivi.testi);
-    const messi = storia ? await mettiRegaliQuarta(rom, profilo, storia, MEDAGLIE_VELOCI.map((medaglia) => ({ medaglia, ...REGALO_VELOCE }))) : [];
+    const messi = storia ? await mettiRegaliQuarta(rom, profilo, (await codiceEMappe(rom, profilo)).mappe, storia, MEDAGLIE_VELOCI.map((medaglia) => ({ medaglia, ...REGALO_VELOCE }))) : [];
     if (storia && messi.length > 0) for (const [id, dati] of salvaStoria(storia)) nuovi.set(id, dati);
     if (messi.length < MEDAGLIE_VELOCI.length) console.log(`ATTENZIONE: regali nelle prime palestre: ${messi.length} su ${MEDAGLIE_VELOCI.length}.`);
     return costruisciRom(rom, nuovi, pensieri ? [pensieri.voce] : []);
@@ -190,12 +191,13 @@ async function controlla(blob: Blob): Promise<string[]> {
   const ordinati = rom.fat.filter((f) => f.fine > f.inizio).sort((a, b) => a.inizio - b.inizio);
   if (ordinati.some((f, i) => i > 0 && f.inizio < ordinati[i - 1]!.fine)) errori.push("due file si sovrappongono");
   const { record, squadre } = await apriArchivi(rom, profilo);
-  const { ultimaSpecie } = profilo.generazione === 4 ? QUARTA : QUINTA;
+  const { ultimaSpecie } = generazioneDi(profilo);
   const strani = squadre.file.flatMap((squadra, i) => postiSquadra(record.file[i]!, squadra).filter((pos) => {
     const [livello, specie] = [squadra[pos + 2]!, u16(squadra, pos + 4)];
     return livello < 1 || livello > 100 || specie > ultimaSpecie;
   }).map(() => i));
   if (strani.length > 0) errori.push(`squadre non valide: ${[...new Set(strani)].slice(0, 5).join(", ")}`);
   for (const percorso of Object.values(profilo.archivi)) apriNarc(await leggiFile(rom, idDi(rom, percorso)));
+  await leggiCodice(rom); // se il codice compresso è rovinato, qui si ferma
   return errori;
 }
