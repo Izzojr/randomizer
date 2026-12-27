@@ -29,10 +29,10 @@ export const numeroMt = (id: number) => (id >= PRIMA_MT && id <= ULTIMA_MT ? id 
 export interface OggettiCambiati {
   /** Oggetti cambiati, MT comprese. */
   quanti: number;
-  /** MT di prima -> MT di adesso, nello stesso posto. */
+  /** MT di prima -> MT di adesso, nello stesso posto: qui sono strumenti, il numero lo dà `numeroMt`. */
   mt: { da: number; a: number }[];
 }
-/** Con il numero della mossa che c'è nella MT di adesso. */
+/** I numeri delle MT, contando da zero, e la mossa che c'è in quella di adesso. */
 export type MtSpostata = OggettiCambiati["mt"][number] & { mossa: number };
 
 const gradoDi = (id: number, gradi: readonly (readonly number[])[]) => {

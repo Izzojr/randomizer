@@ -92,9 +92,9 @@ export function curve(): Byte[] {
   });
 }
 
-/** `altri`: archivi in più, per percorso. `overlay`: codice del gioco, compresso dove il secondo valore è vero. */
+/** `altri`: archivi in più, per percorso. `overlay`: codice del gioco, compresso dove il secondo valore è vero. `basi`: dove si carica. */
 export function romDiGioco(
-  profilo = PROFILI[0]!, altri: Record<string, Byte[]> = {}, overlay: Record<number, [Byte, boolean]> = {},
+  profilo = PROFILI[0]!, altri: Record<string, Byte[]> = {}, overlay: Record<number, [Byte, boolean]> = {}, basi: Record<number, number> = {},
 ): Byte {
   const a = allenatori();
   const contenuti: Record<string, Byte[]> = {
@@ -122,7 +122,7 @@ export function romDiGioco(
       const voce = 0x1000 + i * 32;
       const [dati, compresso] = overlay[i] ?? [new Uint8Array(4), false];
       scriviU32(rom, voce, i);
-      scriviU32(rom, voce + 4, BASE_OVERLAY);
+      scriviU32(rom, voce + 4, basi[i] ?? BASE_OVERLAY);
       scriviU32(rom, voce + 24, i);
       scriviU32(rom, voce + 28, dati.length | (compresso ? 1 << 24 : 0));
     }

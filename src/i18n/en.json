@@ -44,7 +44,7 @@
   "lotte": "Trainers",
   "consigliato": "recommended",
   "evoluzioni": "Evolutions without trading",
-  "evoluzioniAiuto": "Kadabra, Haunter, Onix and the others evolve without trades: no more chasing friends around. 🤝 How to do it is in the guide you download with the ROM.",
+  "evoluzioniAiuto": "Kadabra, Haunter, Onix and the others evolve without trades: no more chasing friends around. 🤝 Usually level 37 is enough, or levelling up while holding the right item. The list is in the guide you download with the ROM.",
   "avanzate": "Advanced options",
   "leggendari": "Legendary Pokémon",
   "leggendariAiuto": "Normally you find them in the grass only with “Unpredictable”, and in Hardcore a few late bosses use them.",
@@ -291,8 +291,8 @@
       "potenziamento": "stat boosts. It uses moves such as Swords Dance or Nasty Plot: don't give it free turns."
     },
     "novita": {
-      "comodita": "COMFORTS TURNED ON: {elenco}.",
-      "comoBox": "How to open your Boxes: {testo}",
+      "comodita": "COMFORTS TURNED ON",
+      "comoda": "- {nome}: {testo}",
       "scambi": "IN-GAME TRADES",
       "scambio": "For {chiesto} you now get {dato} (it was {prima}).",
       "scambioNuovo": "For {chiesto} you now get {dato} (it used to ask for {chiestoPrima} and give {prima}).",
@@ -307,7 +307,7 @@
     }
   },
   "aggiunte": "Bigger teams",
-  "aggiunteAiuto": "How many extra Pokémon trainers have. In the first battles they go easy on you. 😇",
+  "aggiunteAiuto": "How many extra Pokémon trainers have. With “Based on difficulty”, in Normal bosses have one more; in Hard and Hardcore teams grow along the journey. In the first battles they go easy on you. 😇",
   "aggiunteScelte": {
     "auto": "Based on difficulty",
     "nessuno": "No extras",
@@ -539,16 +539,23 @@
       "box": {
         "titolo": "Boxes always with you",
         "voci": {
-          "sinnoh": "Press Y with no item registered and your Boxes open.",
-          "johto": "Talk to the Pokémon following you and it asks if you want to open your Boxes.",
-          "unima unima2": "Not yet: the Y button works differently here and we're working on it. 🔧"
+          "sinnoh": "Press Y while walking. If the button already opens an item, like the Bicycle, deselect it in your Bag first.",
+          "johto": "Press A in front of the Pokémon following you and answer yes. When it isn't following you, for example on the Bicycle or on water, use a PC.",
+          "unima unima2": "Press Y while walking. If you have registered items the button opens those: deselect all of them first."
         }
       },
       "comodita": {
         "titolo": "Comforts",
         "voci": {
-          "sinnoh johto": "You can turn them all on, endless TMs and fast HP bars included.",
-          "unima unima2": "Endless TMs and fast HP bars are already there. You can turn on the others, except for the Boxes."
+          "sinnoh johto": "You can turn them all on. Endless TMs and fast HP bars stand out here, where they were missing.",
+          "unima unima2": "Endless TMs and fast HP bars are already in the original game. You can turn on all the others."
+        }
+      },
+      "unTipo": {
+        "titolo": "Challenge: one type only",
+        "voci": {
+          "sinnoh johto": "The rarest type is Dragon: only 6 families. You'll see them often, and some are there right from the start.",
+          "unima unima2": "The rarest type is Dragon: only 9 families. You'll see them often, and some are there right from the start."
         }
       },
       "prove": {
@@ -946,41 +953,40 @@
   "novita": {
     "comodita": {
       "titolo": "Comforts",
-      "aiuto": "Less waiting and less hassle. The challenge stays the same. 🛋️"
+      "aiuto": "Less waiting and less hassle, same challenge. 🛋️ Once they're on they work by themselves: if there's a button to press, you'll find it written below."
     },
     "sorprese": {
       "titolo": "More surprises",
-      "aiuto": "For those who can't get enough from tall grass alone. 🎲"
+      "aiuto": "For those who can't get enough from tall grass alone. 🎲 Better to start a new game: Pokémon you already have may stay as they were."
     },
     "accese": "On: {quante}",
     "nessuna": "None",
     "giaCosi": "This game already works like this, no changes needed. 😎",
-    "nonAncora": "Not possible here yet: for now it's in Diamond, Pearl, Platinum, HeartGold and SoulSilver.",
     "mancate": "In this ROM it wasn't possible to add: {elenco}. Everything else is there.",
     "voci": {
       "mn": {
         "nome": "Forgettable HMs",
-        "testo": "HM moves can be deleted like any other. Just don't forget Surf on an island. 🏝️"
+        "testo": "When a Pokémon learns a new move, you can replace Surf, Fly and the other HMs too. Just don't do it on an island. 🏝️"
       },
       "mt": {
         "nome": "Endless TMs",
-        "testo": "Use every TM as many times as you like, it never runs out. 💿"
+        "testo": "Use a TM and it stays in your Bag: teach it to as many Pokémon as you like. 💿"
       },
       "corsa": {
         "nome": "Run from the start",
-        "testo": "Run right away, without waiting for the Running Shoes. 👟"
+        "testo": "Hold B and run, from the very first step: no waiting for the Running Shoes. 👟"
       },
       "testi": {
         "nome": "Instant text",
-        "testo": "Dialogue appears all at once, not one letter at a time. ⚡"
+        "testo": "Dialogue appears all at once, whatever text speed is set in the game's options. ⚡ Press A to move on, as always."
       },
       "barre": {
         "nome": "Fast HP bars",
-        "testo": "In battle, HP drops and refills in a flash. ❤️"
+        "testo": "In battle, the HP bar and the experience bar move twice as fast. ❤️"
       },
       "uova": {
         "nome": "Quick Eggs",
-        "testo": "They hatch after a short walk. 🥚"
+        "testo": "Keep the Egg in your party and walk: it hatches after about 260 steps at most. 🥚"
       },
       "box": {
         "nome": "Boxes always with you",
@@ -988,29 +994,31 @@
       },
       "scambi": {
         "nome": "Surprise trades",
-        "testo": "Whoever offers you a trade gives you a different Pokémon, about as strong as the original one. 🤝"
+        "testo": "Whoever offers you a trade gives you a different Pokémon, about as strong as before. 🤝 What they ask for and what they give is in the guide."
       },
       "oggetti": {
         "nome": "Random items on the ground",
-        "testo": "You'll find something else on the ground, of similar value. Story items stay where they are. 🎁"
+        "testo": "You'll find something else on the ground, of similar value, in hidden spots too. 🎁 Story items stay where they are. The guide tells you where the TMs went."
       },
       "abilita": {
         "nome": "Random Abilities",
-        "testo": "Every Pokémon family has new Abilities. They're all in the guide. 🧠"
+        "testo": "Every Pokémon family has new Abilities, opponents included. 🧠 You can read them on the Pokémon's summary page and, all together, in the guide."
       },
       "tipi": {
         "nome": "Random types",
-        "testo": "A Fire-type Magikarp? It could happen. Study the guide well. 🔥"
+        "testo": "A Fire-type Magikarp? It could happen, and it goes for opponents too. 🔥 The new types are on the Pokémon's summary page and, all together, in the guide."
       }
     },
     "aprireIlBox": {
-      "sinnoh": "Press Y with no item registered and your Boxes open, even in the middle of a cave. 📦",
-      "johto": "Talk to the Pokémon following you: it asks if you want to open your Boxes. 📦"
+      "sinnoh": "Press Y while walking, with no item registered to the button: your Boxes open, even in the middle of a cave. 📦 You need at least one Pokémon in your party.",
+      "johto": "Face the Pokémon following you, press A and answer yes: your Boxes open, even in the middle of a cave. 📦",
+      "unima": "Press Y while walking, with no item registered to the button: your Boxes open, even in the middle of a cave. 📦 You need at least one Pokémon in your party."
     },
     "tema": {
       "titolo": "Challenge: one type only",
       "nessuno": "All types",
-      "aiuto": "Only Pokémon of that type in your party: sticking to it is up to you. With wild Pokémon from “Themed” up, you'll find one in almost every area. 🎯",
+      "aiuto": "You only use Pokémon of that type in your party: sticking to it is up to you. 🎯 In return, wild Pokémon help you out: almost every area has plenty and new ones keep coming until the end. Now and then an area has none at all. 😈",
+      "fermo": "With these wild Pokémon the challenge doesn't change the areas: to find more Pokémon of your type, choose at least “Themed” at step 3. 🎯",
       "regola": "One type only: {tipo}",
       "testo": "Only {tipo}-type Pokémon in your party. The first one you get is fine anyway, until you find the right one. 🎯"
     }

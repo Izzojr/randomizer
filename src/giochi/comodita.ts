@@ -44,3 +44,5 @@ export function puntiQuarta(codice: string): PuntiQuarta {
 }
 /** Overlay in cui il giocatore cammina, nella quinta generazione. */
 export const passeggiata = (codice: string) => (codice.startsWith("IRB") || codice.startsWith("IRA") ? 21 : 36);
+/** Overlay con gli strumenti registrati e l'avvio degli script, nella quinta generazione. */
+export const eventi = (codice: string) => (codice.startsWith("IRB") || codice.startsWith("IRA") ? 10 : 12);

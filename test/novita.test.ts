@@ -2,32 +2,40 @@
 import { describe, expect, it } from "vitest";
 import { scriviU16, scriviU32, u16, u32, uguali, type Byte } from "../src/core/binario.ts";
 import { leggiCodice } from "../src/core/codice.ts";
+import { chiudiBlz } from "../src/core/compressione.ts";
 import { apriNarc, type Narc } from "../src/core/narc.ts";
 import { apriRom, idDi, leggiFile } from "../src/core/nds.ts";
+import { apriOverlay } from "../src/core/overlay.ts";
 import { arrivoDi, chiama, modello, trovaTutti, trovaUno } from "../src/core/thumb.ts";
 import {
   applica, barreVeloci, corsaQuarta, corsaQuinta, LETTERE_PER_VOLTA, mnDimenticabili, mnDimenticabiliQuinta, mtInfinite, testiQuarta, testiQuinta,
 } from "../src/dati/comodita.ts";
 import { cercasfideConBox, compagnoConBox, tastoConBox } from "../src/dati/box-ovunque.ts";
+import { conScriptDelBox, numeriDelFile, puntiBox, scriptDelPc, tastoYConBox } from "../src/dati/box-quinta.ts";
 import { cambiaNomiNellaFrase, CODICI_QUARTA, CODICI_QUINTA } from "../src/dati/dialoghi.ts";
 import { leggiOggetti } from "../src/dati/oggetti.ts";
-import { leggiEvoluzioni, leggiSpecie, LEGGENDARI } from "../src/dati/specie.ts";
+import { leggiEvoluzioni, leggiSpecie, LEGGENDARI, type Specie } from "../src/dati/specie.ts";
 import { leggiTestoQuarta } from "../src/dati/testo-quarta.ts";
 import { traduciStatistiche } from "../src/dati/quarta.ts";
+import { MT_QUARTA } from "../src/dati/mosse.ts";
 import { puntiQuarta } from "../src/giochi/comodita.ts";
 import { oggettiDi, scambiDi } from "../src/giochi/luoghi-nascosti.ts";
 import { PROFILI, TUTTI_I_PROFILI } from "../src/giochi/profili.ts";
 import { PROFILI_QUARTA } from "../src/giochi/quarta.ts";
 import { TESTI } from "../src/i18n/lingua.ts";
+import type { Famiglie } from "../src/random/famiglie.ts";
 import { generaRom } from "../src/random/genera.ts";
 import { mescolaIdentita, STATISTICHE_QUARTA, STATISTICHE_QUINTA, uovaRapide } from "../src/random/identita.ts";
 import { mescolaOggetti, numeroMt } from "../src/random/oggetti.ts";
-import { CAOS, codiceDa, COMODITA, EXTRA, giaCosi, NOMI_EXTRA, opzioniDa, PREDEFINITE, type Extra, type Opzioni } from "../src/random/opzioni.ts";
+import { CAOS, codiceAttuale, codiceDa, COMODITA, EXTRA, giaCosi, NOMI_EXTRA, opzioniDa, PREDEFINITE, type Extra, type Opzioni } from "../src/random/opzioni.ts";
 import { mancate, testoRiepilogo } from "../src/random/riepilogo.ts";
+import { casuale } from "../src/random/rng.ts";
+import { preparaRitmo, quantiDelTipo } from "../src/random/un-tipo.ts";
 import * as cinque from "./dati-finti.ts";
 import * as quattro from "./dati-quarta.ts";
 import { fintoNarc } from "./finta-rom.ts";
 import { esegui, type Partita } from "./storia-quarta.ts";
+import { BASE_CAMPO, BASE_EVENTI, CREA, DOMANDA, FILE_PC, FUNZIONI, PRIMO, scriptPc, tastoY } from "./tasto-y.ts";
 
 const opzioni = (altro: Partial<Opzioni>): Opzioni => ({ ...PREDEFINITE, seme: "NOVITA", ...altro });
 const esadecimale = (testo: string) => Uint8Array.from(testo.trim().split(/\s+/).map((x) => parseInt(x, 16)));
@@ -37,7 +45,7 @@ describe("codice da condividere", () => {
   it("resta quello di sempre senza novità, e con le novità si rilegge uguale", () => {
     expect(codiceDa(opzioni({}))).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.NOVITA");
     const con = opzioni({ extra: ["mn", "testi", "oggetti"], tema: 10 });
-    expect(codiceDa(con)).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CMIO.T10.NOVITA");
+    expect(codiceDa(con)).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CMIO.T10.V2.NOVITA");
     expect(opzioniDa(codiceDa(con))).toEqual(con);
     for (const e of NOMI_EXTRA) expect(opzioniDa(codiceDa(opzioni({ extra: [e] })))?.extra).toEqual([e]);
     expect(opzioniDa(codiceDa(opzioni({ extra: [...NOMI_EXTRA], tema: 0, starter: "scelti", starterScelti: [1, 4, 7] })))?.extra).toEqual(NOMI_EXTRA);
@@ -337,6 +345,116 @@ describe("Box sempre a portata di mano", () => {
 });
 
 /** Platino finto con tutto ciò che serve alle novità. */
+describe("Box sempre con te: Nero, Bianco e seguiti", () => {
+  const caricati = (y = tastoY()) => [{ dati: y.eventi, base: BASE_EVENTI }, { dati: y.campo, base: BASE_CAMPO }] as const;
+  it("trova i punti del tasto Y, con o senza spazio in più sulla pila", () => {
+    for (const pila of [0, 4, 12]) {
+      const y = tastoY({ pila });
+      const punti = puntiBox(...caricati(y))!;
+      expect(punti).toMatchObject({ domanda: DOMANDA, chiede: [0x200, 0x600], registri: 0xf8, pila, gioco: 5, crea: CREA, memoria: 0x15 });
+      const { eventi, campo } = tastoYConBox(punti, 10091);
+      const nuovo = applica(y.eventi, eventi);
+      // Chi contava gli strumenti passa dal pezzo nuovo, che li conta con la stessa funzione e conosce lo script.
+      expect(arrivoDi(nuovo, punti.conta)).toBe(DOMANDA);
+      expect(arrivoDi(nuovo, DOMANDA + 2)).toBe(FUNZIONI[3]! - BASE_EVENTI);
+      expect(arrivoDi(nuovo, DOMANDA + 22)).toBe(CREA);
+      expect(u32(nuovo, DOMANDA + 28)).toBe(10091);
+      expect(u16(nuovo, DOMANDA + 12)).toBe(0xb002 + pila / 4);
+      expect(nuovo.filter((b, i) => b !== y.eventi[i] && (i < DOMANDA || i >= DOMANDA + 32)).length).toBeLessThanOrEqual(4);
+      for (const pos of [0x200, 0x600]) expect([...applica(y.campo, campo).subarray(pos, pos + 6)]).toEqual([1, 0x20, 0xc0, 0x46, 0, 0x28]);
+    }
+  });
+  it("non tocca niente se qualcosa è diverso dal previsto", () => {
+    const cambiato = (fai: (y: ReturnType<typeof tastoY>) => void) => {
+      const y = tastoY();
+      fai(y);
+      return puntiBox(...caricati(y));
+    };
+    expect(cambiato((y) => { y.eventi[DOMANDA + 18] = 1; })).toBeNull();
+    expect(cambiato((y) => { y.eventi[DOMANDA + 33] = 0; })).toBeNull();
+    expect(cambiato((y) => { y.eventi.set(chiama(DOMANDA + 42, 0x100), DOMANDA + 42); })).toBeNull(); // un'altra catena di chiamate
+    expect(cambiato((y) => { y.campo[0x205] = 0; })).toBeNull();
+    expect(cambiato((y) => { y.eventi.set(chiama(0x600, DOMANDA), 0x600); })).toBeNull(); // qualcun altro fa la stessa domanda
+    expect(puntiBox(...caricati(tastoY({ chiamate: [] })))).toBeNull();
+  });
+  it("lo script nuovo si aggiunge in fondo e gli altri restano dove devono", () => {
+    const file = [new Uint8Array(8), scriptPc([2]), new Uint8Array(8), scriptPc()];
+    const eventi = caricati()[0];
+    const trova = (elenco: Byte[]) => scriptDelPc({ file: elenco } as Narc, eventi);
+    expect(trova(file)).toEqual({ file: FILE_PC, alNero: [420, 423], dalNero: [419, 423] });
+    // Due file uguali: vale quello che il gioco sa caricare ovunque. Se nessuno dei due ha una riga nella tabella, niente.
+    expect(trova([...file, scriptPc()])?.file).toBe(FILE_PC);
+    expect(trova([scriptPc(), scriptPc(), new Uint8Array(8), new Uint8Array(8)])).toBeNull();
+    // Il file del PC che apre il Box in meno modi, accanto a uno identico che non è nella tabella.
+    expect(trova([scriptPc([2]), new Uint8Array(8), new Uint8Array(8), scriptPc([0, 2])])?.file).toBe(FILE_PC);
+    // Le dissolvenze si copiano da lì, anche se il gioco le scrive in un altro modo; se mancano, niente.
+    const altre = { alNero: [179, 3, 0, 16, 2, 180], dalNero: [179, 3, 16, 0, 2, 180] };
+    expect(trova([...file.slice(0, 3), scriptPc(undefined, altre)])).toEqual({ file: FILE_PC, ...altre });
+    expect(trova([...file.slice(0, 3), scriptPc(undefined, { alNero: [46], dalNero: [47] })])).toBeNull();
+    expect(numeriDelFile(caricati()[0], FILE_PC)).toMatchObject({ primo: PRIMO, ultimo: PRIMO + 9 });
+    expect(numeriDelFile(caricati()[0], 77)).toBeNull();
+    const vecchio = scriptPc();
+    const { file: nuovo, posto } = conScriptDelBox(vecchio, trova(file)!)!;
+    expect(posto).toBe(1);
+    const inizio = (d: Uint8Array, voce: number) => voce * 4 + 4 + u32(d, voce * 4);
+    expect([...nuovo.subarray(inizio(nuovo, 0), inizio(nuovo, 0) + 40)]).toEqual([...vecchio.subarray(inizio(vecchio, 0), inizio(vecchio, 0) + 40)]);
+    expect(eseguiQuinta(nuovo, inizio(nuovo, 1), 1)).toEqual(["ferma", "al nero", "attende", "box 2", "dal nero", "attende", "chiude", "libera"]);
+    expect(eseguiQuinta(nuovo, inizio(nuovo, 1), 0)).toEqual(["ferma", "chiude", "libera"]); // ancora nessun Pokémon
+    expect(conScriptDelBox(new Uint8Array(4), trova(file)!)).toBeNull();
+  });
+  it("in una ROM intera entra tutto insieme, o niente", async () => {
+    for (const profilo of PROFILI.filter((p) => p.codice.endsWith("I"))) {
+      const primi = profilo.codice.startsWith("IRB") || profilo.codice.startsWith("IRA");
+      const [a, b] = primi ? [10, 21] : [12, 36];
+      const y = tastoY();
+      const script = [new Uint8Array(8), new Uint8Array(8), new Uint8Array(8), scriptPc()];
+      const crea = (eventi: Byte) => generaRom(new Blob([cinque.romDiGioco(profilo, { [profilo.archivi.script]: script }, {
+        [a!]: [chiudiBlz(eventi), true], [b!]: [chiudiBlz(y.campo), true],
+      }, { [a!]: BASE_EVENTI, [b!]: BASE_CAMPO })]), opzioni({ extra: ["box"] }));
+      const { rom, riepilogo } = await crea(y.eventi);
+      expect(riepilogo.comodita).toEqual({ fatte: ["box"], mancate: [] });
+      const nuova = await apriRom(rom);
+      const [eventi, campo] = [await apriOverlay(nuova, a!), await apriOverlay(nuova, b!)];
+      expect([eventi.base, u32(eventi.dati, DOMANDA + 28)]).toEqual([BASE_EVENTI, PRIMO + 1]);
+      expect(u16(campo.dati, 0x200)).toBe(0x2001);
+      expect(apriNarc(await leggiFile(nuova, idDi(nuova, profilo.archivi.script))).file[3]!.length).toBeGreaterThan(80);
+
+      const guasto = await crea(new Uint8Array(0x2000));
+      expect(guasto.riepilogo.comodita).toEqual({ fatte: [], mancate: ["box"] });
+      expect(uguali((await apriOverlay(await apriRom(guasto.rom), b!)).dati, y.campo)).toBe(true);
+    }
+  });
+});
+/** Segue lo script come farebbe il gioco, solo per i comandi che servono qui. */
+function eseguiQuinta(d: Uint8Array, inizio: number, squadra: number): string[] {
+  const visto: string[] = [];
+  let [pos, a, b] = [inizio, 0, 0];
+  const legge = () => { pos += 2; return u16(d, pos - 2); };
+  let variabile = 0;
+  let uguale = false;
+  for (let passi = 0; passi < 50; passi++) {
+    const comando = legge();
+    if (comando === 2) return visto;
+    if (comando === 46) visto.push("ferma");
+    else if (comando === 47) visto.push("libera");
+    else if (comando === 48) visto.push("chiude");
+    else if (comando === 419) visto.push("dal nero");
+    else if (comando === 420) visto.push("al nero");
+    else if (comando === 423) visto.push("attende");
+    else if (comando === 259) { legge(); legge(); variabile = squadra; }
+    else if (comando === 9) { legge(); a = variabile; }
+    else if (comando === 8) b = legge();
+    else if (comando === 17) { expect(legge()).toBe(1); uguale = a === b; }
+    else if (comando === 31) {
+      expect(d[pos]).toBe(0xff);
+      const salto = u32(d, pos + 1) | 0;
+      pos += 5 + (uguale ? salto : 0);
+    } else if (comando === 335) { legge(); visto.push(`box ${legge()}`); }
+    else throw new Error(`Comando ${comando} in ${pos}`);
+  }
+  throw new Error("Lo script non finisce.");
+}
+
 const platino = PROFILI_QUARTA.find((p) => p.codice === "CPUI")!;
 const SCAMBI: [chiesto: number, dato: number][] = [[66, 63], [418, 441], [308, 93], [456, 129]];
 const OGGETTI = Array.from({ length: 330 }, (_, i) => [17, 18, 50, 26, 78, 328 + (i % 90), 92, 109][i % 8]!);
@@ -399,6 +517,12 @@ describe("una ROM intera con tutte le novità", () => {
     expect(a.length).toBe(330 - 5 + 257);
     expect(b.filter((p, i) => p.id !== a[i]!.id).length).toBe(riepilogo.altri.oggetti!.quanti);
     expect(riepilogo.altri.oggetti!.quanti).toBeGreaterThan(400);
+    // Le istruzioni usano il numero della MT (da 1 a 92), non quello dello strumento, e dicono la mossa giusta.
+    const spostate = a.flatMap((p, i) => (numeroMt(p.id) >= 0 && p.id !== b[i]!.id ? [{ da: numeroMt(p.id), a: numeroMt(b[i]!.id) }] : []));
+    expect(spostate.length).toBeGreaterThan(20);
+    const ordina = (x: { da: number; a: number }[]) => x.map((m) => `${m.da}>${m.a}`).sort();
+    expect(ordina(riepilogo.altri.oggetti!.mt)).toEqual(ordina(spostate));
+    for (const m of riepilogo.altri.oggetti!.mt) expect(m.mossa).toBe(MT_QUARTA[m.a]);
     expect(riepilogo.identita.length).toBe(493);
 
     for (const lingua of ["it", "en"] as const) {
@@ -441,16 +565,66 @@ describe("una ROM intera con tutte le novità", () => {
 });
 
 describe("sfida: un solo tipo", () => {
-  it("ogni zona con dell'erba ha almeno un Pokémon di quel tipo", async () => {
-    for (const tema of [10, 15]) {
-      const { riepilogo } = await generaRom(new Blob([cinque.romDiGioco()]), opzioni({ tema }));
-      const { atlante } = await generaRom(new Blob([cinque.romDiGioco()]), opzioni({ tema }));
-      const tipi = (id: number) => atlante.tipi[id]!;
-      const conTerra = riepilogo.zone.filter((z) => z.cambi.some((c) => !c.acqua));
-      expect(conTerra.length).toBeGreaterThan(5);
-      const giuste = conTerra.filter((z) => z.cambi.some((c) => !c.acqua && tipi(c.a).includes(tema)));
-      expect(giuste.length / conTerra.length).toBeGreaterThan(0.95);
+  const viaggio = Array.from({ length: 8 }, (_, t) => ({
+    tipo: null, zone: Array.from({ length: 8 }, (_, i) => t * 8 + i), luoghi: Array.from({ length: 8 }, (_, i) => [t * 8 + i]),
+  }));
+  const finte = Array.from({ length: 41 }, (_, id) => ({ id, tipi: [id % 2 ? 9 : 10], forza: 300 } as unknown as Specie));
+  const famiglie = { famiglia: finte.map((s) => s.id), livelloMinimo: finte.map((s) => (s.id > 30 ? 30 : 1)), speciali: new Set<number>() } as unknown as Famiglie;
+  const ritmo = (seme: string, tipo = 9, acqua = false) => preparaRitmo(tipo, viaggio, finte.slice(1), famiglie, () => acqua, casuale(seme, "prova"));
+
+  it("qualche luogo resta vuoto, ma mai all'inizio e mai due di fila", () => {
+    const quanti = Array.from({ length: 40 }, (_, s) => {
+      const vuote = [...ritmo(`S${s}`).vuote].sort((a, b) => a - b);
+      expect(vuote.every((z) => z >= 8)).toBe(true);
+      expect(vuote.every((z, i) => i === 0 || z - vuote[i - 1]! >= 3)).toBe(true);
+      for (let t = 0; t < 8; t++) expect(vuote.filter((z) => Math.floor(z / 8) === t).length).toBeLessThanOrEqual(2);
+      return vuote.length;
+    });
+    expect(Math.min(...quanti)).toBeGreaterThan(3);
+    expect(Math.max(...quanti)).toBeLessThanOrEqual(14);
+    expect(ritmo("S1", 10, true).vuote.size).toBe(0); // sfida Acqua, dove si può nuotare
+  });
+
+  it("le famiglie arrivano un po' alla volta, solo al livello giusto, e alla fine ci sono tutte", () => {
+    const r = ritmo("S1");
+    const arrivate = () => finte.filter((s) => s.id > 0 && s.tipi.includes(9) && r.arrivata(s)).length;
+    const andamento = Array.from({ length: 64 }, (_, zona) => { r.entra(zona, 3 + zona); return arrivate(); });
+    expect(andamento[0]).toBe(6); // tre su dieci
+    expect(andamento[20]).toBeLessThan(13);
+    expect(andamento[63]).toBe(20);
+    expect(andamento.every((n, i) => i === 0 || (n >= andamento[i - 1]! && n - andamento[i - 1]! <= 1))).toBe(true);
+    const basso = ritmo("S1");
+    basso.entra(63, 5);
+    expect(finte.some((s) => s.id > 30 && basso.arrivata(s))).toBe(false);
+  });
+
+  it("quanti per luogo: tanti, ma non più di due su tre e non sempre gli stessi", () => {
+    expect([quantiDelTipo(10, 0), quantiDelTipo(10, 1), quantiDelTipo(10, 6), quantiDelTipo(10, 40), quantiDelTipo(1, 40)]).toEqual([0, 1, 3, 7, 1]);
+  });
+
+  it("in un gioco intero ce n'è in quasi tutti i luoghi, molti più che senza sfida, e mai un luogo vuoto all'inizio", async () => {
+    for (const [tema, percorsi] of [[9, 3], [15, 4], [5, 5]] as const) {
+      const conta = async (o: Partial<Opzioni>) => {
+        const { riepilogo, atlante, profilo } = await generaRom(new Blob([cinque.romDiGioco()]), opzioni({ percorsi, ...o }));
+        const inizio = new Set(profilo.tappe[0]!.luoghi.flat());
+        const terra = riepilogo.zone.map((z) => ({ zona: z.zona, specie: z.cambi.filter((c) => !c.acqua).map((c) => c.a) })).filter((z) => z.specie.length > 0);
+        const quanti = terra.map((z) => ({ ...z, suoi: z.specie.filter((id) => atlante.tipi[id]!.includes(tema)).length }));
+        return { quanti, inizio, parte: quanti.reduce((n, z) => n + z.suoi, 0) / quanti.reduce((n, z) => n + z.specie.length, 0) };
+      };
+      const [senza, con] = [await conta({}), await conta({ tema })];
+      expect(con.parte).toBeGreaterThan(senza.parte * 2);
+      const vuoti = con.quanti.filter((z) => z.suoi === 0);
+      expect(vuoti.length / con.quanti.length).toBeLessThan(0.25);
+      expect(vuoti.some((z) => con.inizio.has(z.zona))).toBe(false);
     }
+  });
+
+  it("con i selvatici originali non cambia niente, e il codice ha la sua versione", async () => {
+    const zone = async (o: Partial<Opzioni>) => (await generaRom(new Blob([cinque.romDiGioco()]), opzioni({ percorsi: 1, ...o }))).riepilogo.zone;
+    expect(await zone({ tema: 9 })).toEqual(await zone({}));
+    expect(codiceAttuale(codiceDa(opzioni({ tema: 9 })))).toBe(true);
+    expect(codiceAttuale(codiceDa(opzioni({})))).toBe(true);
+    expect(codiceAttuale("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.T9.SEME")).toBe(false); // prima delle regole nuove
   });
 });
 

@@ -14,7 +14,7 @@ Il randomizer per i giochi Pokémon: una pagina web in italiano e inglese che ri
 - **Pokémon selvatici** distribuiti con criterio: poche ripetizioni, niente di troppo forte all'inizio.
 - **Squadre avversarie** casuali oppure studiate, ogni tanto con una strategia come pioggia o Distortozona.
 - **Evoluzioni senza scambi** e negozi riforniti; starter nuovi, anche scelti da te; un Pokémon in regalo ogni due palestre.
-- **Comodità**, spente in partenza: MN dimenticabili, MT infinite, corsa dall'inizio, testi istantanei, barre dei PS veloci, uova rapide e, nella quarta generazione, il Box sempre con te.
+- **Comodità**, spente in partenza: MN dimenticabili, MT infinite, corsa dall'inizio, testi istantanei, barre dei PS veloci, uova rapide e Box sempre con te.
 - **Più sorprese**: scambi con i personaggi, oggetti a terra, abilità e tipi casuali, sfida con un solo tipo.
 - **Le mie partite**, una pagina per ogni ROM creata: chi si trova in ogni percorso, livello massimo prima del prossimo boss, dove cercare un Pokémon e come evolve. Con le regole **Nuzlocke**, se vuoi: catture, cimitero, tentativi.
 - **Lettura del salvataggio**: medaglie, tempo, squadra e Box si segnano da soli. Partite, sfide con gli amici e catture restano solo sul tuo dispositivo.

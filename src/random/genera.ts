@@ -153,7 +153,7 @@ export async function generaRom(
   const zoneSpeciali = new Map(speciali?.zone.map((z, i) => [quanteZone + i, z]));
   incontri.file.push(...[...zoneSpeciali.values()].map((z) => z.dati));
   const zone = generaPercorsi(
-    incontri, specie, o, luoghi.map((tratto, i) => ({ zone: tratto.flat(), tipo: tipi[i]! })),
+    incontri, specie, o, luoghi.map((tratto, i) => ({ zone: tratto.flat(), luoghi: tratto, tipo: tipi[i]! })),
     new Set([...zoneSpeciali].flatMap(([zona, { premio }]) => (premio ? [zona] : []))),
   );
   avanza(PRIMA_DELLE_LOTTE);
@@ -281,7 +281,7 @@ export async function generaRom(
     : { fatte: [], mancate: [], nelCodice: [] };
   if (o.extra.includes("uova")) comodita.fatte.push("uova");
   if (o.extra.includes("box")) {
-    const box = await mettiBox(contesto, linguaDeiTesti(testi, profilo));
+    const box = await mettiBox(contesto, linguaDeiTesti(testi, profilo), altri);
     (box ? comodita.fatte : comodita.mancate).push("box");
     comodita.nelCodice.push(...box ?? []);
   }

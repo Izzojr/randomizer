@@ -1,10 +1,15 @@
 // Prova tutte le novità insieme su una ROM vera e dice quali entrano. Per quelle che mancano aggiunge il minimo che serve a
 // capire perché: quante volte compare ogni forma attesa e poche decine di byte attorno al punto previsto.
 import { leggiCodice } from "../core/codice.ts";
-import { u32 } from "../core/binario.ts";
+import { u16, u32 } from "../core/binario.ts";
 import { ispeziona } from "../core/ispezione.ts";
-import { modello, trovaTutti } from "../core/thumb.ts";
-import { puntiQuarta } from "../giochi/comodita.ts";
+import { apriNarc } from "../core/narc.ts";
+import { idDi, leggiFile, type Rom } from "../core/nds.ts";
+import { apriOverlay } from "../core/overlay.ts";
+import { arrivoDi, modello, trovaTutti } from "../core/thumb.ts";
+import { apertureDelBox, CI_SONO, numeriDelFile, puntiBox, SCRIPT_NON_ORA, scriptDelPc, type CodiceCaricato } from "../dati/box-quinta.ts";
+import { eventi, passeggiata, puntiQuarta } from "../giochi/comodita.ts";
+import type { ProfiloQuinta } from "../giochi/profili.ts";
 import { generaRom } from "../random/genera.ts";
 import { DIFFICOLTA, giaCosi, NOMI_EXTRA, PREDEFINITE, type Opzioni } from "../random/opzioni.ts";
 import { mancate } from "../random/riepilogo.ts";
@@ -22,11 +27,13 @@ const FORME: Record<4 | 5, Record<string, string>> = {
   5: { "controllo delle MN": "01 D1 01 20 70 47 59 1C 09 06", "attese del testo": "03 01 FE FC" },
 };
 
-export async function controllaNovita(file: Blob, verifica: Verifica, nota: (testo: string) => void): Promise<void> {
+export async function controllaNovita(
+  file: Blob, verifica: Verifica, nota: (testo: string) => void, starter: Opzioni["starter"] = "equilibrati",
+): Promise<void> {
   const { rom, profilo } = await ispeziona(file);
   const voci = TESTI.it.novita.voci;
-  const accese = NOMI_EXTRA.filter((e) => !giaCosi(e, profilo.generazione) && !(e === "box" && profilo.generazione === 5));
-  const opzioni: Opzioni = { ...PREDEFINITE, ...DIFFICOLTA.normale, extra: accese, starter: "equilibrati", regali: true, seme: "0000C0DE" };
+  const accese = NOMI_EXTRA.filter((e) => !giaCosi(e, profilo.generazione));
+  const opzioni: Opzioni = { ...PREDEFINITE, ...DIFFICOLTA.normale, extra: accese, starter, regali: true, seme: "0000C0DE" };
   const { rom: nuova, riepilogo: r } = await generaRom(file, opzioni);
   verifica("Creata e riletta con tutte le novità", (await ispeziona(nuova)).profilo.codice === profilo.codice, `${nuova.size} byte`);
 
@@ -38,6 +45,7 @@ export async function controllaNovita(file: Blob, verifica: Verifica, nota: (tes
   };
   for (const e of accese) verifica(voci[e].nome, !no.includes(e), dettagli[e] ?? "", true);
   if (no.length === 0) return;
+  if (profilo.generazione === 5 && no.includes("box")) await studiaTastoY(rom, profilo, nota);
 
   const { dati } = await leggiCodice(rom);
   nota(`       Codice principale: ${dati.length} byte, caricato a ${u32(rom.intestazione, 0x28).toString(16)}`);
@@ -50,5 +58,50 @@ export async function controllaNovita(file: Blob, verifica: Verifica, nota: (tes
     const punti = [...(no.includes("mt") && mt !== null ? [mt] : []), ...(no.includes("mn") ? mn : [])];
     for (const p of punti) nota(`       ${p.toString(16)}: ${esadecimale(dati.subarray(Math.max(0, p - PRIMA), p + DOPO))}`);
   }
+}
+/** Quinta generazione: come risponde il gioco al tasto Y. Dice quali pezzi si riconoscono e mostra l'inizio di quelli diversi. */
+async function studiaTastoY(rom: Rom, profilo: ProfiloQuinta, nota: (testo: string) => void): Promise<void> {
+  const [a, b] = [await apriOverlay(rom, eventi(profilo.codice)), await apriOverlay(rom, passeggiata(profilo.codice))];
+  const domande = trovaTutti(a.dati, CI_SONO);
+  const script = apriNarc(await leggiFile(rom, idDi(rom, profilo.archivi.script)));
+  const pc = scriptDelPc(script, a);
+  nota(`       Tasto Y: punti ${puntiBox(a, b) ? "trovati" : "diversi"}; domanda in ${domande.map((p) => p.toString(16)).join(" ") || "nessun posto"}; ` +
+    `basi ${a.base.toString(16)} e ${b.base.toString(16)}; script del PC ${pc?.file ?? -1}; numeri ${JSON.stringify(pc && numeriDelFile(a, pc.file))}`);
+  const mostra = (nome: string, { dati }: CodiceCaricato, pos: number, quanti: number) => (
+    nota(`       ${nome} ${pos.toString(16)}: ${esadecimale(dati.subarray(Math.max(0, pos), pos + quanti))}`));
+  for (const p of domande.slice(0, 2)) {
+    mostra("domanda", a, p, 96);
+    const arrivo = a.base + p - b.base;
+    for (const q of trovaTutti(b.dati, modello("BL")).filter((x) => arrivoDi(b.dati, x) === arrivo).slice(0, 3)) mostra("chi chiede", b, q - 8, 40);
+  }
+  let avvisi = 0;
+  for (let pos = 0; pos + 4 <= a.dati.length && avvisi < 2; pos += 4) {
+    if (u32(a.dati, pos) !== SCRIPT_NON_ORA) continue;
+    avvisi++;
+    mostra("avviso", a, pos - 56, 60);
+  }
+  // I file che aprono il Box: con quali voci, che numeri hanno e che cosa c'è appena prima e appena dopo.
+  for (const [i, f] of [...script.file.entries()].filter(([, f]) => apertureDelBox(f).length > 0).slice(0, 4)) {
+    const aperture = apertureDelBox(f);
+    const [prima, ultima] = [aperture[0]!.pos, aperture.at(-1)!.pos + 6];
+    nota(`       File ${i}: ${f.length} byte, ${contaScript(f)} script, voci ${aperture.map((x) => x.voce).join(" ")}, ` +
+      `numeri ${JSON.stringify(numeriDelFile(a, i))}, righe ${righeSimili(a.dati, i).join(" ") || "nessuna"}`);
+    nota(`       prima ${esadecimale(f.subarray(Math.max(0, prima - 40), prima))} dopo ${esadecimale(f.subarray(ultima, ultima + 40))}`);
+  }
+}
+/** Quante voci ha l'elenco in cima al file. */
+function contaScript(f: Uint8Array): number {
+  let n = 0;
+  while (n * 4 + 2 <= f.length && u16(f, n * 4) !== 0xfd13) n++;
+  return n;
+}
+/** Righe che potrebbero dare i numeri di quel file, anche se quelle vicine non tornano. */
+function righeSimili(dati: Uint8Array, file: number): string[] {
+  const trovate: string[] = [];
+  for (let pos = 0; pos + 10 <= dati.length && trovate.length < 4; pos += 2) {
+    const [primo, ultimo] = [u16(dati, pos), u16(dati, pos + 2)];
+    if (u16(dati, pos + 4) === file && primo >= 2000 && ultimo >= primo && ultimo < 0x4000) trovate.push(`${primo}-${ultimo}`);
+  }
+  return trovate;
 }
 const esadecimale = (d: Uint8Array) => Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");

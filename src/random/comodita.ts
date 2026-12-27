@@ -4,7 +4,7 @@ import { u32, type Byte } from "../core/binario.ts";
 import type { Codice } from "../core/codice.ts";
 import { ErroreRom } from "../core/errori.ts";
 import type { Rom } from "../core/nds.ts";
-import { cambiaOverlay } from "../core/overlay.ts";
+import { cambiaOverlay, segnaOverlay } from "../core/overlay.ts";
 import type { Pezzo } from "../core/patch.ts";
 import {
   applica, barreVeloci, corsaQuarta, corsaQuinta, mnDimenticabili, mnDimenticabiliQuinta, mtInfinite, testiQuarta, testiQuinta, type Ritocco,
@@ -73,9 +73,7 @@ export async function mettiComodita(
         esito.mancate.push(extra);
         continue;
       }
-      modifiche.set(fatto.id, fatto.dati);
-      const vecchio = altri.findIndex((p) => p.inizio === fatto.voce.inizio);
-      altri.splice(vecchio < 0 ? altri.length : vecchio, vecchio < 0 ? 0 : 1, fatto.voce);
+      segnaOverlay(fatto, modifiche, altri);
     }
     esito.nelCodice.push(...principale.map(([pos, dati]) => ({ inizio: codice.inizio + pos, dati: dati as Byte })));
     esito.fatte.push(extra);

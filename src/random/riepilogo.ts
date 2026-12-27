@@ -1,4 +1,4 @@
-import { nomeTappa, riempi, TESTI, type Lingua, type Testi } from "../i18n/lingua.ts";
+import { comeSiUsa, nomeTappa, riempi, TESTI, type Lingua, type Testi } from "../i18n/lingua.ts";
 import type { Riepilogo } from "./genera.ts";
 import { PREZZO_EVOLUZIONI } from "../dati/negozi.ts";
 import { strumentiPerEvolvere } from "./evoluzioni.ts";
@@ -159,7 +159,7 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it", link = ""): 
 
 /** Comodità, scambi e oggetti a terra: ognuno col suo paragrafo, seguito da una riga vuota. */
 function novita(r: Riepilogo, testi: Testi, nome: (id: number) => string): string[] {
-  const { voci, mancate: nonMesse, aprireIlBox, tema } = testi.novita;
+  const { voci, mancate: nonMesse, tema } = testi.novita;
   const t = testi.riepilogo.novita;
   const elenco = (quali: readonly Extra[]) => quali.map((e) => voci[e].nome).join(", ");
   const righe: string[] = [];
@@ -169,9 +169,8 @@ function novita(r: Riepilogo, testi: Testi, nome: (id: number) => string): strin
     righe.push(`${riempi(tema.regola, tipo)}. ${riempi(tema.testo, tipo)}`, "");
   }
   if (fatte.length > 0) {
-    righe.push(riempi(t.comodita, { elenco: elenco(COMODITA.filter((e) => fatte.includes(e))) }));
-    if (fatte.includes("box") && r.regione) righe.push(riempi(t.comoBox, { testo: aprireIlBox[r.regione] }));
-    righe.push("");
+    righe.push(t.comodita, ...COMODITA.filter((e) => fatte.includes(e))
+      .map((e) => riempi(t.comoda, { nome: voci[e].nome, testo: comeSiUsa(testi, e, r.regione) })), "");
   }
   const no = mancate(r);
   if (no.length > 0) righe.push(riempi(nonMesse, { elenco: elenco(no) }), "");

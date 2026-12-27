@@ -108,8 +108,12 @@ export const nuovoSeme = () =>
  * (lo controlla `test/motore.test.ts`). Così chi incolla un codice vecchio lo viene a sapere.
  */
 export const MOTORE: number = 1;
+/** Versione per la sfida "un solo tipo", che ha i suoi generatori: gli altri codici restano com'erano. */
+export const MOTORE_TIPO: number = 2;
 /** Versione che ha creato un codice: i primi non la dicono. */
 export const motoreDi = (codice: string) => Number(/\.V(\d{1,3})\.[^.]+$/.exec(codice.trim())?.[1] ?? 1);
+/** Vero se quel codice oggi dà ancora la stessa partita. */
+export const codiceAttuale = (codice: string) => motoreDi(codice) === (/\.T\d+\./.test(codice) ? MOTORE_TIPO : MOTORE);
 
 /** Codice da condividere: stesso codice e stessa ROM di partenza = stesso risultato. */
 export function codiceDa(o: Opzioni): string {
@@ -127,7 +131,7 @@ export function codiceDa(o: Opzioni): string {
     // Senza novità il codice resta quello di sempre.
     ...(o.extra.length > 0 ? [`C${NOMI_EXTRA.filter((e) => o.extra.includes(e)).map((e) => EXTRA[e]).join("")}`] : []),
     ...(o.tema !== null ? [`T${o.tema}`] : []),
-    ...(MOTORE > 1 ? [`V${MOTORE}`] : []),
+    ...[o.tema === null ? MOTORE : MOTORE_TIPO].filter((v) => v > 1).map((v) => `V${v}`),
     o.seme,
   ].join(".");
 }

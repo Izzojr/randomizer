@@ -5,19 +5,23 @@ import type { Codice } from "../core/codice.ts";
 import { ErroreRom } from "../core/errori.ts";
 import { apriNarc, salvaNarc, type Narc } from "../core/narc.ts";
 import { leggiFile, type Rom } from "../core/nds.ts";
+import { apriOverlay, cambiaOverlay, segnaOverlay } from "../core/overlay.ts";
 import { puoCrescere, type Pezzo } from "../core/patch.ts";
 import { cercasfideConBox, compagnoConBox, tastoConBox } from "../dati/box-ovunque.ts";
+import { conScriptDelBox, numeriDelFile, puntiBox, scriptDelPc, tastoYConBox, type CodiceCaricato } from "../dati/box-quinta.ts";
+import { applica, type Ritocco } from "../dati/comodita.ts";
 import type { DatiMosse } from "../dati/mosse.ts";
 import { leggiOggetti, scriviOggetti } from "../dati/oggetti.ts";
 import { cambiaDialoghi, leggiScambi, scriviScambio, siPuoCambiare, type Scambio } from "../dati/scambi.ts";
 import type { Specie } from "../dati/specie.ts";
 import { leggiTesto } from "../dati/testo.ts";
 import { righeQuarta, senzaFine } from "../dati/testo-quarta.ts";
+import { eventi, passeggiata } from "../giochi/comodita.ts";
 import { generazioneDi } from "../giochi/generazioni.ts";
 import { oggettiDi, scambiDi } from "../giochi/luoghi-nascosti.ts";
 import type { Profilo } from "../giochi/profili.ts";
 import type { Famiglie } from "./famiglie.ts";
-import { mescolaOggetti, type MtSpostata } from "./oggetti.ts";
+import { mescolaOggetti, numeroMt, type MtSpostata } from "./oggetti.ts";
 import type { Opzioni } from "./opzioni.ts";
 import { mescolaScambi } from "./scambi.ts";
 
@@ -61,7 +65,7 @@ export async function cambiaATerra(banco: Banco, mosse: DatiMosse): Promise<NonN
   const nascosti = scriviOggetti(script, posti);
   modifiche.set(id, salvaNarc(script));
   return {
-    quanti: cambiati.quanti, mt: cambiati.mt.map((x) => ({ ...x, mossa: mosse.mt[x.a] ?? 0 })),
+    quanti: cambiati.quanti, mt: cambiati.mt.map(({ da, a }) => ({ da: numeroMt(da), a: numeroMt(a), mossa: mosse.mt[numeroMt(a)] ?? 0 })),
     nelCodice: codice ? nascosti.map((p) => {
       const dati = new Uint8Array(2);
       scriviU16(dati, 0, p.id);
@@ -70,13 +74,11 @@ export async function cambiaATerra(banco: Banco, mosse: DatiMosse): Promise<NonN
   };
 }
 
-/**
- * Il Box sempre a portata di mano. Restituisce le modifiche al codice principale, oppure null se in questa ROM non si può:
- * nella quinta generazione non è ancora possibile.
- */
-export async function mettiBox(banco: Banco, lingua: string): Promise<Pezzo[] | null> {
+/** Il Box sempre a portata di mano. Restituisce le modifiche al codice principale, oppure null se in questa ROM non si può. */
+export async function mettiBox(banco: Banco, lingua: string, altri: Pezzo[]): Promise<Pezzo[] | null> {
   const { rom, profilo, codice, modifiche } = banco;
-  if (profilo.generazione === 5 || !codice) return null;
+  if (profilo.generazione === 5) return await boxQuinta(banco, altri) ? [] : null;
+  if (!codice) return null;
   const script = await apriAdesso(banco, profilo.script);
   if (!script) return null;
   if (profilo.regione === "sinnoh") {
@@ -92,6 +94,35 @@ export async function mettiBox(banco: Banco, lingua: string): Promise<Pezzo[] | 
   modifiche.set(script[0], salvaNarc(script[1]));
   modifiche.set(testi[0], pronti);
   return [];
+}
+
+/** Nella quinta generazione il tasto Y sta in due overlay, che vanno cambiati insieme, e lo script in quello del PC. */
+async function boxQuinta({ rom, profilo, modifiche }: Banco, altri: Pezzo[]): Promise<boolean> {
+  if (profilo.generazione !== 5) return false;
+  const script = await apriAdesso({ rom, modifiche }, profilo.archivi.script);
+  if (!script) return false;
+  const numeri = [eventi(profilo.codice), passeggiata(profilo.codice)] as const;
+  try {
+    const [a, b] = await Promise.all(numeri.map((n) => apriOverlay(rom, n, { modifiche, altri }))) as [CodiceCaricato, CodiceCaricato];
+    const punti = puntiBox(a, b);
+    const pc = scriptDelPc(script[1], a);
+    const suoi = pc && numeriDelFile(a, pc.file);
+    const nuovo = pc && conScriptDelBox(script[1].file[pc.file]!, pc);
+    if (!punti || !suoi || !nuovo || suoi.primo + nuovo.posto > suoi.ultimo) return false;
+    script[1].file[pc.file] = nuovo.file;
+    const pronto = salvaNarc(script[1]);
+    if (!await puoCrescere(rom, script[0], pronto.length)) return false;
+    const ritocchi = tastoYConBox(punti, suoi.primo + nuovo.posto);
+    const cambia = (n: number, r: Ritocco[]) => cambiaOverlay(rom, n, (c) => applica(c, r), { modifiche, altri });
+    const fatti = await Promise.all([cambia(numeri[0], ritocchi.eventi), cambia(numeri[1], ritocchi.campo)]);
+    if (fatti.some((f) => !f)) return false;
+    for (const f of fatti) segnaOverlay(f!, modifiche, altri);
+    modifiche.set(script[0], pronto);
+    return true;
+  } catch (e) {
+    if (e instanceof ErroreRom) return false;
+    throw e;
+  }
 }
 
 export async function cambiaScambi(

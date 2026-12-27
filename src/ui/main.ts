@@ -1,10 +1,10 @@
 import { codiceErrore } from "../core/errori.ts";
 import { ispeziona } from "../core/ispezione.ts";
-import { LINGUE, riempi, TESTI, type Lingua, type Testi } from "../i18n/lingua.ts";
+import { comeSiUsa, LINGUE, riempi, TESTI, type Lingua, type Testi } from "../i18n/lingua.ts";
 import { livelloAllenatore } from "../random/livelli.ts";
 import {
-  AGGIUNTE_SCELTE, CAOS, COMODITA, DIFFICOLTA, ESPERIENZA_SCELTE, LEGGENDARI_SCELTE, LIVELLI, LIVELLI_LOTTE, MOTORE, NOMI_EXTRA,
-  PREDEFINITE, QUANTI_TIPI, STARTER_SCELTE, VARIAZIONI_LIVELLI, difficoltaDi, giaCosi, motoreDi, negoziDa, negoziRiforniti,
+  AGGIUNTE_SCELTE, CAOS, COMODITA, DIFFICOLTA, ESPERIENZA_SCELTE, LEGGENDARI_SCELTE, LIVELLI, LIVELLI_LOTTE, NOMI_EXTRA,
+  PREDEFINITE, QUANTI_TIPI, STARTER_SCELTE, VARIAZIONI_LIVELLI, codiceAttuale, difficoltaDi, giaCosi, negoziDa, negoziRiforniti,
   nuovoSeme, opzioniDa, type Difficolta, type Extra, type Livello, type LivelloLotte, type Opzioni,
 } from "../random/opzioni.ts";
 import { apriNarc } from "../core/narc.ts";
@@ -213,11 +213,9 @@ async function preparaStarter(rom: Rom, profilo: Profilo) {
   for (const nome of NOMI_EXTRA) {
     const { interruttore, aiuto } = novita[nome];
     const gia = giaCosi(nome, profilo.generazione);
-    const nonAncora = nome === "box" && profilo.generazione === 5;
-    interruttore.disabled = gia || nonAncora;
-    if (interruttore.disabled) interruttore.checked = gia;
-    scrivi(aiuto, () => (gia ? testi.novita.giaCosi : nonAncora ? testi.novita.nonAncora
-      : nome === "box" && profilo.generazione === 4 ? testi.novita.aprireIlBox[profilo.regione] : testi.novita.voci[nome].testo));
+    interruttore.disabled = gia;
+    if (gia) interruttore.checked = true;
+    scrivi(aiuto, () => (gia ? testi.novita.giaCosi : comeSiUsa(testi, nome, profilo.generazione === 4 ? profilo.regione : null)));
   }
   scrivi(trova("#regali-aiuto"), () => (profilo.generazione === 4 ? testi.regaliAiutoQuarta : testi.regaliAiuto));
   const elenco = (nomi ?? []).slice(0, generazione.ultimaSpecie + 1).map((nome, id) => ({ nome, id })).slice(1)
@@ -403,6 +401,7 @@ function aggiorna() {
     const quante = attuali.extra.filter((e) => quali.includes(e)).length + altre;
     return quante > 0 ? riempi(testi.novita.accese, { quante }) : "";
   };
+  trova("#tema-aiuto").textContent = testi.novita.tema[attuali.tema !== null && attuali.percorsi < 3 ? "fermo" : "aiuto"];
   trova("#comodita-quante").textContent = accese(COMODITA);
   trova("#sorprese-quante").textContent = accese(CAOS, attuali.tema === null ? 0 : 1);
   const attuale = difficoltaDi(attuali);
@@ -465,7 +464,7 @@ const tipoSolo = (tipo: number) => riempi(testi.novita.tema.regola, { tipo: test
 
 function daDove(testo: string): string {
   const numero = settimanaDelCodice(testo);
-  if (motoreDi(testo) !== MOTORE) return testi.daCodiceVecchio;
+  if (!codiceAttuale(testo)) return testi.daCodiceVecchio;
   return numero ? riempi(testi.settimana.finale, { numero }) : testi.daCodice;
 }
 /** Vero se chi ha accettato la sfida della settimana ha poi toccato una scelta: non è più la partita di tutti. */
@@ -527,7 +526,7 @@ function mostraInvito() {
   const avvisi = !uguale ? []
     : mia && romScelta && romScelta !== mia ? [riempi(testi.diario.rifaiAltra, { gioco: nomeCompleto })]
     : giocoScelto && versione && giocoScelto !== gioco ? [riempi(testi.invito.altroGioco, { gioco: testi[versione[1]] })]
-    : motoreDi(suo) !== MOTORE ? [mia ? testi.diario.spazioVecchia : testi.invito.altraVersione] : [];
+    : !codiceAttuale(suo) ? [mia ? testi.diario.spazioVecchia : testi.invito.altraVersione] : [];
   if (numero) {
     const tasti = crea("div", "", "codice");
     tasti.append(bottone(crea, testi.settimana.ripenso, ripensaci));
@@ -553,7 +552,7 @@ function leggiInvito(arriva?: Event) {
 /** Dal diario: la stessa ROM di prima, senza averla dovuta conservare. */
 function rifai(gioco: string, suo: string) {
   accogli({ gioco: gioco.slice(0, 3), codice: suo, opzioni: opzioniDa(suo)!, mia: gioco });
-  const pronta = romScelta === gioco && motoreDi(suo) === MOTORE;
+  const pronta = romScelta === gioco && codiceAttuale(suo);
   guida.vai("crea", pronta ? "finale" : "gioco");
   if (pronta) modulo.requestSubmit();
 }

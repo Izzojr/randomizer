@@ -6,7 +6,7 @@ import { leggiSalvataggio, PESO_MASSIMO, type Avanzamento } from "../dati/salvat
 import { TUTTI_I_PROFILI } from "../giochi/profili.ts";
 import { nomeTappa, riempi, type Testi } from "../i18n/lingua.ts";
 import type { Atlante, Luogo, Presenza } from "../random/atlante.ts";
-import { MOTORE, motoreDi, opzioniDa } from "../random/opzioni.ts";
+import { codiceAttuale, opzioniDa } from "../random/opzioni.ts";
 import { regoleDi } from "../random/settimana.ts";
 import { bottone, sceltaFile, type Crea } from "./campi.ts";
 import {
@@ -171,7 +171,7 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
   /** Al posto di percorsi e ricerca, finché mancano i dati della partita. */
   function serveLaRom(): HTMLElement {
     const el = crea("section", "", "avviso-partita");
-    if (motoreDi(p.codice) !== MOTORE) {
+    if (!codiceAttuale(p.codice)) {
       el.append(crea("h3", t.manca.titolo), crea("p", t.manca.vecchia));
       return el;
     }
@@ -715,7 +715,7 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
     }
 
     const codice = crea("code", p.codice);
-    const attuale = motoreDi(p.codice) === MOTORE;
+    const attuale = codiceAttuale(p.codice);
     const altro = crea("div", "", "codice");
     altro.append(tasto(d.rifai, () => a.rifai(p.gioco, p.codice)), a.tastoCopia(() => testi.condividi.copia, () => a.link(p.gioco, p.codice), codice),
       tasto(d.togli, () => { if (confirm(d.togliSicuro)) a.togli(); }, "togli"));

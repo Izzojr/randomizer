@@ -18,6 +18,7 @@ const ROM = {
 };
 const NORMALE = "P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CODICE";
 const DIFFICILE = "P4.L3.E1.G1.W20.X0.A0.N1.R0.S0.CODICE";
+const UN_TIPO = "P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.T9.V2.CODICE";
 
 /** Impronta di ciò che si incontra in quella partita: specie e livelli di selvatici e allenatori. */
 async function impronta(gioco: keyof typeof ROM, codice: string) {
@@ -27,10 +28,11 @@ async function impronta(gioco: keyof typeof ROM, codice: string) {
 
 describe("codici già condivisi", () => {
   // Se questo test fallisce, le partite con i codici vecchi sono cambiate. Se è voluto,
-  // aumenta MOTORE in `src/random/opzioni.ts` e aggiorna le impronte.
+  // aumenta MOTORE (o MOTORE_TIPO) in `src/random/opzioni.ts` e aggiorna le impronte.
   it.each([
     ["Nero 2", NORMALE, "dced2a8da0a205bf"], ["Nero 2", DIFFICILE, "aae2b6025076151c"], ["Platino", NORMALE, "a0f7619851024baf"],
     ["Platino", DIFFICILE, "14b180756111a391"], ["HeartGold", NORMALE, "bbfe3ca982d2e1c4"], ["HeartGold", DIFFICILE, "9c224499ef882e0a"],
+    ["Nero 2", UN_TIPO, "4b94c6c8a06a51c2"], ["Platino", UN_TIPO, "f7d7afe831a2f1f4"], ["HeartGold", UN_TIPO, "8989e00d2e79f1ae"],
   ] as const)("%s, %s: sempre la stessa partita", async (gioco, codice, attesa) => {
     expect(await impronta(gioco, codice)).toBe(attesa);
   });

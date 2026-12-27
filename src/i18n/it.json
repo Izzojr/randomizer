@@ -44,7 +44,7 @@
   "lotte": "Allenatori",
   "consigliato": "consigliato",
   "evoluzioni": "Evoluzioni senza scambi",
-  "evoluzioniAiuto": "Kadabra, Haunter, Onix e gli altri si evolvono senza scambi: niente più amici da rincorrere. 🤝 Come fare è scritto nelle istruzioni, che scarichi insieme alla ROM.",
+  "evoluzioniAiuto": "Kadabra, Haunter, Onix e gli altri si evolvono senza scambi: niente più amici da rincorrere. 🤝 Di solito basta il livello 37, oppure salire di livello con lo strumento giusto in mano. L'elenco è nelle istruzioni, che scarichi insieme alla ROM.",
   "avanzate": "Opzioni avanzate",
   "leggendari": "Pokémon leggendari",
   "leggendariAiuto": "Di norma li trovi nell'erba solo con “Imprevedibili”, e in Hardcore li usa qualche boss del finale.",
@@ -291,8 +291,8 @@
       "potenziamento": "potenziamenti. Usa mosse come Danzaspada o Congiura: non lasciargli turni liberi."
     },
     "novita": {
-      "comodita": "COMODITÀ ATTIVE: {elenco}.",
-      "comoBox": "Come si apre il Box: {testo}",
+      "comodita": "COMODITÀ ATTIVE",
+      "comoda": "- {nome}: {testo}",
       "scambi": "SCAMBI CON I PERSONAGGI",
       "scambio": "Per {chiesto} ora ricevi {dato} (prima {prima}).",
       "scambioNuovo": "Per {chiesto} ora ricevi {dato} (prima chiedeva {chiestoPrima} e dava {prima}).",
@@ -307,7 +307,7 @@
     }
   },
   "aggiunte": "Squadre più numerose",
-  "aggiunteAiuto": "Quanti Pokémon in più hanno gli allenatori. Nelle prime lotte ci vanno piano. 😇",
+  "aggiunteAiuto": "Quanti Pokémon in più hanno gli allenatori. Con “In base alla difficoltà”, in Normale i boss ne hanno uno in più; in Difficile e Hardcore le squadre crescono durante il viaggio. Nelle prime lotte ci vanno piano. 😇",
   "aggiunteScelte": {
     "auto": "In base alla difficoltà",
     "nessuno": "Nessuno in più",
@@ -539,16 +539,23 @@
       "box": {
         "titolo": "Box sempre con te",
         "voci": {
-          "sinnoh": "Premi Y senza strumenti registrati e si apre il Box.",
-          "johto": "Parla al Pokémon che ti segue e ti chiede se aprire il Box.",
-          "unima unima2": "Non ancora: qui il tasto Y funziona in un altro modo e ci stiamo lavorando. 🔧"
+          "sinnoh": "Premi Y mentre cammini. Se il tasto apre già uno strumento, come la Bici, prima annulla la registrazione dalla Borsa.",
+          "johto": "Premi A davanti al Pokémon che ti segue e rispondi sì. Quando non ti segue, per esempio in bici o in acqua, usa il PC.",
+          "unima unima2": "Premi Y mentre cammini. Se hai strumenti registrati il tasto apre quelli: prima annulla la registrazione di tutti."
         }
       },
       "comodita": {
         "titolo": "Comodità",
         "voci": {
-          "sinnoh johto": "Le puoi accendere tutte, comprese MT infinite e barre dei PS veloci.",
-          "unima unima2": "MT infinite e barre dei PS veloci ci sono già. Le altre si accendono, tranne il Box."
+          "sinnoh johto": "Le puoi accendere tutte. MT infinite e barre dei PS veloci si notano soprattutto qui, dove mancavano.",
+          "unima unima2": "MT infinite e barre dei PS veloci ci sono già nel gioco originale. Le altre si accendono tutte."
+        }
+      },
+      "unTipo": {
+        "titolo": "Sfida: un solo tipo",
+        "voci": {
+          "sinnoh johto": "Il tipo più raro è Drago: solo 6 famiglie. Le rivedrai spesso, e qualcuna c'è già all'inizio.",
+          "unima unima2": "Il tipo più raro è Drago: solo 9 famiglie. Le rivedrai spesso, e qualcuna c'è già all'inizio."
         }
       },
       "prove": {
@@ -946,41 +953,40 @@
   "novita": {
     "comodita": {
       "titolo": "Comodità",
-      "aiuto": "Meno attese e meno fastidi. La sfida resta la stessa. 🛋️"
+      "aiuto": "Meno attese e meno fastidi, la sfida resta la stessa. 🛋️ Una volta accese funzionano da sole: se c'è un tasto da premere, lo trovi scritto qui sotto."
     },
     "sorprese": {
       "titolo": "Più sorprese",
-      "aiuto": "Per chi con l'erba alta non ne ha abbastanza. 🎲"
+      "aiuto": "Per chi con l'erba alta non ne ha abbastanza. 🎲 Conviene cominciare una partita nuova: chi hai già in squadra può restare com'era."
     },
     "accese": "Attive: {quante}",
     "nessuna": "Nessuna",
     "giaCosi": "In questo gioco è già così, senza toccare niente. 😎",
-    "nonAncora": "Qui non si può ancora: per ora c'è in Diamante, Perla, Platino, HeartGold e SoulSilver.",
     "mancate": "In questa ROM non è stato possibile aggiungere: {elenco}. Il resto c'è tutto.",
     "voci": {
       "mn": {
         "nome": "MN dimenticabili",
-        "testo": "Le mosse MN si cancellano come tutte le altre. Basta non dimenticare Surf su un'isola. 🏝️"
+        "testo": "Quando un Pokémon impara una mossa nuova, puoi togliergli anche Surf, Volo e le altre MN. Basta non farlo su un'isola. 🏝️"
       },
       "mt": {
         "nome": "MT infinite",
-        "testo": "Ogni MT si usa quante volte vuoi, senza consumarsi. 💿"
+        "testo": "Usi una MT e resta nella Borsa: puoi insegnarla a tutti quelli che vuoi. 💿"
       },
       "corsa": {
         "nome": "Corsa dall'inizio",
-        "testo": "Corri da subito, senza aspettare le Scarpe da Corsa. 👟"
+        "testo": "Tieni premuto B e corri, dal primo passo: niente attesa per le Scarpe da Corsa. 👟"
       },
       "testi": {
         "nome": "Testi istantanei",
-        "testo": "I dialoghi compaiono tutti insieme, non una lettera alla volta. ⚡"
+        "testo": "I dialoghi compaiono in un colpo solo, qualunque velocità ci sia nelle opzioni del gioco. ⚡ Per andare avanti premi A, come sempre."
       },
       "barre": {
         "nome": "Barre dei PS veloci",
-        "testo": "In lotta i PS scendono e risalgono in un attimo. ❤️"
+        "testo": "In lotta la barra dei PS e quella dell'esperienza vanno al doppio della velocità. ❤️"
       },
       "uova": {
         "nome": "Uova rapide",
-        "testo": "Si schiudono dopo una breve passeggiata. 🥚"
+        "testo": "Tieni l'Uovo in squadra e cammina: si schiude al massimo dopo 260 passi circa. 🥚"
       },
       "box": {
         "nome": "Box sempre con te",
@@ -988,29 +994,31 @@
       },
       "scambi": {
         "nome": "Scambi a sorpresa",
-        "testo": "Chi ti propone uno scambio ti dà un Pokémon diverso, forte più o meno come quello originale. 🤝"
+        "testo": "Chi ti propone uno scambio ti dà un Pokémon diverso, forte più o meno come quello di prima. 🤝 Cosa chiede e cosa dà è scritto nelle istruzioni."
       },
       "oggetti": {
         "nome": "Oggetti a terra casuali",
-        "testo": "Per terra trovi altro, di valore simile. Quello che serve alla storia resta al suo posto. 🎁"
+        "testo": "Per terra trovi altro, di valore simile, anche nei punti nascosti. 🎁 Quello che serve alla storia resta al suo posto. Dove sono finite le MT lo dicono le istruzioni."
       },
       "abilita": {
         "nome": "Abilità casuali",
-        "testo": "Ogni famiglia di Pokémon ha abilità nuove. Le trovi tutte nelle istruzioni. 🧠"
+        "testo": "Ogni famiglia di Pokémon ha abilità nuove, avversari compresi. 🧠 Le leggi nella scheda del Pokémon e, tutte insieme, nelle istruzioni."
       },
       "tipi": {
         "nome": "Tipi casuali",
-        "testo": "Un Magikarp di tipo Fuoco? Può succedere. Studia bene le istruzioni. 🔥"
+        "testo": "Un Magikarp di tipo Fuoco? Può succedere, e vale anche per gli avversari. 🔥 I tipi nuovi sono nella scheda del Pokémon e, tutti insieme, nelle istruzioni."
       }
     },
     "aprireIlBox": {
-      "sinnoh": "Premi Y senza nessuno strumento registrato e si apre il Box, anche in mezzo a una grotta. 📦",
-      "johto": "Parla al Pokémon che ti segue: ti chiede se vuoi aprire il Box. 📦"
+      "sinnoh": "Premi Y mentre cammini, senza strumenti registrati sul tasto: si apre il Box, anche in mezzo a una grotta. 📦 Serve almeno un Pokémon in squadra.",
+      "johto": "Vai davanti al Pokémon che ti segue, premi A e rispondi sì: si apre il Box, anche in mezzo a una grotta. 📦",
+      "unima": "Premi Y mentre cammini, senza strumenti registrati sul tasto: si apre il Box, anche in mezzo a una grotta. 📦 Serve almeno un Pokémon in squadra."
     },
     "tema": {
       "titolo": "Sfida: un solo tipo",
       "nessuno": "Tutti i tipi",
-      "aiuto": "In squadra solo Pokémon di quel tipo: rispettarlo sta a te. Con i selvatici da «A tema» in su ne trovi uno in quasi ogni zona. 🎯",
+      "aiuto": "In squadra usi solo Pokémon di quel tipo: rispettarlo sta a te. 🎯 In cambio i selvatici ti aiutano: quasi ogni zona ne ha parecchi e ne arrivano di nuovi fino alla fine. Ogni tanto una zona non ne ha nessuno. 😈",
+      "fermo": "Con questi selvatici la sfida non cambia le zone: per trovare più Pokémon del tuo tipo scegli almeno “A tema” al passo 3. 🎯",
       "regola": "Un solo tipo: {tipo}",
       "testo": "In squadra solo Pokémon di tipo {tipo}. Il primo che ricevi va bene comunque, finché non ne trovi uno giusto. 🎯"
     }
