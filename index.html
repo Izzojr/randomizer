@@ -14,9 +14,12 @@
       <header class="copertina">
         <div id="scena"></div>
         <div class="fascia">
-          <div class="lingua" role="group" aria-label="Lingua / Language">
-            <button type="button" lang="it" data-lingua="it">Italiano</button>
-            <button type="button" lang="en" data-lingua="en">English</button>
+          <div class="cima">
+            <a href="#t-diario" data-testo="versoDiario"></a>
+            <div class="lingua" role="group" aria-label="Lingua / Language">
+              <button type="button" lang="it" data-lingua="it">Italiano</button>
+              <button type="button" lang="en" data-lingua="en">English</button>
+            </div>
           </div>
           <h1 data-testo="titolo"></h1>
           <p class="sottotitolo" data-testo="sottotitolo"></p>
@@ -117,6 +120,7 @@
         </div>
       </form>
       <section id="risultato" aria-live="polite"></section>
+      <section id="diario" class="fascia" aria-labelledby="t-diario"></section>
     </main>
     <footer class="fascia">
       <p data-testo="nonUfficiale"></p>

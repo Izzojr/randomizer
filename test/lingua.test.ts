@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PROFILI } from "../src/giochi/profili.ts";
+import { TUTTI_I_PROFILI } from "../src/giochi/profili.ts";
 import { TESTI } from "../src/i18n/lingua.ts";
 import { generaRom } from "../src/random/genera.ts";
 import { GRUPPI, gruppoDi, type Gruppo } from "../src/ui/differenze.ts";
@@ -24,7 +24,7 @@ describe("lingue", () => {
   });
   it("conoscono giochi, tappe e strategie", () => {
     for (const testi of Object.values(TESTI)) {
-      for (const p of PROFILI) {
+      for (const p of TUTTI_I_PROFILI) {
         expect(testi.versioni).toHaveProperty(p.codice.slice(0, 3));
         expect(testi.lingue).toHaveProperty(p.lingua);
         for (const t of p.tappe) expect(Object.keys(testi.tappe)).toContain(t.nome);
@@ -38,7 +38,7 @@ describe("lingue", () => {
       for (const { voci } of Object.values(schede)) {
         expect(Object.keys(voci).flatMap((g) => g.split(" ")).sort()).toEqual(Object.keys(GRUPPI).sort());
       }
-      for (const p of PROFILI) {
+      for (const p of TUTTI_I_PROFILI) {
         const gruppo: Gruppo = gruppoDi(p);
         const palestre = p.tappe.filter((t) => !t.lega && !t.finale && t.comeTappa === undefined);
         for (const i of [1, 3, 5, 7]) {

@@ -313,8 +313,11 @@ export const PROFILI: ProfiloQuinta[] = GIOCHI.flatMap((gioco) => LINGUE.map(([l
   };
 }));
 
+/** Tutti i giochi, di quarta e quinta generazione. */
+export const TUTTI_I_PROFILI: readonly Profilo[] = [...PROFILI, ...PROFILI_QUARTA, ...PROFILI_JOHTO];
+
 export function riconosci(rom: Rom): Profilo {
-  const profilo = [...PROFILI, ...PROFILI_QUARTA, ...PROFILI_JOHTO].find((p) => p.codice === rom.codice);
+  const profilo = TUTTI_I_PROFILI.find((p) => p.codice === rom.codice);
   if (!profilo) {
     throw new ErroreRom("gioco_sconosciuto", `Codice ROM non riconosciuto: ${rom.codice}`);
   }

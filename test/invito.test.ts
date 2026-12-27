@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PROFILI } from "../src/giochi/profili.ts";
+import { TUTTI_I_PROFILI } from "../src/giochi/profili.ts";
 import { TESTI } from "../src/i18n/lingua.ts";
 import { generaRom } from "../src/random/genera.ts";
 import { invitoDa, linkPartita, SITO } from "../src/random/invito.ts";
@@ -17,7 +17,7 @@ describe("link di una partita", () => {
     "P3.L2.E1.G0.W0.X0.VECCHIO",
   ];
   it.each(codici)("riporta alla stessa partita: %s", (codice) => {
-    for (const { codice: prodotto } of PROFILI) {
+    for (const { codice: prodotto } of TUTTI_I_PROFILI) {
       const link = linkPartita(SITO, prodotto, codice);
       expect(invitoDa(ancora(link))).toEqual({ gioco: prodotto.slice(0, 3), codice, opzioni: opzioniDa(codice) });
       // Tutto sta dopo "#": al sito non arriva niente.
@@ -36,7 +36,7 @@ describe("link di una partita", () => {
     }
   });
   it("ogni gioco ha il suo nome breve", () => {
-    for (const p of PROFILI) for (const testi of Object.values(TESTI)) expect(testi[versioneDi(p.codice)![1]]).toBeTruthy();
+    for (const p of TUTTI_I_PROFILI) for (const testi of Object.values(TESTI)) expect(testi[versioneDi(p.codice)![1]]).toBeTruthy();
     expect(versioneDi("XXX")).toBeNull();
   });
   it("compare nelle istruzioni", async () => {

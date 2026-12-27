@@ -535,5 +535,85 @@
     "Blaine": "Blaine",
     "Blu": "Blu",
     "Rosso": "Rosso"
-  }
+  },
+  "diario": {
+    "titolo": "Il tuo diario",
+    "aiuto": "Ogni partita che crei finisce qui da sola. 📖 Tu dicci com'è andata: ai conti ci pensa il diario. Resta tutto su questo dispositivo.",
+    "vuoto": "Per ora è tutto bianco. Crea la tua prima ROM e comincia la leggenda. ✨",
+    "nonSiRicorda": "Il tuo browser non permette di salvare il diario: vale solo finché tieni aperta la pagina.",
+    "conti": {
+      "create": "create",
+      "finite": "finite",
+      "perse": "perse"
+    },
+    "giochi": "Giocate su:",
+    "esito": "Com'è andata",
+    "esiti": {
+      "daIniziare": "Da iniziare",
+      "inCorso": "In corso",
+      "finita": "Finita 🏆",
+      "persa": "Persa 💀",
+      "lasciata": "Lasciata a metà"
+    },
+    "tappa": "Ultimo boss battuto",
+    "nessunBoss": "Ancora nessuno",
+    "voto": "La difficoltà",
+    "voti": {
+      "nessuno": "Non lo so ancora",
+      "facile": "Più facile di quanto promesso",
+      "giusta": "Proprio come promesso",
+      "dura": "Più dura di quanto promesso"
+    },
+    "note": "Vuoi aggiungere altro?",
+    "noteAiuto": "La lotta che ti ha fatto sudare, quella che hai vinto a occhi chiusi, qualcosa che non tornava.",
+    "mandaAiuto": "Ci aiuta a ritoccare la difficoltà. 🔧 Da solo non parte niente: “Manda su GitHub” apre un modulo pubblico già scritto con queste righe, e lo confermi tu con un account gratuito.",
+    "manda": "Manda su GitHub",
+    "copiaRacconto": "Copia il racconto",
+    "togli": "Togli dal diario",
+    "togliSicuro": "Tolgo questa partita dal diario? Non si può annullare. La ROM che hai scaricato resta.",
+    "salvaCopia": "Salva una copia",
+    "caricaCopia": "Ricarica una copia",
+    "copieAiuto": "Il browser può cancellare il diario, per esempio se svuoti la cronologia. Con una copia lo recuperi, anche su un altro dispositivo.",
+    "copiaCaricata": "Fatto! Partite lette dalla copia: {quante}.",
+    "copiaSbagliata": "Questo file non è un diario di Poké-Forge.",
+    "segnata": "È già nel tuo diario: quando hai giocato, torna a dirci com'è andata.",
+    "racconto": {
+      "titolo": "Partita: {gioco}, {difficolta}, {esito}",
+      "gioco": "Gioco: {gioco} ({codice})",
+      "difficolta": "Difficoltà scelta: {difficolta}",
+      "codice": "Codice: {codice}"
+    },
+    "raccontalo": "Raccontaci com'è andata",
+    "spazio": "Libera spazio",
+    "spazioAiuto": "Puoi cancellare questa ROM: con quella originale e questo codice la rifai identica quando vuoi. Tieni però il salvataggio (.sav): quello non lo sappiamo rifare. 💾",
+    "rifai": "Rifai questa ROM",
+    "rifaiTitolo": "Si rifà! 🔁",
+    "rifaiAiuto": "Scegli la ROM originale di {gioco} qui sotto e premi “Crea la mia ROM”: torna identica a prima.",
+    "rifaiAltra": "Per averla identica serve {gioco}: quella che hai scelto è un'altra ROM.",
+    "giocoInLingua": "{gioco} in {lingua}",
+    "sfide": {
+      "titolo": "Sfide con gli amici ⚔️",
+      "amico": "Contro",
+      "colonne": {
+        "vinta": "Vinte",
+        "persa": "Perse",
+        "pari": "Pari",
+        "aperta": "In corso"
+      },
+      "senzaNome": "Senza nome",
+      "contro": "Contro chi",
+      "finita": "Com'è finita",
+      "risultati": {
+        "aperta": "Ancora in corso",
+        "vinta": "Ho vinto io 😎",
+        "persa": "Ha vinto l'altra persona",
+        "pari": "Pari"
+      },
+      "aggiungi": "Aggiungi una sfida",
+      "togli": "Togli",
+      "aiuto": "Stessa partita, due allenatori: chi arriva più lontano vince. I nomi restano nel tuo diario e non finiscono mai nel racconto."
+    },
+    "spazioVecchia": "Da quando l'hai creata il randomizer è cambiato: con questo codice la ROM può venire diversa. Meglio non cancellarla."
+  },
+  "versoDiario": "📖 Il tuo diario"
 }

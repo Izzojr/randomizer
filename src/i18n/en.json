@@ -535,5 +535,85 @@
     "Blaine": "Blaine",
     "Blu": "Blue",
     "Rosso": "Red"
-  }
+  },
+  "diario": {
+    "titolo": "Your diary",
+    "aiuto": "Every game you create lands here on its own. 📖 Tell us how it went: the diary keeps score. It all stays on this device.",
+    "vuoto": "Still blank for now. Create your first ROM and start the legend. ✨",
+    "nonSiRicorda": "Your browser doesn't allow the diary to be saved: it only lasts while this page stays open.",
+    "conti": {
+      "create": "created",
+      "finite": "finished",
+      "perse": "lost"
+    },
+    "giochi": "Played on:",
+    "esito": "How it went",
+    "esiti": {
+      "daIniziare": "Not started",
+      "inCorso": "In progress",
+      "finita": "Finished 🏆",
+      "persa": "Lost 💀",
+      "lasciata": "Dropped halfway"
+    },
+    "tappa": "Last boss beaten",
+    "nessunBoss": "None yet",
+    "voto": "The difficulty",
+    "voti": {
+      "nessuno": "I don't know yet",
+      "facile": "Easier than promised",
+      "giusta": "Just as promised",
+      "dura": "Harder than promised"
+    },
+    "note": "Anything to add?",
+    "noteAiuto": "The battle that made you sweat, the one you won with your eyes closed, something that felt off.",
+    "mandaAiuto": "It helps us tune the difficulty. 🔧 Nothing is sent on its own: “Send on GitHub” opens a public form already filled in with these lines, and you confirm it with a free account.",
+    "manda": "Send on GitHub",
+    "copiaRacconto": "Copy the story",
+    "togli": "Remove from diary",
+    "togliSicuro": "Remove this game from the diary? This can't be undone. The ROM you downloaded stays.",
+    "salvaCopia": "Save a copy",
+    "caricaCopia": "Load a copy",
+    "copieAiuto": "The browser may delete the diary, for example if you clear your history. With a copy you can get it back, even on another device.",
+    "copiaCaricata": "Done! Games read from the copy: {quante}.",
+    "copiaSbagliata": "This file is not a Poké-Forge diary.",
+    "segnata": "It's already in your diary: once you've played, come back and tell us how it went.",
+    "racconto": {
+      "titolo": "Game: {gioco}, {difficolta}, {esito}",
+      "gioco": "Game: {gioco} ({codice})",
+      "difficolta": "Chosen difficulty: {difficolta}",
+      "codice": "Code: {codice}"
+    },
+    "raccontalo": "Tell us how it went",
+    "spazio": "Free up space",
+    "spazioAiuto": "You can delete this ROM: with the original one and this code you can make it again, identical, whenever you like. Keep your save file (.sav) though: that one we can't remake. 💾",
+    "rifai": "Make this ROM again",
+    "rifaiTitolo": "One more time! 🔁",
+    "rifaiAiuto": "Choose the original {gioco} ROM below and press “Create my ROM”: it comes back identical.",
+    "rifaiAltra": "To get it identical you need {gioco}: the one you chose is a different ROM.",
+    "giocoInLingua": "{gioco} in {lingua}",
+    "sfide": {
+      "titolo": "Challenges with friends ⚔️",
+      "amico": "Against",
+      "colonne": {
+        "vinta": "Won",
+        "persa": "Lost",
+        "pari": "Tied",
+        "aperta": "Ongoing"
+      },
+      "senzaNome": "No name",
+      "contro": "Against",
+      "finita": "How it ended",
+      "risultati": {
+        "aperta": "Still going",
+        "vinta": "I won 😎",
+        "persa": "The other person won",
+        "pari": "Tie"
+      },
+      "aggiungi": "Add a challenge",
+      "togli": "Remove",
+      "aiuto": "Same game, two trainers: whoever gets further wins. Names stay in your diary and never end up in the story."
+    },
+    "spazioVecchia": "The randomizer has changed since you made it: with this code the ROM may come out different. Better not delete it."
+  },
+  "versoDiario": "📖 Your diary"
 }

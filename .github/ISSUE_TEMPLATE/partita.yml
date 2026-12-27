@@ -1,0 +1,22 @@
+name: Racconta una partita / Tell us about a game
+description: Com'è andata e quanto era difficile, per regolare le prossime / How it went and how hard it was, to tune the next ones
+title: "Partita: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Questa pagina è pubblica: non scrivere dati personali. **Non allegare mai ROM o salvataggi.**
+        This page is public: don't write personal data. **Never attach ROMs or save files.**
+  - type: textarea
+    id: racconto
+    attributes:
+      label: La partita / The game
+      description: Il diario di Poké-Forge lo riempie da solo / Filled in by the Poké-Forge diary
+      placeholder: "Gioco, difficoltà, codice, dove sei arrivato / Game, difficulty, code, how far you got"
+    validations:
+      required: true
+  - type: textarea
+    id: altro
+    attributes:
+      label: Vuoi aggiungere altro? / Anything to add?
+      description: Per esempio la lotta più ingiusta, o quella più noiosa / For example the unfairest battle, or the dullest one

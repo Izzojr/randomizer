@@ -13,12 +13,15 @@ Il randomizer per i giochi Pokémon: una pagina web in italiano e inglese che ri
 - **Pokémon selvatici** distribuiti con criterio: poche ripetizioni, niente di troppo forte all'inizio.
 - **Squadre avversarie** casuali oppure studiate, ogni tanto con una strategia come pioggia o Distortozona.
 - **Evoluzioni senza scambi** e negozi riforniti; starter nuovi, anche scelti da te; un Pokémon in regalo ogni due palestre.
+- **Diario** delle partite e delle sfide con gli amici, salvato solo sul tuo dispositivo: conta quante ne hai finite e rifà una ROM cancellata.
 - **File delle istruzioni** con tutto ciò che è cambiato e un **codice** per rifare la stessa partita.
 
 Serve una copia della **tua** cartuccia. Qui non ci sono ROM: non chiederle e non allegarle.
 
 ## Segnalare un problema
 Apri una segnalazione dalla scheda **Issues** con il codice della partita, dove eri e cosa è successo. Mai ROM o salvataggi.
+
+Per dire se la difficoltà era quella promessa, dal diario della pagina premi **Manda su GitHub**: il modulo si riempie da solo. La pagina non raccoglie e non invia niente per conto suo.
 
 ## Per chi sviluppa
 Serve Node 22.18 o successivo.
