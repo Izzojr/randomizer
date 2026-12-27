@@ -1,8 +1,8 @@
 {
   "titolo": "Poké-Forge",
   "titoloPagina": "Poké-Forge, the randomizer for Pokémon games",
-  "sottotitolo": "The randomizer for Pokémon games",
-  "introduzione": "The grass is rustling… Pokémon, trainers and levels change in every game. How much is up to you!",
+  "sottotitolo": "The randomizer for Pokémon games on Nintendo DS",
+  "introduzione": "Know the game by heart? Not for long. 😏 New Pokémon, new teams to beat, and you decide how hard it gets.",
   "giocoNero": "Black",
   "giocoBianco": "White",
   "giocoNero2": "Black 2",
@@ -13,15 +13,15 @@
   "giocoOro": "HeartGold",
   "giocoArgento": "SoulSilver",
   "ps": "HP",
-  "privacy": "Your ROM stays on your device: it isn't sent to anyone.",
+  "privacy": "🔒 Your ROM never leaves this device.",
   "scegli": "Choose your ROM",
-  "attesa": "Reading the ROM…",
-  "riconosciuta": "Recognised: {nome} ({lingua})",
-  "sperimentale": "This game hasn't been fully tested yet, so you may run into a few bugs.",
-  "giaModificata": "This ROM looks modified already. It's better to start from an original copy.",
+  "attesa": "Reading the ROM… and no, blowing on it won't help. 💨",
+  "riconosciuta": "Got it! {nome}, in {lingua}",
+  "sperimentale": "We haven't played all of it yet: save often, and if you find a bug, tell us. 🐛",
+  "giaModificata": "This ROM looks modified already: it's better to start from an original one.",
   "nonUfficiale": "Fan project, not affiliated with Nintendo, Game Freak or The Pokémon Company. Only use copies of your own cartridges.",
   "prova": "Test version.",
-  "provaAiuto": "It may have bugs, so keep your original ROM. So far we have only played the Italian Black 2, up to the first Gym.",
+  "provaAiuto": "Something may go wrong, so keep your original ROM. So far we have only played the Italian Black 2, up to the first Gym.",
   "segnala": "Report a problem",
   "crediti": "Game data and formats derived from",
   "licenza": "Free software under the GPL-3.0 or later licence.",
@@ -40,22 +40,22 @@
     "memoria": "Not enough memory. Close your other apps and tabs, then try again.",
     "sconosciuto": "Something went wrong. Reload the page and try again."
   },
-  "percorsi": "The Pokémon you meet",
-  "lotte": "The trainers",
+  "percorsi": "Wild Pokémon",
+  "lotte": "Trainers",
   "consigliato": "recommended",
   "evoluzioni": "Evolutions without trading",
-  "evoluzioniAiuto": "Kadabra, Haunter, Onix and the others evolve without trading with anyone. If an item is needed, a shop sells it: the instructions tell you where.",
+  "evoluzioniAiuto": "Kadabra, Haunter, Onix and the others evolve without trades: no more chasing friends around. 🤝 How to do it is in the guide you download with the ROM.",
   "avanzate": "Advanced options",
   "leggendari": "Legendary Pokémon",
-  "leggendariAiuto": "Automatic: they appear in the wild only with “Unpredictable”. With Hardcore trainers, a few late bosses use them too.",
+  "leggendariAiuto": "Normally you find them in the grass only with “Unpredictable”, and in Hardcore a few late bosses use them.",
   "leggendariScelte": {
-    "auto": "Automatic",
+    "auto": "Based on difficulty",
     "si": "Can always appear",
     "no": "Never"
   },
   "originali": "Original",
   "esperienza": "Growth speed",
-  "esperienzaAiuto": "Fast: you need a quarter less experience. Very fast: half is enough.",
+  "esperienzaAiuto": "Fast: levelling up takes a quarter less experience. Very fast: half is enough.",
   "esperienzaScelte": {
     "normale": "Normal",
     "veloce": "Fast",
@@ -65,30 +65,30 @@
   "codiceErrato": "This code isn't valid. Check that you copied all of it.",
   "crea": "Create my ROM",
   "creazione": "Creating… {percento}%",
-  "pronta": "Your ROM is ready",
+  "pronta": "Your ROM is ready! 🎉",
   "scaricaRom": "Download the ROM",
   "scaricaRiepilogo": "Download the guide",
   "tuoCodice": "Your code: {codice}",
   "tuoLink": "The link to this game, to open again or send to a friend: {link}",
-  "provaPrima": "Keep the original ROM and, before a long game, check that the new one starts.",
+  "provaPrima": "Keep the original ROM. Before a long game, check that the new one starts, saves and loads.",
   "livelliPercorsi": {
     "1": {
       "nome": "Original",
-      "testo": "You find the same Pokémon as in the original game.",
+      "testo": "The same ones as always. Yes, all those Zubat too. 🦇",
       "punti": [
         "No changes"
       ]
     },
     "2": {
       "nome": "Touched up",
-      "testo": "Almost everything stays the same: only the rare Pokémon change.",
+      "testo": "Only the rarest Pokémon change. The others act like nothing happened. 🤫",
       "punti": [
         "A few surprises"
       ]
     },
     "3": {
       "nome": "Themed",
-      "testo": "New Pokémon that suit the place: where there was a Grass type, you usually find another one.",
+      "testo": "All new, but in the right place: Rock types in caves, for example. ⛰️",
       "punti": [
         "Right strength for the area",
         "The most wanted are rare"
@@ -96,7 +96,7 @@
     },
     "4": {
       "nome": "Adventure",
-      "testo": "Any type of Pokémon can jump out in any area.",
+      "testo": "Pokémon of every type in every area. Never trust the tall grass again. 👀",
       "punti": [
         "Right strength for the area",
         "Only swimmers in the water"
@@ -104,15 +104,14 @@
     },
     "5": {
       "nome": "Unpredictable",
-      "testo": "Almost any Pokémon can appear, even a legendary.",
+      "testo": "Almost anything can appear, even a legendary. Keep your Poké Balls ready. ✨",
       "punti": [
-        "Legendaries possible",
         "The strongest come later"
       ]
     },
     "6": {
       "nome": "Balanced",
-      "testo": "Like “Themed”, but without Pokémon that are too weak or too strong.",
+      "testo": "Like “Themed”, but without Pokémon that are too weak or too strong. ⚖️",
       "punti": [
         "Made for Nuzlockes"
       ]
@@ -121,36 +120,36 @@
   "livelliLotte": {
     "0": {
       "nome": "Original",
-      "testo": "You face the teams of the original game.",
+      "testo": "The teams of the original game, nostalgia included. 📼",
       "punti": [
         "No changes"
       ]
     },
     "1": {
       "nome": "Easy",
-      "testo": "Random teams, a little weaker than usual.",
+      "testo": "Random teams, a little weaker. You can win with a coffee in one hand. ☕",
       "punti": [
-        "Gyms keep their type"
+        "Each Gym keeps its type"
       ]
     },
     "2": {
       "nome": "Normal",
-      "testo": "Random teams, as strong as in the original game.",
+      "testo": "Random teams, as strong as the original ones. What will you get? Surprise. 🎁",
       "punti": [
         "Well-chosen moves",
-        "Gyms keep their type"
+        "Each Gym keeps its type"
       ]
     },
     "3": {
       "nome": "Hard",
-      "testo": "Carefully built teams, with items and moves that work together.",
+      "testo": "Planned teams, with moves and items that help each other. Your starter alone won't cut it. 🧠",
       "punti": [
         "Some bosses with a strategy"
       ]
     },
     "4": {
       "nome": "Hardcore",
-      "testo": "Bosses hardly ever slip up, and near the end a legendary awaits you too.",
+      "testo": "Bosses give you nothing for free and, near the end, they have a legendary too. Bring tissues. 🥲",
       "punti": [
         "Rain, sand or Trick Room teams",
         "Made for Nuzlockes"
@@ -292,17 +291,17 @@
       "potenziamento": "stat boosts. It uses moves such as Swords Dance or Nasty Plot: don't give it free turns."
     }
   },
-  "aggiunte": "Extra Pokémon for trainers",
-  "aggiunteAiuto": "How many Pokémon to add to the opposing teams. The first battles always get fewer.",
+  "aggiunte": "Bigger teams",
+  "aggiunteAiuto": "How many extra Pokémon trainers have. In the first battles they go easy on you. 😇",
   "aggiunteScelte": {
-    "auto": "Automatic",
-    "nessuno": "None",
+    "auto": "Based on difficulty",
+    "nessuno": "No extras",
     "uno": "1 more",
     "due": "2 more",
     "crescente": "More and more, up to 6"
   },
   "starter": "Starting Pokémon",
-  "starterAiuto": "The three you choose from at the start. “Balanced” means they evolve twice and are similar in strength. You need a new game to see them.",
+  "starterAiuto": "The three you choose from at the start. Balanced ones evolve twice and are similar in strength. You need a new game to see them.",
   "starterUguali": "Choose three different starting Pokémon.",
   "starterNumero": "Starting Pokémon {numero}",
   "starterScelte": {
@@ -311,59 +310,59 @@
     "sorpresa": "Completely random",
     "scelti": "I'll choose them"
   },
-  "livelliUguali": "Applies to wild Pokémon and trainers. Right now they are the same as in the original game.",
-  "livelliEsempio": "A boss at level {prima} goes to {inizio}, one at {dopo} goes to {fine}. Wild Pokémon change too.",
-  "livelliHardcore": "With Hardcore trainers the levels are already higher: the percentage is added on top.",
-  "leggiIstruzioni": "Download the guide too: it tells you what changed and how to evolve your Pokémon.",
+  "livelliUguali": "They apply to wild Pokémon and trainers. Right now they are the original ones.",
+  "livelliEsempio": "For example, a boss at level {prima} goes to {inizio} and one at {dopo} goes to {fine}. Wild Pokémon change too.",
+  "livelliHardcore": "In Hardcore they already start higher, and the percentage is added on top.",
+  "leggiIstruzioni": "Download the guide too: it explains what changed, how to evolve your Pokémon and where to buy the items.",
   "livelli": "Levels",
   "negozi": "Shops",
-  "negoziAiuto": "Restocked: you also find berries, stones, battle items and Rare Candies, plus items to sell in Hidden Grottoes. “Automatic” restocks them only with Hardcore trainers.",
-  "negoziAiutoPrimi": "Restocked: in the cities you also find berries, stones, battle items and Rare Candies. “Automatic” restocks them only with Hardcore trainers.",
-  "negoziAiutoQuarta": "Restocked: in the cities you find berries, battle items and Rare Candies instead of Mail and special Balls. “Automatic” restocks them only with Hardcore trainers.",
+  "negoziAiuto": "Restocked shops also sell berries, stones, battle items and Rare Candies, and Hidden Grottoes hold items you can sell. In Hardcore they already are.",
+  "negoziAiutoPrimi": "Restocked city shops also sell berries, stones, battle items and Rare Candies. In Hardcore they already are.",
+  "negoziAiutoQuarta": "Restocked city shops sell berries, battle items and Rare Candies instead of Mail and special Balls. In Hardcore they already are.",
   "negoziScelte": {
-    "auto": "Automatic",
+    "auto": "Based on difficulty",
     "originali": "Original",
     "riforniti": "Restocked"
   },
-  "scegliAiuto": "Tap here, or drag in your game's .nds file.",
-  "cambiaRom": "Tap here if you want to change it.",
-  "romServe": "Choose your ROM first, just above.",
-  "primaRom": "Unlocks when you choose the ROM.",
-  "partenza": "How hard should it be?",
-  "partenzaAiuto": "Tap a difficulty and you're ready to go. Further down you can change every detail.",
-  "percorsiAiuto": "Who jumps out of the tall grass, the caves and the water.",
-  "lotteAiuto": "The teams you'll have to beat, from the first trainers to the League.",
-  "altreScelte": "The rest of the adventure",
-  "altreScelteAiuto": "All optional: if you're not sure, leave it as it is.",
-  "codiceAiuto": "Paste a game's code to play the very same one, with the same game version. If you then change a choice, the code is cleared.",
+  "scegliAiuto": "Tap here and pick the game's .nds file. On a computer you can also drag it in.",
+  "cambiaRom": "Tap here to change it.",
+  "romServe": "☝️ We need your ROM first: choose it above.",
+  "primaRom": "Unlocks once you choose the ROM.",
+  "partenza": "How much do you want to suffer?",
+  "partenzaAiuto": "One tap sets everything up. Regretting it? Further down you can change every detail.",
+  "percorsiAiuto": "The ones that jump out of the grass, caves and water the moment your Repel runs out. 🌿",
+  "lotteAiuto": "Eyes meet and the battle starts: here you decide what team is waiting for you. ⚔️",
+  "altreScelte": "More options",
+  "altreScelteAiuto": "For those who love to tinker. 🔧 If in doubt, leave them as they are: they're already fine.",
+  "codiceAiuto": "Paste it here to play the very same game again, with the same version. If you then change a choice, the code is cleared.",
   "daCodice": "From the code",
   "daCodiceVecchio": "From the code, made with another version of the site: the game won't be identical",
-  "riassunto": "Encounters: {percorsi}. Trainers: {lotte}. Levels: {livelli}.",
+  "riassunto": "Wild: {percorsi}. Trainers: {lotte}. Levels: {livelli}.",
   "copia": "Copy the code",
   "copiato": "Copied",
   "codiceDaCondividere": "Code to replay this game:",
   "invito": {
-    "titolo": "Someone sent you a game!",
-    "cosaFare": "Choose your ROM below and press “Create my ROM”: the settings are ready.",
-    "stessa": "The same game",
-    "stessaAiuto": "The same Pokémon, in the same places.",
-    "diversa": "A new game",
-    "diversaAiuto": "The same settings, but different Pokémon.",
-    "altroGioco": "This game is for {gioco}. The settings work with your ROM, but the Pokémon will be different.",
-    "altraVersione": "It was made with another version of the site: some Pokémon may be different."
+    "titolo": "You've been challenged! ⚔️",
+    "cosaFare": "Everything is ready: choose your ROM below and press “Create my ROM”. No excuses. 😏",
+    "stessa": "Challenge accepted",
+    "stessaAiuto": "Same Pokémon, same places: let's see who gets further.",
+    "diversa": "I'll do it my way",
+    "diversaAiuto": "Same settings, but different Pokémon.",
+    "altroGioco": "The challenge is for {gioco}: the settings work with your ROM, but the Pokémon will be different.",
+    "altraVersione": "The challenge was made with another version of the site: some Pokémon may be different."
   },
   "condividi": {
-    "titolo": "Share it with a friend",
-    "testo": "Send them this link: they'll find the same game ready to play. All they need is their own {gioco} ROM.",
+    "titolo": "Challenge your friends! ⚔️",
+    "testo": "Whoever opens this link finds your same game ready to play. All they need is their own {gioco} ROM and a bit of courage.",
     "copia": "Copy the link",
-    "manda": "Send the link",
-    "messaggio": "Play the same game as me on Poké-Forge!"
+    "manda": "Send the challenge",
+    "messaggio": "I challenge you! 😏 Same game, same Pokémon: let's see who reaches the League."
   },
   "scaricaBoss": "Download boss teams and gifts (spoilers!)",
   "difficolta": {
     "facile": {
       "nome": "Easy",
-      "testo": "Lots of new Pokémon and weak opponents. For a relaxed game.",
+      "testo": "Sofa and snacks mode. 🍿 New Pokémon everywhere and weaker opponents.",
       "punti": [
         "Original levels",
         "Random opponents"
@@ -371,7 +370,7 @@
     },
     "normale": {
       "nome": "Normal",
-      "testo": "As challenging as the original game, but you never know who you'll face.",
+      "testo": "The same challenge as the original game, but nobody has the team you remember. 🎲",
       "punti": [
         "Original levels",
         "Random opponents"
@@ -379,7 +378,7 @@
     },
     "difficile": {
       "nome": "Hard",
-      "testo": "Bosses are prepared to beat you. You need a well-planned team.",
+      "testo": "Rivals and Gym Leaders did their homework: planned teams and higher levels. 📚",
       "punti": [
         "Levels +10%",
         "Planned teams"
@@ -387,7 +386,7 @@
     },
     "hardcore": {
       "nome": "Hardcore Nuzlocke",
-      "testo": "Almost impossible. Made for Nuzlockes: if a Pokémon faints, you stop using it.",
+      "testo": "Almost impossible. 💀 Nuzlocke rule: if it faints, you stop using it. Get attached at your own risk.",
       "punti": [
         "Very high levels",
         "Planned teams",
@@ -397,11 +396,11 @@
   },
   "personalizzata": "Custom",
   "regali": "A gift every two gyms",
-  "regaliAiuto": "After the second, fourth, sixth and eighth badge, the Gym Leader gives you a rare Pokémon. This is new: save before the Gym.",
-  "regaliAiutoQuarta": "After the second, fourth, sixth and eighth badge, the Gym Leader gives you a rare Pokémon. If you already have six Pokémon, they open the Box so you can make room. This is new: save before the Gym.",
+  "regaliAiuto": "With the second, fourth, sixth and eighth badge, the Gym Leader gives you a rare Pokémon. 🎁 It still needs testing: save before the challenge.",
+  "regaliAiutoQuarta": "With the second, fourth, sixth and eighth badge, the Gym Leader gives you a rare Pokémon. 🎁 If your party is full, they open the Box for you. It still needs testing: save before the challenge.",
   "differenze": {
     "titolo": "What changes from game to game",
-    "aiuto": "Difficulty, encounters, trainers and levels work the same everywhere. Here is everything else: tap your game.",
+    "aiuto": "Almost everything works the same way. Tap your game to see what's different.",
     "tutti": "All games",
     "vai": "See what changes in this game",
     "schede": {
@@ -424,15 +423,15 @@
       "strumenti": {
         "titolo": "Where to buy evolution items",
         "voci": {
-          "sinnoh": "In Veilstone City, at the Department Store, floors 1 and 2.",
-          "johto": "In Goldenrod City, at the Department Store, floors 2 and 3.",
-          "unima unima2": "In Driftveil City, at the market, from the incense seller."
+          "sinnoh": "At the Veilstone Department Store, floors 1 and 2.",
+          "johto": "At the Goldenrod Department Store, floors 2 and 3.",
+          "unima unima2": "At Driftveil Market, from the incense seller."
         }
       },
       "evoluzioni": {
         "titolo": "Special evolutions",
         "voci": {
-          "sinnoh": "Magneton, Nosepass and Eevee (for Leafeon and Glaceon) still need their special place.",
+          "sinnoh": "Magneton, Nosepass and Eevee (for Leafeon and Glaceon) still evolve in their special place.",
           "johto": "Magneton, Nosepass and Eevee (for Leafeon and Glaceon) use a stone, because the special places are missing here.",
           "unima unima2": "Karrablast and Shelmet evolve by levelling up with the other one in your party."
         }
@@ -440,17 +439,17 @@
       "speciali": {
         "titolo": "Special encounters",
         "voci": {
-          "sinnoh": "Honey Trees, the Trophy Garden, the Great Marsh and Feebas tiles change too.",
-          "johto": "Headbutt trees, the Safari Zone and the Bug-Catching Contest change too.",
-          "unima": "Dark grass, rustling grass and rippling water change too.",
-          "unima2": "Dark grass, rustling grass and rippling water change too. Pokémon in Hidden Grottoes stay the original ones."
+          "sinnoh": "New Pokémon on Honey Trees, in the Trophy Garden, in the Great Marsh and in place of Feebas too.",
+          "johto": "New Pokémon on Headbutt trees, in the Safari Zone and in the Bug-Catching Contest too.",
+          "unima": "New Pokémon in dark grass, rustling grass and rippling water too.",
+          "unima2": "New Pokémon in dark grass, rustling grass and rippling water too. Hidden Grottoes keep the original ones."
         }
       },
       "iniziali": {
         "titolo": "Starter Pokémon",
         "voci": {
-          "sinnoh johto": "You can pick three out of 493.",
-          "unima unima2": "You can pick three out of 649."
+          "sinnoh johto": "You choose them from 493 Pokémon.",
+          "unima unima2": "You choose them from 649 Pokémon."
         }
       },
       "negozi": {
@@ -464,7 +463,7 @@
       "prove": {
         "titolo": "Have we played it yet?",
         "voci": {
-          "sinnoh johto unima": "Not yet: you'll be among the first. Save often and tell us how it went.",
+          "sinnoh johto unima": "Not yet: you'll be among the first. 🧪 Save often and tell us how it went.",
           "unima2": "Italian Black 2, yes, up to the first Gym, but without the latest additions. White 2, not yet."
         }
       }

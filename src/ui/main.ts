@@ -226,6 +226,17 @@ let file: File | undefined;
 /** Le prime tre lettere del codice della ROM scelta. */
 let giocoScelto = "";
 let invito: Invito | null = null;
+
+/** Mette in risalto in alto il gioco riconosciuto; con "" tornano tutti uguali. */
+function accendi(gioco: string) {
+  giocoScelto = gioco;
+  const classe = gioco && versioneDi(gioco)?.[0];
+  trova(".giochi").classList.toggle("scelto", Boolean(classe));
+  for (const voce of document.querySelectorAll(".giochi li")) {
+    if (classe && voce.classList.contains(classe)) voce.setAttribute("aria-current", "true");
+    else voce.removeAttribute("aria-current");
+  }
+}
 let richiesta = 0;
 let indirizzi: string[] = [];
 let lavoro: Worker | undefined;
@@ -246,7 +257,7 @@ ingresso.addEventListener("change", async () => {
   // Se nel frattempo viene scelto un altro file, il risultato vecchio si ignora.
   const mia = ++richiesta;
   file = undefined;
-  giocoScelto = "";
+  accendi("");
   annulla();
   scrivi(nomeRom, scelto.name);
   scrivi(aiutoRom, () => testi.cambiaRom);
@@ -257,7 +268,7 @@ ingresso.addEventListener("change", async () => {
     const { rom, profilo, originale } = await ispeziona(scelto);
     if (mia !== richiesta) return;
     await preparaStarter(rom, profilo);
-    giocoScelto = profilo.codice.slice(0, 3);
+    accendi(profilo.codice.slice(0, 3));
     valida = true;
     contenuto = [crea("h2", () => riempi(testi.riconosciuta, {
       nome: testi.versioni[profilo.codice.slice(0, 3) as "IRE"], lingua: testi.lingue[profilo.lingua as "italiano"],
