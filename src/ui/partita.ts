@@ -7,6 +7,7 @@ import { TUTTI_I_PROFILI } from "../giochi/profili.ts";
 import { nomeTappa, riempi, type Testi } from "../i18n/lingua.ts";
 import type { Atlante, Luogo, Presenza } from "../random/atlante.ts";
 import { MOTORE, motoreDi } from "../random/opzioni.ts";
+import { regoleDi } from "../random/settimana.ts";
 import { bottone, sceltaFile, type Crea } from "./campi.ts";
 import {
   avvisi, cerca, conSalvataggio, conteggio, diChi, doveSiTrova, famigliaDi, parenti, presaIn, prossimoBoss, type Passaggio,
@@ -48,6 +49,8 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
   const [classe, chiaveGioco] = versioneDi(p.gioco)!;
   const gioco = testi[chiaveGioco];
   const nuzlocke = () => p.nuzlocke === "si";
+  /** Nella Nuzlocke, o se lo chiede la sfida della settimana, non si supera il livello del prossimo boss. */
+  const conLimite = () => nuzlocke() || regoleDi(p.codice).includes("limite");
   const tasto = (testo: string, fai: () => void, nome = "") => bottone(crea, testo, fai, nome);
   /** Ricorda dove si era: dopo un cambio la pagina si ridisegna e il tasto premuto va ritrovato. */
   const fuoco = <T extends HTMLElement>(el: T, chiave: string): T => { el.dataset.fuoco = chiave; return el; };
@@ -117,7 +120,7 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
     const prossimo = atlante && prossimoBoss(p, atlante);
     const sotto = crea("p", "", "limite");
     sotto.append(crea("span", gioco, `gioco ${classe}`));
-    if (prossimo) sotto.append(crea("strong", riempi(nuzlocke() ? t.boss.limite : t.boss.forte, { boss: boss(prossimo.nome), livello: prossimo.livello })));
+    if (prossimo) sotto.append(crea("strong", riempi(conLimite() ? t.boss.limite : t.boss.forte, { boss: boss(prossimo.nome), livello: prossimo.livello })));
     if (p.tentativi.length) sotto.append(crea("span", riempi(t.tentativo, { numero: p.tentativi.length + 1 })));
     const schede = crea("div", "", "schede");
     schede.setAttribute("role", "tablist");
@@ -187,6 +190,18 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
     return el;
   }
 
+  /** Le regole della sfida della settimana: la ROM non le conosce, quindi si ricordano qui. */
+  function regole(): HTMLElement[] {
+    const squadra = p.catture.filter((c) => c.stato === "squadra").length;
+    return regoleDi(p.codice).map((regola) => {
+      const el = crea("section", "", "regola");
+      const { nome, testo } = testi.settimana.varianti[regola];
+      el.append(crea("strong", riempi(testi.settimana.regola, { nome })), crea("p", testo));
+      if (regola === "tre" && squadra > 3) el.append(crea("p", riempi(testi.settimana.troppi, { quanti: squadra })));
+      return el;
+    });
+  }
+
   // Percorsi
   function schedaPercorsi(): HTMLElement[] {
     if (!atlante) return [serveLaRom()];
@@ -217,7 +232,7 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
     });
     const conti = conteggio(p.catture);
     return [
-      riquadroBoss(),
+      ...regole(), riquadroBoss(),
       ...(nuzlocke() ? [crea("p", riempi(t.percorsi.conti, conti), "conti-nuzlocke")] : []),
       crea("p", t.percorsi.aiuto), tutto, ...gruppi,
     ];
@@ -266,7 +281,7 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
       disegna();
     }, "forte"), "battuto"));
     el.append(crea("h3", riempi(t.boss.prossimo, { boss: boss(prossimo.nome) })),
-      crea("p", riempi(nuzlocke() ? t.boss.regola : t.boss.consiglio, { livello: prossimo.livello })), tasti);
+      crea("p", riempi(nuzlocke() ? t.boss.regola : conLimite() ? testi.settimana.massimo : t.boss.consiglio, { livello: prossimo.livello })), tasti);
     if (bossSvelato) {
       for (const { nome, pokemon } of squadre) {
         const elenco = crea("ul", "", "presenze");
@@ -389,7 +404,7 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
 
   // Pokémon
   function schedaPokemon(): HTMLElement[] {
-    const parti: HTMLElement[] = [leggiDalSalvataggio()];
+    const parti: HTMLElement[] = [...regole(), leggiDalSalvataggio()];
     const gruppo = (stato: Stato, titolo: string, vuoto: string) => {
       const chi = p.catture.filter((c) => c.stato === stato);
       if (chi.length === 0 && !vuoto) return;
@@ -408,7 +423,7 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
   }
 
   function mostro(c: Cattura): HTMLElement {
-    const limite = nuzlocke() && atlante ? prossimoBoss(p, atlante)?.livello ?? 100 : 100;
+    const limite = conLimite() && atlante ? prossimoBoss(p, atlante)?.livello ?? 100 : 100;
     const testo = crea("span", "", "chi");
     testo.append(crea("strong", chiama(c)), ...(c.soprannome ? [crea("span", nomeDi(c.specie))] : []), ...(c.livello ? [crea("span", livelli(c.livello, c.livello))] : []), tipi(c.specie));
     if (c.stato === "squadra" && c.livello > limite) testo.append(crea("span", t.pokemon.sopra, "sopra"));

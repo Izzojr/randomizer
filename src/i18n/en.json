@@ -348,6 +348,71 @@
     "altroGioco": "The challenge is for {gioco}: the settings work with your ROM, but the Pokémon will be different.",
     "altraVersione": "The challenge was made with another version of the site: some Pokémon may be different."
   },
+  "settimana": {
+    "titolo": "Weekly challenge 🗓️",
+    "intro": "One run, the same for everyone: whoever has your game meets the same Pokémon, so no excuses. 😏",
+    "attuale": "No. {numero}: {difficolta}",
+    "fino": "Until {giorno}",
+    "accetto": "I'm in! 💪",
+    "gia": "You're already in with {giochi}. 💪",
+    "apri": "Open your run →",
+    "altroGioco": "Try it with another game",
+    "tue": "Your challenges",
+    "tueVuote": "None yet. The first one is waiting for you. 👀",
+    "conti": "Created: {create} · Finished: {finite} · Lost: {perse}",
+    "prossime": "Coming up",
+    "come": "How it works",
+    "regole": [
+      "Same game, same Pokémon: everyone gets the same code.",
+      "A new one arrives every Monday, from Easy to Hardcore. Once in a while, an Impossible one shows up. 😈",
+      "Every week brings something different. Nobody checks the rules you have to follow: your word is enough. 🤝",
+      "You need the original ROM: with a modified one the run may come out different.",
+      "The starter Pokémon stay the ones from the game."
+    ],
+    "nome": "Week {numero}",
+    "cosaFare": "Choose your original ROM below and go on: the calendar has already picked the difficulty. 😏",
+    "ripenso": "On second thought",
+    "cambiata": "You changed something, so this is no longer everyone's challenge.",
+    "rimetti": "Put it back",
+    "finale": "This is weekly challenge no. {numero}: same Pokémon for everyone, the best player wins.",
+    "regola": "Rule of the week: {nome}",
+    "troppi": "You have {quanti} in your team right now: remember which three do the fighting.",
+    "impossibile": {
+      "nome": "Impossible",
+      "testo": "Built on purpose to make you lose. 😈 Every boss needs the right team, and you can retry as often as you like."
+    },
+    "massimo": "Their strongest Pokémon is at level {livello}: this week that is the cap for your team too.",
+    "varianti": {
+      "limite": {
+        "nome": "Level cap",
+        "testo": "Never above the next boss's strongest Pokémon. You'll find the number at the top of your run's page. 📏"
+      },
+      "imprevedibili": {
+        "nome": "Unpredictable wild Pokémon",
+        "testo": "Almost anything can jump out of the grass, legendaries included. ✨"
+      },
+      "livelli": {
+        "nome": "Levels +20%",
+        "testo": "Wild Pokémon and trainers start higher, so moves and evolutions come sooner. 📈"
+      },
+      "negozi": {
+        "nome": "Stocked shops",
+        "testo": "Berries, battle items and Rare Candies already on sale: mind your wallet. 💸"
+      },
+      "nuzlocke": {
+        "nome": "Nuzlocke",
+        "testo": "One Pokémon per area, and whoever faints is gone for good. 🪦"
+      },
+      "tre": {
+        "nome": "Team of three",
+        "testo": "Use three Pokémon at most in battle. The other slots are only for HM carriers. 🎒"
+      },
+      "strumenti": {
+        "nome": "No items in battle",
+        "testo": "Against trainers the bag stays shut. Whatever your Pokémon are holding is fine. 🤐"
+      }
+    }
+  },
   "condividi": {
     "titolo": "Challenge your friends! ⚔️",
     "testo": "Whoever opens this link finds your same game ready to play. All they need is their own {gioco} ROM and a bit of courage.",
@@ -627,6 +692,7 @@
     "stanze": {
       "crea": "Create",
       "differenze": "Differences",
+      "settimana": "Weekly",
       "diario": "Runs"
     },
     "passi": {

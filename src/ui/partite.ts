@@ -4,6 +4,7 @@ import { ULTIMA_SPECIE } from "../dati/specie.ts";
 import { TUTTI_I_PROFILI } from "../giochi/profili.ts";
 import { nomeTappa, riempi, type Testi } from "../i18n/lingua.ts";
 import { DIFFICOLTA, difficoltaDi, opzioniDa, type Difficolta } from "../random/opzioni.ts";
+import { settimanaDelCodice, sfidaDi } from "../random/settimana.ts";
 import { versioneDi } from "./differenze.ts";
 
 export const ESITI = ["daIniziare", "inCorso", "finita", "persa", "lasciata"] as const;
@@ -82,7 +83,19 @@ export const CATEGORIE: readonly Categoria[] = [...(Object.keys(DIFFICOLTA) as D
 /** La stessa ROM con lo stesso codice è sempre la stessa partita. */
 export const chiaveDi = (p: Pick<Partita, "gioco" | "codice">) => `${p.gioco}-${p.codice}`;
 export const tappeDi = (gioco: string): string[] => TUTTI_I_PROFILI.find((p) => p.codice === gioco)?.tappe.map((t) => t.nome) ?? [];
-export const categoriaDi = (codice: string): Categoria => difficoltaDi(opzioniDa(codice)!) ?? "personalizzata";
+/** Una sfida della settimana conta per la sua difficoltà, anche quando la variante ritocca le impostazioni. */
+export function categoriaDi(codice: string): Categoria {
+  const numero = settimanaDelCodice(codice);
+  if (!numero) return difficoltaDi(opzioniDa(codice)!) ?? "personalizzata";
+  // Quella impossibile ha regole sue: tra le Hardcore falserebbe i conti.
+  const { difficolta, impossibile } = sfidaDi(numero);
+  return impossibile ? "personalizzata" : difficolta;
+}
+/** Il nome della difficoltà di quella partita, come si legge sulla pagina. */
+export function nomeDifficolta(testi: Testi, codice: string): string {
+  const numero = settimanaDelCodice(codice);
+  return numero && sfidaDi(numero).impossibile ? testi.settimana.impossibile.nome : nomeCategoria(testi, categoriaDi(codice));
+}
 
 /** Una partita letta da fuori: null se non è di un gioco conosciuto. I campi strani tornano al valore iniziale. */
 function valida(x: unknown): Partita | null {
@@ -131,8 +144,11 @@ function cattureValide(x: unknown): Cattura[] {
   });
 }
 
-/** Il nome scelto da chi gioca, altrimenti la difficoltà. */
-export const nomePartita = (testi: Testi, p: Partita) => p.nome.trim() || nomeCategoria(testi, categoriaDi(p.codice));
+/** Il nome scelto da chi gioca, altrimenti la sfida della settimana o la difficoltà. */
+export function nomePartita(testi: Testi, p: Pick<Partita, "nome" | "codice">): string {
+  const numero = settimanaDelCodice(p.codice);
+  return p.nome.trim() || (numero ? riempi(testi.settimana.nome, { numero }) : nomeDifficolta(testi, p.codice));
+}
 
 /** Il diario salvato; null se il testo non è un diario. */
 export function leggiDiario(testo: string): Partita[] | null {
@@ -234,7 +250,7 @@ export function racconto(p: Partita, testi: Testi): string {
   const gioco = testi[versioneDi(p.gioco)![1]];
   const righe = [
     riempi(t.racconto.gioco, { gioco, codice: p.gioco }),
-    riempi(t.racconto.difficolta, { difficolta: nomeCategoria(testi, categoriaDi(p.codice)) }),
+    riempi(t.racconto.difficolta, { difficolta: nomeDifficolta(testi, p.codice) }),
     riempi(t.racconto.codice, { codice: p.codice }),
     `${t.esito}: ${t.esiti[p.esito]}`,
   ];
@@ -248,7 +264,7 @@ export function racconto(p: Partita, testi: Testi): string {
 /** Il modulo pubblico già compilato: parte solo se chi gioca lo conferma su GitHub. */
 export function linkRacconto(progetto: string, p: Partita, testi: Testi): string {
   const titolo = riempi(testi.diario.racconto.titolo, {
-    gioco: testi[versioneDi(p.gioco)![1]], difficolta: nomeCategoria(testi, categoriaDi(p.codice)), esito: testi.diario.esiti[p.esito],
+    gioco: testi[versioneDi(p.gioco)![1]], difficolta: nomeDifficolta(testi, p.codice), esito: testi.diario.esiti[p.esito],
   });
   return `${progetto}/issues/new?${new URLSearchParams({ template: "partita.yml", title: titolo, racconto: racconto(p, testi) })}`;
 }

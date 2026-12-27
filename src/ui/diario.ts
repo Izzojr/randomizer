@@ -2,6 +2,7 @@
 import type { Icone } from "../dati/icone.ts";
 import { riempi, type Lingua } from "../i18n/lingua.ts";
 import { leggiAtlante, type Atlante } from "../random/atlante.ts";
+import { nuzlockeDi } from "../random/settimana.ts";
 import { bottone, sceltaFile, type Testo } from "./campi.ts";
 import { conteggio } from "./compagno.ts";
 import { figurina, mascotte } from "./creature.ts";
@@ -9,7 +10,7 @@ import { mettiAtlante, mettiIcone, prendiAtlante, prendiIcone, togliAtlante } fr
 import { versioneDi } from "./differenze.ts";
 import { mostraPartita, type AttrezziPartita } from "./partita.ts";
 import {
-  categoriaDi, chiaveDi, classifica, leggiDiario, nomeCategoria, nomePartita, nuovaPartita, riassumi, scriviDiario, unisci, type Conto, type Partita, type Sfida,
+  chiaveDi, classifica, leggiDiario, nomeCategoria, nomeDifficolta, nomePartita, nuovaPartita, riassumi, scriviDiario, unisci, type Conto, type Partita, type Sfida,
 } from "./partite.ts";
 
 const MEMORIA = "poke-forge-diario";
@@ -29,6 +30,9 @@ interface Diario {
   segna: (gioco: string, codice: string, sfida?: boolean, dati?: { atlante: Atlante; icone: Icone | null }) => string;
   /** Mostra una partita, o l'elenco se è "" o non esiste più. */
   mostra: (chiave: string) => void;
+  partite: () => Partita[];
+  /** La carta di una partita: dice l'essenziale e porta alla sua pagina. */
+  scheda: (p: Partita) => HTMLElement;
 }
 
 export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
@@ -154,7 +158,7 @@ export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
     const righe = crea("span", "", "data");
     righe.append(...dati.map((testo) => crea("span", testo)));
     el.append(crea("span", () => a.testi()[nome], `gioco ${classe}`), crea("strong", () => nomePartita(a.testi(), p)), stato,
-      ...(p.nome.trim() ? [crea("span", () => nomeCategoria(a.testi(), categoriaDi(p.codice)), "data")] : []), righe);
+      ...(nomePartita(a.testi(), p) !== nomeDifficolta(a.testi(), p.codice) ? [crea("span", () => nomeDifficolta(a.testi(), p.codice), "data")] : []), righe);
     return el;
   }
 
@@ -254,11 +258,17 @@ export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
 
   return {
     mostra: (chiave) => void mostra(chiave),
+    partite: leggi,
+    scheda,
     segna(gioco, codice, sfida = false, dati) {
       const partite = leggi();
       const chiave = chiaveDi({ gioco, codice });
       // Rifare la stessa partita non la conta due volte.
-      const p = partite.find((x) => chiaveDi(x) === chiave) ?? nuovaPartita(gioco, codice, Date.now());
+      const p = partite.find((x) => chiaveDi(x) === chiave) ?? {
+        ...nuovaPartita(gioco, codice, Date.now()),
+        // Per le sfide della settimana può averlo già deciso la regola.
+        nuzlocke: nuzlockeDi(codice),
+      };
       const sfide: Sfida[] = sfida && !p.sfide.length ? [{ amico: "", risultato: "aperta" }] : p.sfide;
       scrivi(unisci(partite.filter((x) => x !== p), [{ ...p, sfide }]));
       if (dati) void conserva(chiave, gioco, dati);

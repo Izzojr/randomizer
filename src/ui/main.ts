@@ -16,15 +16,18 @@ import { TUTTI_I_PROFILI, type Profilo } from "../giochi/profili.ts";
 import Generatore from "../random/worker.ts?worker&inline";
 import { disegna, figurina, mascotte, PS, type NomeCreatura } from "./creature.ts";
 import { preparaApp } from "./app.ts";
+import { bottone } from "./campi.ts";
 import { preparaDiario } from "./diario.ts";
 import { gruppoDi, preparaDifferenze, versioneDi } from "./differenze.ts";
 import { preparaGuida, type Guida, type Passo } from "./guida.ts";
 import { invitoDa, linkPartita, SITO, type Invito } from "../random/invito.ts";
+import { settimanaDelCodice, sfidaDi } from "../random/settimana.ts";
+import { preparaSettimana } from "./settimana.ts";
 import scena from "./scena.svg?raw";
 import type { Icone } from "../dati/icone.ts";
 import type { Atlante } from "../random/atlante.ts";
 import type { Richiesta, Risposta } from "../random/worker.ts";
-import type { Partita } from "./partite.ts";
+import { categoriaDi, nomeCategoria, nomeDifficolta, type Partita } from "./partite.ts";
 
 const trova = <T extends HTMLElement>(selettore: string) => document.querySelector<T>(selettore)!;
 
@@ -131,6 +134,10 @@ const diario = preparaDiario(trova("#diario"), {
   testi: () => testi, lingua: () => lingua, progetto: __PROGETTO__, crea, tastoCopia, link: (g, c) => linkPartita(pagina(), g, c), rifai, rileggi,
   vai: (chiave) => guida.vai("diario", undefined, chiave ?? ""),
 });
+const disegnaSettimana = preparaSettimana(trova("#settimana"), {
+  testi: () => testi, lingua: () => lingua, crea, partite: diario.partite, scheda: diario.scheda, accetta: accettaSettimana,
+  apri: (chiave) => guida.vai("diario", undefined, chiave),
+});
 
 type Descrizione = { nome: string; testo: string; punti: string[] };
 
@@ -236,7 +243,11 @@ const segna = (nome: "percorsi" | "lotte", livello: number) => {
 let file: File | undefined;
 /** Le prime tre lettere del codice della ROM scelta. */
 let giocoScelto = "";
-let invito: (Invito & { mia?: string }) | null = null;
+/** `mia`: una partita del diario da rifare. `settimana`: la sfida della settimana, che vale per qualsiasi gioco. */
+type InvitoAperto = Invito & { mia?: string; settimana?: number };
+let invito: InvitoAperto | null = null;
+/** Com'era la pagina prima della sfida della settimana, per chi ci ripensa. */
+let primaDellaSfida: { invito: InvitoAperto | null; codice: string; opzioni: Opzioni } | null = null;
 /** Codice prodotto completo della ROM scelta, "" se non c'è o non si riconosce. */
 let romScelta = "";
 
@@ -377,7 +388,8 @@ function mostraRiepilogo(attuali: Opzioni) {
     return;
   }
   const profilo = TUTTI_I_PROFILI.find((p) => p.codice === romScelta);
-  const nome = difficoltaDi(o);
+  const categoria = testo ? categoriaDi(testo) : difficoltaDi(o);
+  const settimana = testo ? settimanaDelCodice(testo) : null;
   const voce = (passo: Passo, titolo: string, ...righe: string[]) => {
     const tasto = crea("button", "", "voce-scelta") as HTMLButtonElement;
     tasto.type = "button";
@@ -389,7 +401,8 @@ function mostraRiepilogo(attuali: Opzioni) {
   voci.append(
     voce("gioco", g.passi.gioco, profilo ? riempi(testi.diario.giocoInLingua, {
       gioco: testi[versioneDi(profilo.codice)![1]], lingua: testi.lingue[profilo.lingua as "italiano"] }) : ""),
-    voce("difficolta", g.passi.difficolta, nome ? testi.difficolta[nome].nome : testi.personalizzata),
+    voce("difficolta", g.passi.difficolta, testo ? nomeDifficolta(testi, testo) : nomeCategoria(testi, categoria ?? "personalizzata"),
+      ...(settimana ? sfidaDi(settimana).varianti.map((v) => testi.settimana.varianti[v].nome) : [])),
     voce("percorsi", testi.percorsi, testi.livelliPercorsi[o.percorsi].nome),
     voce("lotte", testi.lotte, testi.livelliLotte[o.lotte].nome),
     voce(
@@ -401,10 +414,25 @@ function mostraRiepilogo(attuali: Opzioni) {
   );
   const figura = crea("div", "", "figura");
   figura.setAttribute("aria-hidden", "true");
-  figura.innerHTML = nome ? mascotte(nome) : figurina("stivalo");
+  const chi = settimana ? sfidaDi(settimana).difficolta : categoria;
+  figura.innerHTML = chi && chi !== "personalizzata" ? mascotte(chi) : figurina("stivalo");
   riepilogo.replaceChildren(
-    crea("p", g.finaleAiuto), ...(testo ? [crea("p", motoreDi(testo) === MOTORE ? testi.daCodice : testi.daCodiceVecchio, "nota")] : []), figura, voci,
+    crea("p", g.finaleAiuto), ...(cambiata() ? [notaCambiata()]
+      : testo ? [crea("p", daDove(testo), "nota")] : []), figura, voci,
   );
+}
+
+function daDove(testo: string): string {
+  const numero = settimanaDelCodice(testo);
+  if (motoreDi(testo) !== MOTORE) return testi.daCodiceVecchio;
+  return numero ? riempi(testi.settimana.finale, { numero }) : testi.daCodice;
+}
+/** Vero se chi ha accettato la sfida della settimana ha poi toccato una scelta: non è più la partita di tutti. */
+const cambiata = () => Boolean(invito?.settimana && codice.value.trim() !== invito.codice);
+function notaCambiata(): HTMLElement {
+  const nota = crea("div", "", "nota codice");
+  nota.append(crea("span", testi.settimana.cambiata), bottone(crea, testi.settimana.rimetti, () => accogli(invito!)));
+  return nota;
 }
 
 /** Che cosa manca per andare avanti. */
@@ -422,17 +450,18 @@ function mostraInvito() {
   const riquadro = trova("#invito");
   riquadro.hidden = !invito;
   if (!invito) return;
-  const { gioco, codice: suo, opzioni, mia } = invito;
+  const { gioco, codice: suo, opzioni, mia, settimana: numero } = invito;
   const versione = versioneDi(gioco);
-  const titolo = crea("h2", mia ? testi.diario.rifaiTitolo : testi.invito.titolo);
+  const titolo = crea("h2", mia ? testi.diario.rifaiTitolo : numero ? testi.settimana.titolo : testi.invito.titolo);
   titolo.id = "t-invito";
   const etichette = crea("p", "", "punti");
   if (versione) etichette.append(crea("b", testi[versione[1]], `gioco ${versione[0]}`));
-  const nome = difficoltaDi(opzioni);
   etichette.append(...[
-    nome ? testi.difficolta[nome].nome : testi.personalizzata,
-    `${testi.percorsi}: ${testi.livelliPercorsi[opzioni.percorsi].nome}`,
-    `${testi.lotte}: ${testi.livelliLotte[opzioni.lotte].nome}`,
+    nomeDifficolta(testi, suo),
+    ...(numero ? sfidaDi(numero).varianti.map((v) => testi.settimana.varianti[v].nome) : [
+      `${testi.percorsi}: ${testi.livelliPercorsi[opzioni.percorsi].nome}`,
+      `${testi.lotte}: ${testi.livelliLotte[opzioni.lotte].nome}`,
+    ]),
   ].map((t) => crea("span", t)));
   const uguale = codice.value.trim() === suo;
   const modi = crea("div", "", "modi");
@@ -458,6 +487,12 @@ function mostraInvito() {
     : mia && romScelta && romScelta !== mia ? [riempi(testi.diario.rifaiAltra, { gioco: nomeCompleto })]
     : giocoScelto && versione && giocoScelto !== gioco ? [riempi(testi.invito.altroGioco, { gioco: testi[versione[1]] })]
     : motoreDi(suo) !== MOTORE ? [mia ? testi.diario.spazioVecchia : testi.invito.altraVersione] : [];
+  if (numero) {
+    const tasti = crea("div", "", "codice");
+    tasti.append(bottone(crea, testi.settimana.ripenso, ripensaci));
+    riquadro.replaceChildren(titolo, etichette, crea("p", testi.settimana.cosaFare), ...(cambiata() ? [notaCambiata()] : []), tasti);
+    return;
+  }
   riquadro.replaceChildren(
     titolo, etichette, ...(mia ? [] : [modi]), ...avvisi.map((t) => crea("p", t, "nota")),
     crea("p", mia ? riempi(testi.diario.rifaiAiuto, { gioco: nomeCompleto }) : testi.invito.cosaFare),
@@ -506,7 +541,23 @@ async function rileggi(rom: File, p: Pick<Partita, "gioco" | "codice">, avanza: 
   });
 }
 
-function accogli(arrivato: NonNullable<typeof invito>) {
+/** La sfida della settimana: qualunque gioco si abbia, il codice è lo stesso per tutti. */
+function accettaSettimana(numero: number) {
+  if (!invito?.settimana) primaDellaSfida = { invito, codice: codice.value, opzioni: scelte() };
+  const { codice: suo, opzioni } = sfidaDi(numero);
+  accogli({ gioco: "", codice: suo, opzioni, settimana: numero });
+  guida.vai("crea", "gioco");
+}
+function ripensaci() {
+  if (!primaDellaSfida) return;
+  annulla();
+  invito = primaDellaSfida.invito;
+  codice.value = primaDellaSfida.codice;
+  imposta(primaDellaSfida.opzioni);
+  aggiorna();
+}
+
+function accogli(arrivato: InvitoAperto) {
   invito = arrivato;
   annulla();
   codice.value = arrivato.codice;
@@ -529,6 +580,7 @@ function mostraLingua() {
   disegnaPronta?.();
   if (partitaAperta) diario.mostra(partitaAperta);
   aggiorna();
+  disegnaSettimana();
 }
 for (const tasto of tastiLingua) {
   tasto.addEventListener("click", () => {
@@ -544,8 +596,10 @@ const guida: Guida = preparaGuida({
   dopo: (passo) => (passo === "gioco" && invito ? "finale" : ({
     gioco: "difficolta", difficolta: "percorsi", percorsi: "lotte", lotte: "ritocchi", ritocchi: "finale", finale: "finale" } as const)[passo]),
   pronta: () => (disegnaPronta ? partitaPronta : null),
-  partita: (chiave) => { partitaAperta = chiave; diario.mostra(chiave); },
+  partita: (chiave) => { partitaAperta = chiave; diario.mostra(chiave); disegnaSettimana(); },
 });
+// L'app installata resta aperta per giorni: quando ci si torna può essere arrivato lunedì.
+document.addEventListener("visibilitychange", () => { if (!document.hidden) disegnaSettimana(); });
 trova("#scorciatoia").addEventListener("click", () => guida.vai("crea", "finale"));
 preparaApp(() => testi, crea);
 mostraLingua();
@@ -618,8 +672,9 @@ modulo.addEventListener("submit", (evento) => {
     const codiceScritto = crea("code", data.codice);
     riga.append(crea("span", () => testi.codiceDaCondividere), codiceScritto, tastoCopia(() => testi.copia, () => data.codice, codiceScritto));
     // Chi arriva da un link e tiene la stessa partita ha accettato una sfida.
-    const accettata = Boolean(invito && !invito.mia && invito.codice === data.codice && data.gioco.startsWith(invito.gioco));
+    const accettata = Boolean(invito && !invito.mia && !invito.settimana && invito.codice === data.codice && data.gioco.startsWith(invito.gioco));
     partitaPronta = diario.segna(data.gioco, data.codice, accettata, data);
+    disegnaSettimana();
     const altra = crea("button", () => testi.guida.unAltra) as HTMLButtonElement;
     altra.type = "button";
     altra.addEventListener("click", () => {

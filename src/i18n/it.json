@@ -348,6 +348,71 @@
     "altroGioco": "La sfida è per {gioco}: con la tua ROM valgono le impostazioni, ma i Pokémon saranno diversi.",
     "altraVersione": "La sfida è nata con un'altra versione del sito: qualche Pokémon può essere diverso."
   },
+  "settimana": {
+    "titolo": "Sfida della settimana 🗓️",
+    "intro": "Una partita uguale per tutti: chi ha il tuo stesso gioco trova gli stessi Pokémon, quindi niente scuse. 😏",
+    "attuale": "N. {numero}: {difficolta}",
+    "fino": "Fino a {giorno}",
+    "accetto": "Ci sto! 💪",
+    "gia": "Ci sei già dentro con {giochi}. 💪",
+    "apri": "Apri la tua partita →",
+    "altroGioco": "Provala con un altro gioco",
+    "tue": "Le tue sfide",
+    "tueVuote": "Ancora nessuna. La prima ti sta aspettando. 👀",
+    "conti": "Create: {create} · Finite: {finite} · Perse: {perse}",
+    "prossime": "Le prossime",
+    "come": "Come funziona",
+    "regole": [
+      "Stesso gioco, stessi Pokémon: il codice è uguale per tutti.",
+      "Ogni lunedì ne arriva una nuova, da Facile a Hardcore. Ogni tanto spunta una Impossibile. 😈",
+      "Ogni settimana c'è qualcosa di diverso. Le regole da seguire non le controlla nessuno: vale la tua parola. 🤝",
+      "Serve la ROM originale: con una già modificata la partita può venire diversa.",
+      "I Pokémon iniziali restano quelli del gioco."
+    ],
+    "nome": "Settimana {numero}",
+    "cosaFare": "Scegli la tua ROM originale qui sotto e vai avanti: alla difficoltà ha già pensato il calendario. 😏",
+    "ripenso": "Ci ripenso",
+    "cambiata": "Hai cambiato qualcosa: così non è più la sfida di tutti.",
+    "rimetti": "Rimettila com'era",
+    "finale": "È la sfida della settimana n. {numero}: stessi Pokémon per tutti, vince chi gioca meglio.",
+    "regola": "Regola della settimana: {nome}",
+    "troppi": "In squadra adesso ne hai {quanti}: ricordati chi sono i tre che lottano.",
+    "impossibile": {
+      "nome": "Impossibile",
+      "testo": "Creata apposta per farti perdere. 😈 Per ogni boss va trovata la squadra giusta, e puoi riprovare quante volte vuoi."
+    },
+    "massimo": "Il suo Pokémon più forte è al livello {livello}: questa settimana è il massimo anche per la tua squadra.",
+    "varianti": {
+      "limite": {
+        "nome": "Livello massimo",
+        "testo": "Mai sopra il Pokémon più forte del prossimo boss. Il numero lo trovi in alto, nella pagina della partita. 📏"
+      },
+      "imprevedibili": {
+        "nome": "Selvatici imprevedibili",
+        "testo": "Nell'erba può uscire quasi di tutto, leggendari compresi. ✨"
+      },
+      "livelli": {
+        "nome": "Livelli +20%",
+        "testo": "Selvatici e allenatori partono più in alto, quindi mosse ed evoluzioni arrivano prima. 📈"
+      },
+      "negozi": {
+        "nome": "Negozi riforniti",
+        "testo": "Bacche, strumenti da lotta e Caramelle Rare già in vendita: occhio al portafoglio. 💸"
+      },
+      "nuzlocke": {
+        "nome": "Nuzlocke",
+        "testo": "Un Pokémon per zona, e chi va KO è perso per sempre. 🪦"
+      },
+      "tre": {
+        "nome": "Squadra di tre",
+        "testo": "In lotta usi al massimo tre Pokémon. Gli altri posti servono solo a chi porta le mosse MN. 🎒"
+      },
+      "strumenti": {
+        "nome": "Niente strumenti in lotta",
+        "testo": "Contro gli allenatori la borsa resta chiusa. Quello che i Pokémon tengono in mano vale. 🤐"
+      }
+    }
+  },
   "condividi": {
     "titolo": "Sfida i tuoi amici! ⚔️",
     "testo": "Chi apre questo link trova la tua stessa partita già pronta. Servono solo la sua ROM di {gioco} e un po' di coraggio.",
@@ -627,6 +692,7 @@
     "stanze": {
       "crea": "Crea",
       "differenze": "Differenze",
+      "settimana": "Sfida",
       "diario": "Partite"
     },
     "passi": {
