@@ -127,7 +127,8 @@ legend + * { clear: both; }
   padding-inline: max(1rem, 5vw, calc((100% - 72rem) / 2));
 }
 
-main { flex: 1; display: flex; flex-direction: column; }
+/* "clip": mentre un passo entra di lato, la pagina non deve allargarsi. */
+main { flex: 1; display: flex; flex-direction: column; overflow-x: clip; }
 #scelte:has(> :not([hidden])) { flex: 1; display: flex; flex-direction: column; }
 #scelte > section, #scelte > fieldset, main > section { flex: 1; padding-block: clamp(1.25rem, 3vw, 2rem); }
 @media (prefers-reduced-motion: no-preference) {
