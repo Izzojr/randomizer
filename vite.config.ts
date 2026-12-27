@@ -31,8 +31,9 @@ const nessunInvio = (unico: boolean): Plugin => ({
   }],
 });
 
+const IN_UN_FILE = ["unico", "controllo"];
 /** Mette codice, stile e caratteri dentro la pagina: si apre con un doppio clic, senza server. */
-const unFileSolo: Plugin = {
+const unFileSolo = (conCaratteri: boolean): Plugin => ({
   name: "un-file-solo",
   enforce: "post",
   generateBundle(_, file) {
@@ -50,21 +51,25 @@ const unFileSolo: Plugin = {
       if (html === prima) throw new Error(`${f.fileName} non è entrato nella pagina.`);
       delete file[f.fileName];
     }
+    pagina.source = html.replace(/<html[^>]*>/, (tag) => `${tag}\n<!--${AVVISO}-->`);
+    if (!conCaratteri) return;
     // La licenza dei caratteri deve viaggiare con loro.
     const caratteri = readFileSync("public/licenze-caratteri.txt", "utf8").replaceAll("<", "&lt;");
-    pagina.source = html.replace(/<html[^>]*>/, (tag) => `${tag}\n<!--${AVVISO}-->`)
-      .replace("</body>", () => `<template id="licenze-caratteri">${caratteri}</template></body>`);
+    pagina.source = pagina.source.replace("</body>", () => `<template id="licenze-caratteri">${caratteri}</template></body>`);
   },
-};
+});
 
+/** "unico": tutta la pagina in un file. "controllo": la paginetta che esamina una ROM e scrive un rapporto. */
 export default defineConfig(({ mode }) => ({
   // Percorsi relativi: il sito funziona anche in una sottocartella (GitHub Pages).
   base: "./",
   worker: { format: "iife" as const },
   define: { __PROGETTO__: JSON.stringify(PROGETTO) },
-  plugins: [nessunInvio(mode === "unico"), ...(mode === "unico" ? [unFileSolo] : [])],
-  build: mode === "unico"
-    ? { outDir: "dist-unico", copyPublicDir: false, assetsInlineLimit: () => true, modulePreload: false }
-    : {},
+  plugins: [nessunInvio(IN_UN_FILE.includes(mode)), ...(IN_UN_FILE.includes(mode) ? [unFileSolo(mode === "unico")] : [])],
+  build: IN_UN_FILE.includes(mode)
+    ? { outDir: `dist-${mode}`, copyPublicDir: false, assetsInlineLimit: () => true, modulePreload: false,
+        ...(mode === "controllo" ? { rolldownOptions: { input: "controllo.html" } } : {}) }
+    // TEMPORANEO: la pagina di controllo sta anche sul sito finché servono i rapporti. Poi qui torna `{}`.
+    : { rolldownOptions: { input: ["index.html", "controllo.html"] } },
   test: { testTimeout: 20_000, include: ["test/**/*.test.ts"] },
 }));

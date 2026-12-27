@@ -15,6 +15,7 @@
     "crea": "node scripts/crea-rom.ts",
     "build": "tsc --noEmit && vite build",
     "unico": "tsc --noEmit && vite build --mode unico",
+    "controllo": "tsc --noEmit && vite build --mode controllo",
     "serata": "node scripts/serata.ts"
   },
   "devDependencies": {

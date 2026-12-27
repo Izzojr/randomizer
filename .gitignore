@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-unico/
+dist-controllo/
 .venv/
 __pycache__/
 

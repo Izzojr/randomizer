@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Poké-Forge, controllo della ROM</title>
+    <style>
+      :root { color-scheme: light dark; --sfondo: #eef6e6; --carta: #fff; --testo: #10231c; --bordo: #14593c; --tasto: #ffc62e; }
+      @media (prefers-color-scheme: dark) { :root { --sfondo: #0d1f19; --carta: #17332a; --testo: #eef6e6; --bordo: #b9e88a; } }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--sfondo); color: var(--testo); font: 1.1rem/1.5 system-ui, sans-serif; }
+      main { max-width: 34rem; margin: 0 auto; padding: 1.5rem 1.1rem 3rem; }
+      h1 { margin: 0 0 0.5rem; font-size: 1.7rem; line-height: 1.2; }
+      label, button { display: block; width: 100%; padding: 1rem; border: 3px solid var(--bordo); border-radius: 1rem; background: var(--carta); color: inherit; font: inherit; font-weight: 700; text-align: center; cursor: pointer; }
+      input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+      label:has(input:focus-visible), button:focus-visible { outline: 4px solid #7a55b0; outline-offset: 2px; }
+      label:has(input:disabled) { opacity: 0.5; }
+      button { margin-top: 0.7rem; background: var(--tasto); color: #10231c; }
+      #stato { min-height: 3rem; font-weight: 700; }
+      textarea { width: 100%; height: 14rem; margin-top: 1rem; padding: 0.7rem; border: 2px solid var(--bordo); border-radius: 0.7rem; background: var(--carta); color: inherit; font: 0.75rem/1.4 ui-monospace, monospace; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Controllo della ROM</h1>
+      <p>Scegli il file <strong>.nds</strong> del tuo gioco. La ROM resta sul telefono: la pagina la legge e prepara solo un breve rapporto di testo.</p>
+      <label>Scegli la ROM<input id="rom" type="file" /></label>
+      <p id="stato" role="status"></p>
+      <section id="fatto" hidden>
+        <button id="salva" type="button">Salva il rapporto</button>
+        <button id="copia" type="button">Copia il rapporto</button>
+        <textarea id="testo" readonly aria-label="Rapporto"></textarea>
+      </section>
+    </main>
+    <script type="module" src="./src/controllo/pagina.ts"></script>
+  </body>
+</html>

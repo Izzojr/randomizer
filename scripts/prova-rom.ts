@@ -8,7 +8,7 @@ import { ispeziona } from "../src/core/ispezione.ts";
 import { apriNarc, salvaNarc } from "../src/core/narc.ts";
 import { apriRom, idDi, leggiFile, type Rom } from "../src/core/nds.ts";
 import { costruisciRom, inizioAreaDsi } from "../src/core/patch.ts";
-import { controllaFormati } from "./controlli-formato.ts";
+import { controllaFormati } from "../src/controllo/formati.ts";
 import { salva, sha256 } from "./file.ts";
 
 const [percorsoRom, uscita] = process.argv.slice(2);

@@ -1,32 +1,33 @@
 // Confronta con la ROM reale le ipotesi sui formati usate dai generatori.
-import { u16, u32 } from "../src/core/binario.ts";
-import { apriNarc, type Narc } from "../src/core/narc.ts";
-import { leggiCodice } from "../src/core/codice.ts";
-import { idDi, leggiFile, type Rom } from "../src/core/nds.ts";
-import { apriArchivi } from "../src/dati/archivi.ts";
-import { postiSquadra } from "../src/dati/allenatori.ts";
-import { posti } from "../src/dati/incontri.ts";
-import { impara, leggiSpecie } from "../src/dati/specie.ts";
-import { luoghiDelleZone } from "../src/dati/luoghi.ts";
-import { luoghiQuarta } from "../src/dati/luoghi-quarta.ts";
-import { rifornisciQuarta } from "../src/dati/negozi-quarta.ts";
-import { correggiIntelligenza } from "../src/dati/intelligenza.ts";
-import { correggiIntelligenzaQuarta } from "../src/dati/intelligenza-quarta.ts";
-import { apriSpeciali } from "../src/dati/incontri-speciali.ts";
-import { rigaDelRegalo, scriptMedaglia } from "../src/dati/regali.ts";
-import { cambiaPunti, STARTER_ORIGINALI, trovaTipi } from "../src/dati/starter.ts";
-import { leggiTesto } from "../src/dati/testo.ts";
-import { QUARTA, QUINTA } from "../src/giochi/generazioni.ts";
-import type { Profilo, ProfiloQuarta, ProfiloQuinta } from "../src/giochi/profili.ts";
-import { vendiEvoluzioni } from "../src/dati/negozi.ts";
-import { senzaScambi, strumentiPerEvolvere } from "../src/random/evoluzioni.ts";
-import { nomiDa } from "../src/dati/nomi.ts";
-import { negoziNelCodice } from "../src/random/genera.ts";
-import { apriStoria, cambiaStarterQuarta, mettiRegaliQuarta } from "../src/random/storia-quarta.ts";
+import { u16, u32 } from "../core/binario.ts";
+import { apriNarc, type Narc } from "../core/narc.ts";
+import { leggiCodice } from "../core/codice.ts";
+import { idDi, leggiFile, type Rom } from "../core/nds.ts";
+import { apriArchivi } from "../dati/archivi.ts";
+import { postiSquadra } from "../dati/allenatori.ts";
+import { posti } from "../dati/incontri.ts";
+import { impara, leggiSpecie } from "../dati/specie.ts";
+import { luoghiDelleZone } from "../dati/luoghi.ts";
+import { luoghiQuarta } from "../dati/luoghi-quarta.ts";
+import { rifornisciQuarta } from "../dati/negozi-quarta.ts";
+import { correggiIntelligenza } from "../dati/intelligenza.ts";
+import { correggiIntelligenzaQuarta } from "../dati/intelligenza-quarta.ts";
+import { apriSpeciali } from "../dati/incontri-speciali.ts";
+import { rigaDelRegalo, scriptMedaglia } from "../dati/regali.ts";
+import { cambiaPunti, STARTER_ORIGINALI, trovaTipi } from "../dati/starter.ts";
+import { leggiTesto } from "../dati/testo.ts";
+import { QUARTA, QUINTA } from "../giochi/generazioni.ts";
+import type { Profilo, ProfiloQuarta, ProfiloQuinta } from "../giochi/profili.ts";
+import { vendiEvoluzioni } from "../dati/negozi.ts";
+import { senzaScambi, strumentiPerEvolvere } from "../random/evoluzioni.ts";
+import { nomiDa } from "../dati/nomi.ts";
+import { negoziNelCodice } from "../random/genera.ts";
+import { apriStoria, cambiaStarterQuarta, mettiRegaliQuarta } from "../random/storia-quarta.ts";
 
-type Verifica = (nome: string, ok: boolean, dettaglio?: string, facoltativa?: boolean) => void;
+export type Verifica = (nome: string, ok: boolean, dettaglio?: string, facoltativa?: boolean) => void;
+type Nota = (testo: string) => void;
 
-export async function controllaFormati(rom: Rom, profilo: Profilo, verifica: Verifica) {
+export async function controllaFormati(rom: Rom, profilo: Profilo, verifica: Verifica, nota: Nota = console.log) {
   // In Diamante, Perla e Platino i dati arrivano già tradotti nella forma della quinta generazione.
   const archivi = await apriArchivi(rom, profilo);
   const { statistiche, evoluzioni, testi, record, squadre } = archivi;
@@ -45,10 +46,10 @@ export async function controllaFormati(rom: Rom, profilo: Profilo, verifica: Ver
     [79, /4:37>80.*6:\d+>199|6:\d+>199.*4:37>80/], [133, /8:84>134/],
   ];
   for (const [id, forma] of attese) verifica(`Evoluzione della specie ${id}`, forma.test(evo(id)), evo(id));
-  console.log("       Scambi trovati:");
+  nota("       Scambi trovati:");
   for (const s of specie) {
     const scambi = s.evoluzioni.filter((e) => e.metodo >= 5 && e.metodo <= 7);
-    if (scambi.length) console.log(`         ${s.id}: ${evo(s.id)}`);
+    if (scambi.length) nota(`         ${s.id}: ${evo(s.id)}`);
   }
 
   verifica("MN: Squirtle impara Surf, Charmander no",
@@ -81,7 +82,7 @@ export async function controllaFormati(rom: Rom, profilo: Profilo, verifica: Ver
   verifica(`Squadre (${mostri} Pokémon)`, errati === 0, `${errati} voci strane`);
   // La prima lotta contro il rivale: devono comparire gli starter (495, 498, 501).
   const rivali = profilo.limiti.primeLotte.map((i) => (squadre.file[i] ? u16(squadre.file[i], 4) : "?"));
-  console.log(`       Allenatori ${profilo.limiti.primeLotte.join(", ")} (rivale all'inizio?): specie ${rivali.join(", ")}`);
+  nota(`       Allenatori ${profilo.limiti.primeLotte.join(", ")} (rivale all'inizio?): specie ${rivali.join(", ")}`);
 
   const curve = archivi.esperienza.file;
   verifica("Curve esperienza", curve.length === 8 && curve.every((c) => c.length === 404),
@@ -107,7 +108,7 @@ export async function controllaFormati(rom: Rom, profilo: Profilo, verifica: Ver
   const luoghi = nomiDa(testi, profilo, "luoghi");
   const perEvolvere = strumentiPerEvolvere(senzaScambi({ ...evoluzioni, file: [...evoluzioni.file] }));
   if (profilo.generazione === 4) return controllaQuarta(rom, profilo, verifica, { testi, incontri: archivi.incontri, zoneNote: archivi.zoneNote, luoghi, perEvolvere });
-  await controllaQuinta(rom, profilo, verifica, { testi, luoghi, perEvolvere });
+  await controllaQuinta(rom, profilo, verifica, nota, { testi, luoghi, perEvolvere });
 }
 
 interface Letti { luoghi: string[] | null; perEvolvere: number[] }
@@ -139,7 +140,7 @@ async function controllaQuarta(
 }
 
 async function controllaQuinta(
-  rom: Rom, profilo: ProfiloQuinta, verifica: Verifica, { testi, luoghi, perEvolvere }: Letti & { testi: Narc },
+  rom: Rom, profilo: ProfiloQuinta, verifica: Verifica, nota: Nota, { testi, luoghi, perEvolvere }: Letti & { testi: Narc },
 ) {
   const italiano = profilo.lingua === "italiano";
   const apri = async (n: keyof ProfiloQuinta["archivi"]) => apriNarc(await leggiFile(rom, idDi(rom, profilo.archivi[n])));
@@ -161,7 +162,7 @@ async function controllaQuinta(
   verifica("Script che prepara il campo", aperture, "", nuovo);
   if (!attaccoMigliore) {
     for (const percorso of rom.percorsi.keys()) {
-      if ((await scriptIn(percorso)).attaccoMigliore) console.log(`       Quegli script si trovano in ${percorso}`);
+      if ((await scriptIn(percorso)).attaccoMigliore) nota(`       Quegli script si trovano in ${percorso}`);
     }
   }
   if (profilo.starter.punti) {
