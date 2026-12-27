@@ -14,7 +14,7 @@
       <nav id="stanze" aria-label="Poké-Forge">
         <button type="button" data-stanza="crea"><span aria-hidden="true">🎮</span> <span data-testo="guida.stanze.crea"></span></button>
         <button type="button" data-stanza="differenze"><span aria-hidden="true">🔎</span> <span data-testo="guida.stanze.differenze"></span></button>
-        <button type="button" data-stanza="diario"><span aria-hidden="true">📖</span> <span data-testo="guida.stanze.diario"></span></button>
+        <button type="button" data-stanza="diario"><span aria-hidden="true">🎒</span> <span data-testo="guida.stanze.diario"></span></button>
       </nav>
       <div class="lingua" role="group" aria-label="Lingua / Language">
         <button type="button" lang="it" data-lingua="it" aria-label="Italiano">IT</button>
@@ -49,6 +49,7 @@
               <section id="esito" aria-live="polite"></section>
             </div>
             <p class="privacy" data-testo="privacy"></p>
+            <div class="installa" hidden></div>
           </section>
         </div>
       </div>
@@ -58,7 +59,7 @@
           <h2 id="t-partenza" data-testo="partenza"></h2>
           <p data-testo="partenzaAiuto"></p>
           <div class="partenze"></div>
-          <p class="scorciatoia"><button type="button" id="scorciatoia" data-testo="guida.scorciatoia"></button> <span data-testo="guida.scorciatoiaAiuto"></span></p>
+          <div class="scorciatoia"><button type="button" id="scorciatoia" data-testo="guida.scorciatoia"></button><p data-testo="guida.scorciatoiaAiuto"></p></div>
         </section>
 
         <fieldset id="percorsi" class="fascia" data-dove="percorsi" hidden>
@@ -89,12 +90,14 @@
               <div id="starter-scelti" hidden></div>
             </div>
 
-            <label class="campo"><strong data-testo="negozi"></strong><select id="negozi"></select>
-              <small id="negozi-aiuto"></small></label>
-
             <label class="campo interruttore">
               <input type="checkbox" id="evoluzioni" role="switch" checked />
               <span><strong data-testo="evoluzioni"></strong><small data-testo="evoluzioniAiuto"></small></span>
+            </label>
+
+            <label class="campo interruttore">
+              <input type="checkbox" id="negozi" role="switch" />
+              <span><strong data-testo="negozi"></strong><small id="negozi-aiuto" data-testo="negoziAiuto"></small></span>
             </label>
 
             <label class="campo interruttore">

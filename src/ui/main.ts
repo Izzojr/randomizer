@@ -3,7 +3,7 @@ import { ispeziona } from "../core/ispezione.ts";
 import { LINGUE, riempi, TESTI, type Lingua, type Testi } from "../i18n/lingua.ts";
 import { livelloAllenatore } from "../random/livelli.ts";
 import {
-  AGGIUNTE_SCELTE, DIFFICOLTA, difficoltaDi, ESPERIENZA_SCELTE, LEGGENDARI_SCELTE, LIVELLI, LIVELLI_LOTTE, NEGOZI_SCELTE,
+  AGGIUNTE_SCELTE, DIFFICOLTA, difficoltaDi, ESPERIENZA_SCELTE, LEGGENDARI_SCELTE, LIVELLI, LIVELLI_LOTTE, negoziDa, negoziRiforniti,
   MOTORE, motoreDi, nuovoSeme, opzioniDa, PREDEFINITE, STARTER_SCELTE, VARIAZIONI_LIVELLI,
   type Difficolta, type Livello, type LivelloLotte, type Opzioni,
 } from "../random/opzioni.ts";
@@ -15,12 +15,16 @@ import { TUTTI_I_PROFILI, type Profilo } from "../giochi/profili.ts";
 // Dentro la pagina, non in un file a parte: così funziona anche aprendo la versione in un file solo.
 import Generatore from "../random/worker.ts?worker&inline";
 import { disegna, figurina, mascotte, PS, type NomeCreatura } from "./creature.ts";
+import { preparaApp } from "./app.ts";
 import { preparaDiario } from "./diario.ts";
 import { gruppoDi, preparaDifferenze, versioneDi } from "./differenze.ts";
 import { preparaGuida, type Guida, type Passo } from "./guida.ts";
 import { invitoDa, linkPartita, SITO, type Invito } from "../random/invito.ts";
 import scena from "./scena.svg?raw";
+import type { Icone } from "../dati/icone.ts";
+import type { Atlante } from "../random/atlante.ts";
 import type { Richiesta, Risposta } from "../random/worker.ts";
+import type { Partita } from "./partite.ts";
 
 const trova = <T extends HTMLElement>(selettore: string) => document.querySelector<T>(selettore)!;
 
@@ -71,7 +75,7 @@ const regali = trova<HTMLInputElement>("#regali");
 const aggiunte = trova<HTMLSelectElement>("#aggiunte");
 const starter = trova<HTMLSelectElement>("#starter");
 const scelti = trova("#starter-scelti");
-const negozi = trova<HTMLSelectElement>("#negozi");
+const negozi = trova<HTMLInputElement>("#negozi");
 const leggendari = trova<HTMLSelectElement>("#leggendari");
 const livelli = trova<HTMLSelectElement>("#livelli");
 const aiutoLivelli = trova("#livelli-aiuto");
@@ -108,7 +112,6 @@ scala("percorsi", (l) => testi.livelliPercorsi[`${l as Livello}`], LIVELLI, PRED
 scala("lotte", (l) => testi.livelliLotte[`${l as LivelloLotte}`], LIVELLI_LOTTE, PREDEFINITE.lotte);
 for (const v of AGGIUNTE_SCELTE) aggiunte.add(opzione(() => testi.aggiunteScelte[v], v));
 for (const v of STARTER_SCELTE) starter.add(opzione(() => testi.starterScelte[v], v));
-for (const v of NEGOZI_SCELTE) negozi.add(opzione(() => testi.negoziScelte[v], v));
 for (const v of LEGGENDARI_SCELTE) leggendari.add(opzione(() => testi.leggendariScelte[v], v));
 for (const v of VARIAZIONI_LIVELLI) {
   livelli.add(opzione(() => nomeLivelli(v, 0), String(v), v === 0));
@@ -125,7 +128,8 @@ scrivi(trova("#t-differenze"), () => testi.differenze.titolo);
 scrivi(trova("#t-differenze + p"), () => testi.differenze.aiuto);
 const mostraDifferenze = preparaDifferenze(trova("#differenze"), () => testi, crea);
 const diario = preparaDiario(trova("#diario"), {
-  testi: () => testi, lingua: () => lingua, progetto: __PROGETTO__, crea, opzione, tastoCopia, link: (g, c) => linkPartita(pagina(), g, c), rifai,
+  testi: () => testi, lingua: () => lingua, progetto: __PROGETTO__, crea, tastoCopia, link: (g, c) => linkPartita(pagina(), g, c), rifai, rileggi,
+  vai: (chiave) => guida.vai("diario", undefined, chiave ?? ""),
 });
 
 type Descrizione = { nome: string; testo: string; punti: string[] };
@@ -173,8 +177,6 @@ function scala(
 
 /** I nomi arrivano dalla ROM, quindi sono nella lingua del gioco. */
 async function preparaStarter(rom: Rom, profilo: Profilo) {
-  negozi.value = PREDEFINITE.negozi;
-  negozi.disabled = false;
   starter.value = PREDEFINITE.starter;
   scelti.hidden = true;
   const generazione = generazioneDi(profilo);
@@ -200,11 +202,12 @@ async function preparaStarter(rom: Rom, profilo: Profilo) {
   if (attese) impostaSullaRom(attese);
 }
 
+/** Chi gioca ha acceso o spento i negozi da sé. */
+let negoziScelti = false;
 /** Scelte di un invito che dipendono dalla ROM: aspettano che venga scelta. */
-let inAttesa: Pick<Opzioni, "negozi" | "starter" | "starterScelti"> | undefined;
+let inAttesa: Pick<Opzioni, "starter" | "starterScelti"> | undefined;
 
-function impostaSullaRom(o: Pick<Opzioni, "negozi" | "starter" | "starterScelti">) {
-  negozi.value = o.negozi;
+function impostaSullaRom(o: Pick<Opzioni, "starter" | "starterScelti">) {
   const menu = [...scelti.querySelectorAll("select")];
   const esistono = o.starterScelti.every((id, i) => [...menu[i]?.options ?? []].some((v) => v.value === String(id)));
   if (o.starter === "scelti" && !esistono) return;
@@ -221,6 +224,8 @@ function imposta(o: Opzioni) {
   esperienza.value = o.esperienza;
   evoluzioni.checked = o.evoluzioniSenzaScambi;
   regali.checked = o.regali;
+  negozi.checked = negoziRiforniti(o);
+  negoziScelti = o.negozi !== "auto";
   if (starter.disabled) inAttesa = o;
   else impostaSullaRom(o);
 }
@@ -251,12 +256,13 @@ let indirizzi: string[] = [];
 let lavoro: Worker | undefined;
 /** Ridisegna la ROM appena creata, con le istruzioni nella lingua scelta. */
 let disegnaPronta: (() => void) | undefined;
+let partitaPronta = "";
+/** La partita che si sta guardando, da ridisegnare se cambia la lingua. */
+let partitaAperta = "";
 
-// Prima della ROM non si sa se il gioco permette queste due scelte.
-for (const [menu, aiuto] of [[starter, "#starter-aiuto"], [negozi, "#negozi-aiuto"]] as const) {
-  menu.disabled = true;
-  scrivi(trova(aiuto), () => testi.primaRom);
-}
+// Prima della ROM non si sa quali starter ci sono.
+starter.disabled = true;
+scrivi(trova("#starter-aiuto"), () => testi.primaRom);
 
 // Senza questo, scegliere di nuovo lo stesso file non farebbe nulla.
 ingresso.addEventListener("click", () => { ingresso.value = ""; });
@@ -341,8 +347,8 @@ for (const [tasto, nomeDifficolta] of tasti) {
     livelli.value = String(base.livelli);
     aggiunte.value = base.aggiunte;
     esperienza.value = base.esperienza;
-    if (!negozi.disabled) negozi.value = base.negozi;
-    else if (inAttesa) inAttesa = { ...inAttesa, negozi: base.negozi };
+    negozi.checked = negoziRiforniti({ negozi: "auto", lotte: base.lotte });
+    negoziScelti = false;
     modulo.dispatchEvent(new Event("input"));
   });
 }
@@ -389,7 +395,7 @@ function mostraRiepilogo(attuali: Opzioni) {
     voce(
       "ritocchi", testi.altreScelte,
       `${testi.livelli}: ${nomeLivelli(o.livelli, o.lotte)}`, `${testi.starter}: ${testi.starterScelte[o.starter]}`,
-      `${testi.negozi}: ${testi.negoziScelte[o.negozi]}`, `${testi.evoluzioni}: ${o.evoluzioniSenzaScambi ? g.si : g.no}`,
+      `${testi.negozi}: ${negoziRiforniti(o) ? g.si : g.no}`, `${testi.evoluzioni}: ${o.evoluzioniSenzaScambi ? g.si : g.no}`,
       `${testi.regali}: ${o.regali ? g.si : g.no}`,
     ),
   );
@@ -458,12 +464,14 @@ function mostraInvito() {
   );
 }
 
-/** Se l'indirizzo contiene una partita, la prepara. */
-function leggiInvito() {
+/** Vero se la pagina è stata solo ricaricata: il telefono lo fa da sé quando la si riapre dopo un po'. */
+const ricaricata = history.state !== null;
+/** Se l'indirizzo contiene una partita, la prepara. Chi stava guardando le sue partite resta lì. */
+function leggiInvito(arriva?: Event) {
   const arrivato = invitoDa(location.hash);
   if (!arrivato) return;
   accogli(arrivato);
-  guida.vai("crea", "gioco");
+  if (arriva || !ricaricata) guida.vai("crea", "gioco");
 }
 
 /** Dal diario: la stessa ROM di prima, senza averla dovuta conservare. */
@@ -472,6 +480,30 @@ function rifai(gioco: string, suo: string) {
   const pronta = romScelta === gioco && motoreDi(suo) === MOTORE;
   guida.vai("crea", pronta ? "finale" : "gioco");
   if (pronta) modulo.requestSubmit();
+}
+
+/** Rifà i conti di una partita vecchia, per riempire i suoi percorsi: la ROM che ne esce si butta. */
+async function rileggi(rom: File, p: Pick<Partita, "gioco" | "codice">, avanza: (percento: number) => void) {
+  const t = testi;
+  const errore = (codice: string) => (t.errori as Record<string, string>)[codice] ?? t.errori.sconosciuto;
+  try {
+    avanza(0);
+    const { profilo, originale } = await ispeziona(rom);
+    if (profilo.codice !== p.gioco) return riempi(t.partita.manca.altra, { gioco: t[versioneDi(p.gioco)![1]] });
+    if (!originale) return t.partita.manca.modificata;
+  } catch (motivo) {
+    return errore(codiceErrore(motivo));
+  }
+  return new Promise<{ atlante: Atlante; icone: Icone | null } | string>((fatto) => {
+    const conti = new Generatore();
+    const finito = (esito: { atlante: Atlante; icone: Icone | null } | string) => { conti.terminate(); fatto(esito); };
+    conti.onmessage = ({ data }: MessageEvent<Risposta>) => {
+      if ("percento" in data) avanza(data.percento);
+      else finito(data.ok ? { atlante: data.atlante, icone: data.icone } : errore(data.errore));
+    };
+    conti.onerror = () => finito(t.errori.sconosciuto);
+    conti.postMessage({ file: rom, opzioni: opzioniDa(p.codice)! } satisfies Richiesta);
+  });
 }
 
 function accogli(arrivato: NonNullable<typeof invito>) {
@@ -495,6 +527,7 @@ function mostraLingua() {
     else scritte.delete(el);
   }
   disegnaPronta?.();
+  if (partitaAperta) diario.mostra(partitaAperta);
   aggiorna();
 }
 for (const tasto of tastiLingua) {
@@ -510,15 +543,20 @@ const guida: Guida = preparaGuida({
   testi: () => testi, crea, manca,
   dopo: (passo) => (passo === "gioco" && invito ? "finale" : ({
     gioco: "difficolta", difficolta: "percorsi", percorsi: "lotte", lotte: "ritocchi", ritocchi: "finale", finale: "finale" } as const)[passo]),
-  pronta: () => disegnaPronta !== undefined,
+  pronta: () => (disegnaPronta ? partitaPronta : null),
+  partita: (chiave) => { partitaAperta = chiave; diario.mostra(chiave); },
 });
 trova("#scorciatoia").addEventListener("click", () => guida.vai("crea", "finale"));
+preparaApp(() => testi, crea);
 mostraLingua();
 leggiInvito();
 
 // Cambiando le scelte, il risultato di prima non vale più.
 modulo.addEventListener("input", (evento) => {
   annulla();
+  if (evento.target === negozi) negoziScelti = true;
+  // Finché chi gioca non decide da sé, i negozi seguono gli allenatori: riforniti solo in Hardcore.
+  if ((evento.target as HTMLInputElement).name === "lotte" && !negoziScelti) negozi.checked = negoziRiforniti({ negozi: "auto", lotte: scelte().lotte });
   if (evento.target !== codice) {
     // Chi cambia una scelta vuole la sua partita, non quella del codice.
     codice.value = "";
@@ -580,7 +618,8 @@ modulo.addEventListener("submit", (evento) => {
     const codiceScritto = crea("code", data.codice);
     riga.append(crea("span", () => testi.codiceDaCondividere), codiceScritto, tastoCopia(() => testi.copia, () => data.codice, codiceScritto));
     // Chi arriva da un link e tiene la stessa partita ha accettato una sfida.
-    diario.segna(data.gioco, data.codice, Boolean(invito && !invito.mia && invito.codice === data.codice && data.gioco.startsWith(invito.gioco)));
+    const accettata = Boolean(invito && !invito.mia && invito.codice === data.codice && data.gioco.startsWith(invito.gioco));
+    partitaPronta = diario.segna(data.gioco, data.codice, accettata, data);
     const altra = crea("button", () => testi.guida.unAltra) as HTMLButtonElement;
     altra.type = "button";
     altra.addEventListener("click", () => {
@@ -610,7 +649,7 @@ function scelte(): Opzioni {
     leggendari: leggendari.value as Opzioni["leggendari"],
     livelli: Number(livelli.value) as Opzioni["livelli"],
     esperienza: esperienza.value as Opzioni["esperienza"],
-    negozi: negozi.value as Opzioni["negozi"],
+    negozi: negoziDa(negozi.checked, Number(dati.get("lotte"))),
     regali: regali.checked,
     starter: starter.value as Opzioni["starter"],
     starterScelti: starter.value === "scelti"

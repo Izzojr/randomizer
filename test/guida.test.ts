@@ -16,6 +16,12 @@ describe("guida", () => {
     expect(postoDa({ stanza: "diario", passo: "lotte" }, senza("gioco"))).toEqual({ stanza: "diario", passo: "gioco" });
     expect(postoDa({ stanza: "crea", passo: "lotte" }, tuttoFatto)).toEqual({ stanza: "crea", passo: "lotte" });
   });
+  it("ricorda la partita aperta, ma solo nella sua stanza", () => {
+    const aperta = { stanza: "diario", passo: "gioco", partita: "IREI-P3.L1.E1.G0.W0.X0.A0.N0.R1.S1.A" };
+    expect(postoDa(aperta, tuttoFatto)).toEqual(aperta);
+    expect(postoDa({ ...aperta, stanza: "crea" }, tuttoFatto)).toEqual({ stanza: "crea", passo: "gioco" });
+    for (const partita of ["", 3, null, {}]) expect(postoDa({ ...aperta, partita }, tuttoFatto)).toEqual({ stanza: "diario", passo: "gioco" });
+  });
   it("con un posto sconosciuto riparte dall'inizio", () => {
     for (const stato of [null, undefined, 3, "x", {}, { stanza: "boh", passo: "boh" }]) {
       expect(postoDa(stato, tuttoFatto)).toEqual({ stanza: "crea", passo: "gioco" });

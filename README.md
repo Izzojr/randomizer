@@ -14,7 +14,9 @@ Il randomizer per i giochi Pokémon: una pagina web in italiano e inglese che ri
 - **Pokémon selvatici** distribuiti con criterio: poche ripetizioni, niente di troppo forte all'inizio.
 - **Squadre avversarie** casuali oppure studiate, ogni tanto con una strategia come pioggia o Distortozona.
 - **Evoluzioni senza scambi** e negozi riforniti; starter nuovi, anche scelti da te; un Pokémon in regalo ogni due palestre.
-- **Diario** delle partite e delle sfide con gli amici, salvato solo sul tuo dispositivo: conta quante ne hai finite, legge medaglie e tempo dal salvataggio e rifà una ROM cancellata.
+- **Le mie partite**, una pagina per ogni ROM creata: chi si trova in ogni percorso, livello massimo prima del prossimo boss, dove cercare un Pokémon e come evolve. Con le regole **Nuzlocke**, se vuoi: catture, cimitero, tentativi.
+- **Lettura del salvataggio**: medaglie, tempo, squadra e Box si segnano da soli. Partite, sfide con gli amici e catture restano solo sul tuo dispositivo.
+- **Si installa come un'app** e si apre anche senza internet.
 - **File delle istruzioni** con tutto ciò che è cambiato e un **codice** per rifare la stessa partita.
 
 Serve una copia della **tua** cartuccia. Qui non ci sono ROM: non chiederle e non allegarle.
@@ -22,7 +24,7 @@ Serve una copia della **tua** cartuccia. Qui non ci sono ROM: non chiederle e no
 ## Segnalare un problema
 Apri una segnalazione dalla scheda **Issues** con il codice della partita, dove eri e cosa è successo. Mai ROM o salvataggi.
 
-Per dire se la difficoltà era quella promessa, dal diario della pagina premi **Manda su GitHub**: il modulo si riempie da solo. La pagina non raccoglie e non invia niente per conto suo.
+Per dire se la difficoltà era quella promessa, apri la tua partita e dalla scheda Diario premi **Manda su GitHub**: il modulo si riempie da solo. La pagina non raccoglie e non invia niente per conto suo.
 
 ## Per chi sviluppa
 Serve Node 22.18 o successivo.
@@ -47,9 +49,9 @@ Per aggiungere un gioco o una lingua si parte dalle tabelle in `src/giochi/profi
 
 ## Crediti e licenza
 - Codici dei giochi, percorsi dei file, numeri dei testi, tabella dei caratteri e posizioni nel codice: [Universal Pokémon Randomizer FVX](https://github.com/upr-fvx/universal-pokemon-randomizer-fvx) (GPL-3.0).
-- Posizioni e controlli nei salvataggi, usati dal diario: [PKHeX](https://github.com/kwsch/PKHeX) (GPL-3.0).
-- Comandi degli script, scelta delle mosse avversarie e regali: decompilazione [pokebw2](https://github.com/fuddlesworth/pokebw2) (GPL-3.0). Per Nero e Bianco i comandi sono confrontati con [aletheia](https://github.com/Project-Holon/aletheia) (MIT).
+- Posizioni, controlli e forma dei Pokémon nei salvataggi: [PKHeX](https://github.com/kwsch/PKHeX) (GPL-3.0).
+- Comandi degli script, scelta delle mosse avversarie, regali e colori delle iconcine: decompilazione [pokebw2](https://github.com/fuddlesworth/pokebw2) (GPL-3.0). Per Nero e Bianco i comandi sono confrontati con [aletheia](https://github.com/Project-Holon/aletheia) (MIT).
 - Funzionamento di script, starter, palestre e scelte degli avversari nella quarta generazione: consultate le decompilazioni [pokediamond](https://github.com/pret/pokediamond), [pokeplatinum](https://github.com/pret/pokeplatinum) e [pokeheartgold](https://github.com/pret/pokeheartgold), senza copiarne codice o dati.
-- Illustrazione e disegni della pagina sono originali. Caratteri: [Gabarito](https://github.com/naipefoundry/gabarito) e [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), licenza SIL OFL 1.1 (`public/licenze-caratteri.txt`).
+- Illustrazione e disegni della pagina sono originali. Le iconcine dei Pokémon non sono qui: la pagina le legge dalla ROM di chi gioca e non le manda da nessuna parte. Caratteri: [Gabarito](https://github.com/naipefoundry/gabarito) e [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), licenza SIL OFL 1.1 (`public/licenze-caratteri.txt`).
 
 Software libero con licenza [GPL-3.0 o successiva](LICENSE). Progetto amatoriale non ufficiale, non affiliato a Nintendo, Game Freak o The Pokémon Company.

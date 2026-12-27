@@ -315,12 +315,11 @@
   "livelliHardcore": "In Hardcore partono già più alti, e la percentuale si aggiunge.",
   "leggiIstruzioni": "Scarica anche le istruzioni: spiegano cosa è cambiato, come far evolvere i Pokémon e dove comprare gli strumenti.",
   "livelli": "Livelli",
-  "negozi": "Negozi",
-  "negoziAiuto": "I negozi riforniti vendono anche bacche, pietre, strumenti da lotta e Caramelle Rare, e nei Meandri Nascosti trovi oggetti da rivendere. In Hardcore lo sono già.",
-  "negoziAiutoPrimi": "Nelle città i negozi riforniti vendono anche bacche, pietre, strumenti da lotta e Caramelle Rare. In Hardcore lo sono già.",
-  "negoziAiutoQuarta": "Nelle città i negozi riforniti vendono bacche, strumenti da lotta e Caramelle Rare al posto di messaggi e Ball speciali. In Hardcore lo sono già.",
+  "negozi": "Negozi riforniti",
+  "negoziAiuto": "Vendono anche bacche, pietre, strumenti da lotta e Caramelle Rare, e nei Meandri Nascosti trovi oggetti da rivendere. 🛒 Vanno bene con qualsiasi difficoltà: in Hardcore partono già accesi.",
+  "negoziAiutoPrimi": "Nelle città vendono anche bacche, pietre, strumenti da lotta e Caramelle Rare. 🛒 Vanno bene con qualsiasi difficoltà: in Hardcore partono già accesi.",
+  "negoziAiutoQuarta": "Nelle città vendono bacche, strumenti da lotta e Caramelle Rare al posto di messaggi e Ball speciali. 🛒 Vanno bene con qualsiasi difficoltà: in Hardcore partono già accesi.",
   "negoziScelte": {
-    "auto": "In base alla difficoltà",
     "originali": "Originali",
     "riforniti": "Riforniti"
   },
@@ -387,8 +386,7 @@
       "testo": "Quasi impossibile. 💀 Regola Nuzlocke: chi va KO non si usa più. Affezionati con prudenza.",
       "punti": [
         "Livelli molto alti",
-        "Squadre studiate",
-        "Negozi riforniti"
+        "Squadre studiate"
       ]
     }
   },
@@ -535,10 +533,10 @@
     "Rosso": "Rosso"
   },
   "diario": {
-    "titolo": "Il tuo diario",
-    "aiuto": "Ogni partita che crei finisce qui da sola. 📖 Tu dicci com'è andata: ai conti ci pensa il diario. Resta tutto su questo dispositivo.",
+    "titolo": "Le mie partite",
+    "aiuto": "Ogni ROM che crei finisce qui da sola, con i suoi percorsi e i suoi Pokémon. 🎒 Ne giochi più di una? Restano separate: tocca quella che vuoi. Resta tutto su questo dispositivo.",
     "vuoto": "Per ora è tutto bianco. Crea la tua prima ROM e comincia la leggenda. ✨",
-    "nonSiRicorda": "Il tuo browser non permette di salvare il diario: vale solo finché tieni aperta la pagina.",
+    "nonSiRicorda": "Il tuo browser non permette di salvare le partite: valgono solo finché tieni aperta la pagina.",
     "conti": {
       "create": "create",
       "finite": "finite",
@@ -567,14 +565,14 @@
     "mandaAiuto": "Ci aiuta a ritoccare la difficoltà. 🔧 Da solo non parte niente: “Manda su GitHub” apre un modulo pubblico già scritto con queste righe, e lo confermi tu con un account gratuito.",
     "manda": "Manda su GitHub",
     "copiaRacconto": "Copia il racconto",
-    "togli": "Togli dal diario",
-    "togliSicuro": "Tolgo questa partita dal diario? Non si può annullare. La ROM che hai scaricato resta.",
+    "togli": "Togli questa partita",
+    "togliSicuro": "Tolgo questa partita, con catture e tentativi? Non si può annullare. La ROM che hai scaricato resta.",
     "salvaCopia": "Salva una copia",
     "caricaCopia": "Ricarica una copia",
-    "copieAiuto": "Il browser può cancellare il diario, per esempio se svuoti la cronologia. Con una copia lo recuperi, anche su un altro dispositivo.",
+    "copieAiuto": "Il browser può cancellare le partite, per esempio se svuoti la cronologia. Con una copia le recuperi, anche su un altro dispositivo.",
     "copiaCaricata": "Fatto! Partite lette dalla copia: {quante}.",
-    "copiaSbagliata": "Questo file non è un diario di Poké-Forge.",
-    "segnata": "È già nel tuo diario: quando hai giocato, torna a dirci com'è andata.",
+    "copiaSbagliata": "Questo file non è una copia delle partite di Poké-Forge.",
+    "segnata": "È già tra le tue partite: aprila per vedere chi incontri nei percorsi e segnare le catture.",
     "racconto": {
       "titolo": "Partita: {gioco}, {difficolta}, {esito}",
       "gioco": "Gioco: {gioco} ({codice})",
@@ -629,7 +627,7 @@
     "stanze": {
       "crea": "Crea",
       "differenze": "Differenze",
-      "diario": "Diario"
+      "diario": "Partite"
     },
     "passi": {
       "gioco": "Gioco",
@@ -649,9 +647,204 @@
     "finaleAiuto": "Ecco cosa stai per creare. Hai cambiato idea? Tocca una voce e la sistemi.",
     "si": "sì",
     "no": "no",
-    "alDiario": "Vai al diario →",
+    "alDiario": "Apri la tua partita →",
     "unAltra": "Creane un'altra 🎲",
     "unAltraAiuto": "Stesse scelte, altri Pokémon.",
     "prova": "Versione di prova"
-  }
+  },
+  "app": {
+    "titolo": "Mettila tra le tue app 📲",
+    "testo": "Un'icona sulla schermata Home, e si apre anche senza internet.",
+    "tasto": "Installa Poké-Forge",
+    "menu": "Apri il menu del browser e tocca \"Aggiungi a schermata Home\" o \"Installa app\". Poi si apre anche senza internet.",
+    "iphone": "In Safari tocca Condividi, poi \"Aggiungi alla schermata Home\". L'app tiene le sue partite a parte: se ne hai già qui, prima salva una copia e poi ricaricala lì."
+  },
+  "partita": {
+    "tutte": "Tutte le partite",
+    "cambia": "Passa a un'altra partita",
+    "tentativo": "Tentativo {numero}",
+    "livello": "Lv. {livello}",
+    "ignoto": "Sconosciuto",
+    "schede": {
+      "percorsi": "Percorsi",
+      "pokemon": "Pokémon",
+      "cerca": "Cerca",
+      "diario": "Diario"
+    },
+    "nuzlocke": {
+      "domanda": "Questa la giochi in Nuzlocke?",
+      "aiuto": "Un Pokémon per zona, e chi va KO è perso per sempre. Se dici di sì, qui segni catture e cadute. 🪦 Puoi cambiare idea quando vuoi, dalla scheda Diario.",
+      "si": "Sì, Nuzlocke",
+      "no": "No, partita normale",
+      "interruttore": "Regole Nuzlocke",
+      "interruttoreAiuto": "Catture per zona, cimitero e livello massimo. Spegnendole non perdi niente di quello che hai segnato."
+    },
+    "manca": {
+      "titolo": "Qui servono i dati della partita",
+      "aiuto": "Su questo dispositivo i percorsi di questa partita non ci sono ancora. Scegli la ROM originale di {gioco}: bastano pochi secondi, una volta sola. Il gioco che hai già non cambia.",
+      "tasto": "Scegli la ROM originale",
+      "leggo": "Rileggo i percorsi… {percento}%",
+      "altra": "Per questa partita serve la ROM originale di {gioco}, nella stessa lingua: quella che hai scelto è un'altra.",
+      "modificata": "Questa ROM è già modificata. Serve quella originale, prima di passare da Poké-Forge.",
+      "vecchia": "Questa partita viene da una versione precedente del randomizer, e oggi i percorsi verrebbero diversi dai tuoi. Per quelli giusti usa il file delle istruzioni."
+    },
+    "boss": {
+      "limite": "Livello massimo {livello} · {boss}",
+      "forte": "Prossimo boss: {boss}, Lv. {livello}",
+      "prossimo": "Prossimo boss: {boss}",
+      "regola": "Il suo Pokémon più forte è al livello {livello}: nella Nuzlocke è il massimo anche per la tua squadra.",
+      "consiglio": "Il suo Pokémon più forte è al livello {livello}. Regolati di conseguenza. 😏",
+      "svela": "Svela la squadra",
+      "copri": "Copri la squadra",
+      "battuto": "L'ho battuto! 🏅",
+      "strumento": "Tiene: {strumento}",
+      "finiti": "Hai battuto tutti i boss di questa partita. Tanto di cappello! 🎩"
+    },
+    "percorsi": {
+      "aiuto": "In ordine di viaggio. Tocca un luogo per scoprire chi c'è.",
+      "mostraTutto": "Mostra tutto",
+      "mostraTuttoAiuto": "I luoghi si aprono già scoperti. Addio sorprese, ciao strategia.",
+      "fino": "Prima di {boss}",
+      "altri": "Altri luoghi, anche a storia finita",
+      "usate": "Zone usate: {usate} su {quante}",
+      "luoghi": "Luoghi: {quanti}",
+      "quanti": "Pokémon: {quanti}",
+      "conti": "❤️ Vivi: {vivi} · 🪦 Caduti: {caduti} · Zone usate: {zone}",
+      "terra": "Sulla terraferma",
+      "acqua": "In acqua",
+      "raro": "raro",
+      "famiglia": "ce l'hai già in famiglia",
+      "preso": "Preso!",
+      "presoChi": "Ho preso {nome}",
+      "scappato": "L'incontro è sfumato",
+      "sfumato": "💨 Sfumato"
+    },
+    "avvisi": {
+      "giaPresa": "In questa zona hai già preso {nome}. Con le regole classiche la cattura è una sola.",
+      "giaMancata": "In questa zona il tuo incontro è già sfumato. Con le regole classiche la cattura è una sola.",
+      "doppione": "Hai già un Pokémon di questa famiglia: {nome}. Molti in questo caso cercano un altro incontro.",
+      "segna": "Segnalo lo stesso",
+      "lascia": "Lascia stare",
+      "battesimo": "{nome} è dei tuoi! Vuoi dargli un soprannome?",
+      "fatto": "Fatto"
+    },
+    "pokemon": {
+      "squadra": "Squadra",
+      "vuota": "Ancora nessuno. Leggi un salvataggio, oppure segna una cattura dalla scheda Percorsi.",
+      "box": "Box",
+      "cimitero": "Cimitero 🪦",
+      "cimiteroVuoto": "Nessuna lapide. Che duri il più a lungo possibile.",
+      "soprannome": "Soprannome",
+      "sopra": "Oltre il livello massimo",
+      "presoIn": "Preso in: {luogo}",
+      "origini": {
+        "zona": "Preso in una zona",
+        "starter": "Pokémon iniziale",
+        "regalo": "Ricevuto in regalo o da uno scambio",
+        "altro": "Altro"
+      },
+      "stati": {
+        "squadra": "In squadra",
+        "box": "Nel Box",
+        "caduto": "KO 🪦"
+      },
+      "cerca": "Dove si trova e come evolve",
+      "togli": "Togli",
+      "togliSicuro": "Tolgo {nome} da questa partita? Non si può annullare. Nel gioco non cambia niente."
+    },
+    "aggiungi": {
+      "titolo": "Aggiungi un Pokémon a mano",
+      "chi": "Quale Pokémon",
+      "origine": "Come l'hai avuto",
+      "zona": "Dove",
+      "tasto": "Aggiungi",
+      "sconosciuto": "Questo nome non c'è. Scrivilo come nel gioco, oppure sceglilo dall'elenco."
+    },
+    "dichi": {
+      "altra": "Questo salvataggio è della partita “{nome}”, non di questa.",
+      "vecchio": "Questo salvataggio è del tentativo {numero}, non di quello di adesso.",
+      "nuovo": "Questo salvataggio è di un allenatore diverso dall'ultima volta ({nome}). Hai ricominciato da capo?",
+      "apri": "Apri quella partita",
+      "qui": "Usalo qui lo stesso",
+      "tentativo": "Sì, è il tentativo {numero}",
+      "annulla": "Annulla"
+    },
+    "cerca": {
+      "campo": "Che Pokémon cerchi?",
+      "aiuto": "Bastano le prime lettere: ti diciamo dove si trova in questa partita e come evolve.",
+      "niente": "Nessun Pokémon con questo nome.",
+      "dove": "Dove si trova",
+      "inAcqua": "in acqua, con Surf o una canna da pesca",
+      "dopo": "anche a storia finita",
+      "prima": "prima di {boss}",
+      "starter": "È uno dei tre Pokémon iniziali.",
+      "regalo": "Te lo regala un capopalestra durante il viaggio.",
+      "daPrima": "In natura non si incontra, ma {nome} sì: fallo evolvere.",
+      "daNessuna": "In questa partita non si trova tra i Pokémon selvatici.",
+      "evolve": "Come evolve",
+      "nonEvolve": "Non ha evoluzioni: resta così, ed è già perfetto.",
+      "inVendita": "In vendita a: {dove}."
+    },
+    "evolve": {
+      "1": "salendo di livello quando ti vuole molto bene",
+      "2": "salendo di livello di giorno quando ti vuole molto bene",
+      "3": "salendo di livello di notte quando ti vuole molto bene",
+      "4": "al livello {valore}",
+      "5": "con uno scambio",
+      "6": "con uno scambio, mentre tiene {strumento}",
+      "7": "con uno scambio tra Karrablast e Shelmet",
+      "8": "usando su di lui {strumento}",
+      "9": "al livello {valore}, se ha più Attacco che Difesa",
+      "10": "al livello {valore}, se ha Attacco e Difesa uguali",
+      "11": "al livello {valore}, se ha più Difesa che Attacco",
+      "12": "al livello {valore}: chi diventa lo decide il caso",
+      "13": "al livello {valore}: chi diventa lo decide il caso",
+      "14": "al livello {valore}",
+      "15": "al livello {valore}, con un posto libero in squadra e una Poké Ball nella borsa",
+      "16": "salendo di livello quando ha la Bellezza al massimo",
+      "17": "usando su di lui {strumento}, se è maschio",
+      "18": "usando su di lei {strumento}, se è femmina",
+      "19": "salendo di livello di giorno mentre tiene {strumento}",
+      "20": "salendo di livello di notte mentre tiene {strumento}",
+      "100": "salendo di livello mentre tiene {strumento}",
+      "21": "salendo di livello quando conosce la mossa {mossa}",
+      "22": "salendo di livello con {specie} in squadra",
+      "23": "al livello {valore}, se è maschio",
+      "24": "al livello {valore}, se è femmina",
+      "25": "salendo di livello in un luogo con un campo magnetico speciale",
+      "26": "salendo di livello vicino alla Roccia Muschio",
+      "27": "salendo di livello vicino alla Roccia Ghiaccio",
+      "altro": "in un modo speciale: guarda nel file delle istruzioni"
+    },
+    "diario": {
+      "nome": "Come si chiama questa partita",
+      "nomeAiuto": "Serve a riconoscerla se ne giochi più di una.",
+      "ricomincia": "Si ricomincia? 🔁",
+      "ricominciaAiuto": "Stessa ROM, partita nuova: catture e medaglie ripartono da zero e quelle di adesso restano nella storia, prima del tentativo {numero}.",
+      "ricominciaTasto": "Comincia il tentativo {numero}",
+      "ricominciaSicuro": "Chiudo questo tentativo e ne comincio un altro? Quello di adesso resta nella storia.",
+      "storia": "I tentativi precedenti",
+      "finoA": "fino a {boss}",
+      "conti": "vivi {vivi}, caduti {caduti}"
+    }
+  },
+  "tipi": [
+    "Normale",
+    "Lotta",
+    "Volante",
+    "Veleno",
+    "Terra",
+    "Roccia",
+    "Coleottero",
+    "Spettro",
+    "Acciaio",
+    "Fuoco",
+    "Acqua",
+    "Erba",
+    "Elettro",
+    "Psico",
+    "Ghiaccio",
+    "Drago",
+    "Buio"
+  ]
 }

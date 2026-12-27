@@ -1,5 +1,6 @@
 // Il diario delle partite: cosa si ricorda di ognuna, come si conta e come si racconta. Senza pagina, così si prova da solo.
 import type { Avanzamento } from "../dati/salvataggio.ts";
+import { ULTIMA_SPECIE } from "../dati/specie.ts";
 import { TUTTI_I_PROFILI } from "../giochi/profili.ts";
 import { nomeTappa, riempi, type Testi } from "../i18n/lingua.ts";
 import { DIFFICOLTA, difficoltaDi, opzioniDa, type Difficolta } from "../random/opzioni.ts";
@@ -14,6 +15,34 @@ export type Risultato = (typeof RISULTATI)[number];
 export const LUNGHEZZA_NOTE = 600;
 export const LUNGHEZZA_NOME = 40;
 export const SFIDE_MASSIME = 20;
+/** Tutti i Box pieni più la squadra; oltre, una partita letta da un file non è credibile. */
+export const CATTURE_MASSIME = 800;
+export const TENTATIVI_MASSIMI = 100;
+
+/** Chi segue la Nuzlocke lo dice alla prima apertura; finché non risponde la pagina lo chiede. */
+export const NUZLOCKE = ["chiedi", "si", "no"] as const;
+/** "mancato": l'incontro della zona è scappato o è andato KO. */
+export const STATI = ["squadra", "box", "caduto", "mancato"] as const;
+export type Stato = (typeof STATI)[number];
+/** Solo "zona" consuma la cattura della zona: starter e regali si segnano a parte. */
+export const ORIGINI = ["zona", "starter", "regalo", "altro"] as const;
+export type Origine = (typeof ORIGINI)[number];
+
+export interface Cattura {
+  /** Unico nella partita: "s" e il numero del Pokémon se viene dal salvataggio, "m" e l'ora se è stata scritta a mano. */
+  id: string;
+  /** 0 se non si sa chi era. */
+  specie: number;
+  soprannome: string;
+  /** Zona del luogo nell'atlante della partita; -1 se non è uno di quelli. */
+  luogo: number;
+  origine: Origine;
+  stato: Stato;
+  /** Ultimo livello conosciuto; 0 se non si sa. */
+  livello: number;
+}
+/** Numero e nome di chi gioca: cambiano a ogni partita nuova, quindi dicono di chi è un salvataggio. */
+export interface Allenatore { numero: number; nome: string }
 
 /** La stessa partita giocata da un'altra persona: chi è arrivato più lontano lo decidono loro. */
 export interface Sfida { amico: string; risultato: Risultato }
@@ -35,7 +64,18 @@ export interface Partita {
   note: string;
   sfide: Sfida[];
   salvataggio: Letto | null;
+  /** Nome scelto da chi gioca, per distinguere due partite dello stesso gioco. */
+  nome: string;
+  nuzlocke: (typeof NUZLOCKE)[number];
+  allenatore: Allenatore | null;
+  catture: Cattura[];
+  /** I Pokémon dei percorsi si scoprono toccando ogni luogo, a meno che chi gioca non voglia vederli tutti. */
+  mostraTutto: boolean;
+  /** Le volte precedenti con la stessa ROM, dalla prima. */
+  tentativi: Tentativo[];
 }
+/** Una volta finita, persa o lasciata: resta nella storia della partita. */
+export type Tentativo = Pick<Partita, "esito" | "tappa" | "salvataggio" | "allenatore" | "catture"> & { chiuso: number };
 export type Categoria = Difficolta | "personalizzata";
 export const CATEGORIE: readonly Categoria[] = [...(Object.keys(DIFFICOLTA) as Difficolta[]), "personalizzata"];
 
@@ -49,21 +89,50 @@ function valida(x: unknown): Partita | null {
   const p = (x ?? {}) as Record<string, unknown>;
   if (typeof p.gioco !== "string" || typeof p.codice !== "string" || !opzioniDa(p.codice)) return null;
   if (!TUTTI_I_PROFILI.some((profilo) => profilo.codice === p.gioco)) return null;
-  const tra = <T extends string>(valori: readonly T[], v: unknown) => valori.find((valore) => valore === v) ?? valori[0]!;
-  const letto = p.salvataggio as Letto | null | undefined;
-  const numero = (v: unknown, massimo: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= massimo;
-  // 8,64e15 è l'ultima data che il browser sa scrivere.
-  const data = (v: unknown) => (typeof v === "number" && v >= 0 && v <= 8.64e15 ? v : 0);
   return {
     gioco: p.gioco, codice: p.codice, creata: data(p.creata), cambiata: data(p.cambiata), esito: tra(ESITI, p.esito),
     tappa: tra(["", ...tappeDi(p.gioco)], p.tappa), voto: tra(VOTI, p.voto),
-    note: typeof p.note === "string" ? p.note.slice(0, LUNGHEZZA_NOTE) : "",
+    note: testoDa(p.note, LUNGHEZZA_NOTE),
     sfide: (Array.isArray(p.sfide) ? p.sfide : []).slice(0, SFIDE_MASSIME).map((x: Partial<Sfida> | null) => (
-      { amico: typeof x?.amico === "string" ? x.amico.slice(0, LUNGHEZZA_NOME) : "", risultato: tra(RISULTATI, x?.risultato) })),
-    salvataggio: letto && numero(letto.medaglie, 16) && numero(letto.ore, 0xffff) && numero(letto.minuti, 59)
-      ? { medaglie: letto.medaglie, ore: letto.ore, minuti: letto.minuti } : null,
+      { amico: testoDa(x?.amico, LUNGHEZZA_NOME), risultato: tra(RISULTATI, x?.risultato) })),
+    salvataggio: letturaValida(p.salvataggio),
+    nome: testoDa(p.nome, LUNGHEZZA_NOME), nuzlocke: tra(NUZLOCKE, p.nuzlocke),
+    allenatore: allenatoreValido(p.allenatore), catture: cattureValide(p.catture),
+    mostraTutto: p.mostraTutto === true,
+    tentativi: (Array.isArray(p.tentativi) ? p.tentativi : []).slice(-TENTATIVI_MASSIMI).map((t: Partial<Tentativo> | null) => ({
+      esito: tra(ESITI, t?.esito), tappa: tra(["", ...tappeDi(p.gioco as string)], t?.tappa), salvataggio: letturaValida(t?.salvataggio),
+      allenatore: allenatoreValido(t?.allenatore), catture: cattureValide(t?.catture), chiuso: data(t?.chiuso),
+    })),
   };
 }
+const tra = <T extends string>(valori: readonly T[], v: unknown) => valori.find((valore) => valore === v) ?? valori[0]!;
+const testoDa = (v: unknown, massimo: number) => (typeof v === "string" ? v.slice(0, massimo) : "");
+const numero = (v: unknown, massimo: number): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= massimo;
+// 8,64e15 è l'ultima data che il browser sa scrivere.
+const data = (v: unknown) => (typeof v === "number" && v >= 0 && v <= 8.64e15 ? v : 0);
+function letturaValida(x: unknown): Letto | null {
+  const letto = x as Letto | null | undefined;
+  return letto && numero(letto.medaglie, 16) && numero(letto.ore, 0xffff) && numero(letto.minuti, 59)
+    ? { medaglie: letto.medaglie, ore: letto.ore, minuti: letto.minuti } : null;
+}
+function allenatoreValido(x: unknown): Allenatore | null {
+  const a = x as Allenatore | null | undefined;
+  return a && numero(a.numero, 0xffffffff) ? { numero: a.numero, nome: testoDa(a.nome, LUNGHEZZA_NOME) } : null;
+}
+function cattureValide(x: unknown): Cattura[] {
+  const viste = new Set<string>();
+  return (Array.isArray(x) ? x : []).slice(0, CATTURE_MASSIME).flatMap((c: Partial<Cattura> | null) => {
+    if (typeof c?.id !== "string" || !/^[sm]\d{1,20}$/.test(c.id) || viste.has(c.id) || !numero(c.specie, ULTIMA_SPECIE)) return [];
+    viste.add(c.id);
+    return [{
+      id: c.id, specie: c.specie, soprannome: testoDa(c.soprannome, LUNGHEZZA_NOME), luogo: numero(c.luogo, 0xffff) ? c.luogo : -1,
+      origine: tra(ORIGINI, c.origine), stato: tra(STATI, c.stato), livello: numero(c.livello, 100) ? c.livello : 0,
+    }];
+  });
+}
+
+/** Il nome scelto da chi gioca, altrimenti la difficoltà. */
+export const nomePartita = (testi: Testi, p: Partita) => p.nome.trim() || nomeCategoria(testi, categoriaDi(p.codice));
 
 /** Il diario salvato; null se il testo non è un diario. */
 export function leggiDiario(testo: string): Partita[] | null {
@@ -86,8 +155,19 @@ export function unisci(prime: readonly Partita[], altre: readonly Partita[]): Pa
   return [...tutte.values()].sort((a, b) => b.creata - a.creata);
 }
 
-export const nuovaPartita = (gioco: string, codice: string, ora: number): Partita => (
-  { gioco, codice, creata: ora, cambiata: ora, esito: "daIniziare", tappa: "", voto: "nessuno", note: "", sfide: [], salvataggio: null });
+export const nuovaPartita = (gioco: string, codice: string, ora: number): Partita => ({
+  gioco, codice, creata: ora, cambiata: ora, esito: "daIniziare", tappa: "", voto: "nessuno", note: "", sfide: [], salvataggio: null,
+  nome: "", nuzlocke: "chiedi", allenatore: null, catture: [], mostraTutto: false, tentativi: [],
+});
+
+/** La stessa ROM dall'inizio: la volta appena chiusa resta nella storia. */
+export function ricomincia(p: Partita, ora: number): Partial<Partita> {
+  const { esito, tappa, salvataggio, allenatore, catture } = p;
+  const chiusa: Tentativo = { esito: esito === "finita" || esito === "persa" ? esito : "lasciata", tappa, salvataggio, allenatore, catture, chiuso: ora };
+  return {
+    esito: "daIniziare", tappa: "", salvataggio: null, allenatore: null, catture: [], tentativi: [...p.tentativi, chiusa].slice(-TENTATIVI_MASSIMI),
+  };
+}
 
 /**
  * Cosa cambia nel diario dopo aver letto un salvataggio; null se è di un altro gioco. Si va solo avanti: ciò che
@@ -111,11 +191,11 @@ export const nomeSalvataggio = (testi: Testi, letto: Letto) => riempi(
 );
 
 export interface Conto { create: number; finite: number; perse: number }
-const conta = (partite: readonly Partita[]): Conto => ({
-  create: partite.length,
-  finite: partite.filter((p) => p.esito === "finita").length,
-  perse: partite.filter((p) => p.esito === "persa").length,
-});
+/** Le ROM si contano una volta sola; finite e perse contano ogni tentativo. */
+const conta = (partite: readonly Partita[]): Conto => {
+  const esiti = partite.flatMap((p) => [p.esito, ...p.tentativi.map((t) => t.esito)]);
+  return { create: partite.length, finite: esiti.filter((e) => e === "finita").length, perse: esiti.filter((e) => e === "persa").length };
+};
 export interface Riassunto {
   totale: Conto;
   difficolta: [Categoria, Conto][];

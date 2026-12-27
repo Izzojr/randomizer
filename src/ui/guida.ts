@@ -1,11 +1,12 @@
-// La guida: un passo alla volta per creare la ROM, e accanto due stanze sempre aperte, differenze e diario.
+// La guida: un passo alla volta per creare la ROM, e accanto due stanze sempre aperte, differenze e partite.
 import { riempi, type Testi } from "../i18n/lingua.ts";
 
 export const PASSI = ["gioco", "difficolta", "percorsi", "lotte", "ritocchi", "finale"] as const;
 export type Passo = (typeof PASSI)[number];
 export const STANZE = ["crea", "differenze", "diario"] as const;
 export type Stanza = (typeof STANZE)[number];
-export interface Posto { stanza: Stanza; passo: Passo }
+/** `partita`: quella aperta nella stanza delle partite, se ce n'è una. */
+export interface Posto { stanza: Stanza; passo: Passo; partita?: string }
 
 /** Fin dove si può arrivare: ci si ferma al primo passo a cui manca qualcosa. */
 export function ultimoAperto(manca: (passo: Passo) => unknown): number {
@@ -17,7 +18,11 @@ export function ultimoAperto(manca: (passo: Passo) => unknown): number {
 export function postoDa(stato: unknown, manca: (passo: Passo) => unknown): Posto {
   const s = (stato ?? {}) as Partial<Record<keyof Posto, unknown>>;
   const passo = Math.max(0, PASSI.findIndex((p) => p === s.passo));
-  return { stanza: STANZE.find((x) => x === s.stanza) ?? "crea", passo: PASSI[Math.min(passo, ultimoAperto(manca))]! };
+  const stanza = STANZE.find((x) => x === s.stanza) ?? "crea";
+  return {
+    stanza, passo: PASSI[Math.min(passo, ultimoAperto(manca))]!,
+    ...(stanza === "diario" && typeof s.partita === "string" && s.partita ? { partita: s.partita } : {}),
+  };
 }
 
 interface Attrezzi {
@@ -27,16 +32,18 @@ interface Attrezzi {
   manca: (passo: Passo) => string | null;
   /** Il passo che segue: chi arriva con una partita già pronta salta i dettagli. */
   dopo: (passo: Passo) => Passo;
-  /** La ROM è stata creata: l'ultimo passo porta al diario. */
-  pronta: () => boolean;
+  /** La partita appena creata: l'ultimo passo porta alla sua pagina. */
+  pronta: () => string | null;
+  /** È cambiata la partita da mostrare; "" per l'elenco. */
+  partita: (chiave: string) => void;
 }
 export interface Guida {
-  vai: (stanza: Stanza, passo?: Passo) => void;
+  vai: (stanza: Stanza, passo?: Passo, partita?: string) => void;
   /** Da chiamare quando cambia una scelta: apre o chiude i passi seguenti. */
   aggiorna: () => void;
 }
 
-export function preparaGuida({ testi, crea, manca, dopo, pronta }: Attrezzi): Guida {
+export function preparaGuida({ testi, crea, manca, dopo, pronta, partita: apri }: Attrezzi): Guida {
   const trova = <T extends HTMLElement>(selettore: string) => document.querySelector<T>(selettore)!;
   const pannelli = [...document.querySelectorAll<HTMLElement>("[data-dove]")];
   const barra = trova(".barra");
@@ -56,7 +63,7 @@ export function preparaGuida({ testi, crea, manca, dopo, pronta }: Attrezzi): Gu
     return tasto;
   });
   indietro.addEventListener("click", () => vai("crea", PASSI[Math.max(0, PASSI.indexOf(posto.passo) - 1)]));
-  avanti.addEventListener("click", () => (posto.passo === "finale" ? vai("diario") : vai("crea", dopo(posto.passo))));
+  avanti.addEventListener("click", () => (posto.passo === "finale" ? vai("diario", undefined, pronta() ?? "") : vai("crea", dopo(posto.passo))));
 
   function aggiorna() {
     const aperto = ultimoAperto(manca);
@@ -70,8 +77,8 @@ export function preparaGuida({ testi, crea, manca, dopo, pronta }: Attrezzi): Gu
     const serve = manca(posto.passo);
     const fine = posto.passo === "finale";
     indietro.hidden = qui === 0;
-    avanti.hidden = fine && !pronta();
-    invia.hidden = !fine || pronta();
+    avanti.hidden = fine && pronta() === null;
+    invia.hidden = !fine || pronta() !== null;
     avanti.disabled = serve !== null;
     avanti.textContent = fine ? testi().guida.alDiario : testi().guida.avanti;
     conto.textContent = serve ?? riempi(testi().guida.conto, { numero: qui + 1, passo: testi().guida.passi[posto.passo] });
@@ -88,6 +95,7 @@ export function preparaGuida({ testi, crea, manca, dopo, pronta }: Attrezzi): Gu
       else tasto.removeAttribute("aria-current");
     }
     barra.hidden = posto.stanza !== "crea";
+    if (posto.stanza === "diario") apri(posto.partita ?? "");
     aggiorna();
     return pannelli.find((p) => !p.hidden);
   }
@@ -96,15 +104,15 @@ export function preparaGuida({ testi, crea, manca, dopo, pronta }: Attrezzi): Gu
   function arriva(nuovo: Posto) {
     const pannello = mostra(nuovo);
     scrollTo({ top: 0, behavior: "instant" });
-    const titolo = pannello?.querySelector<HTMLElement>("h1, h2, legend");
+    const titolo = [...pannello?.querySelectorAll<HTMLElement>("h1, h2, legend") ?? []].find((t) => t.offsetParent);
     if (!titolo) return;
     titolo.tabIndex = -1;
     titolo.focus({ preventScroll: true });
   }
 
-  function vai(stanza: Stanza, passo: Passo = posto.passo) {
-    const nuovo = postoDa({ stanza, passo }, manca);
-    if (nuovo.stanza === posto.stanza && nuovo.passo === posto.passo) {
+  function vai(stanza: Stanza, passo: Passo = posto.passo, partita = "") {
+    const nuovo = postoDa({ stanza, passo, partita }, manca);
+    if (nuovo.stanza === posto.stanza && nuovo.passo === posto.passo && nuovo.partita === posto.partita) {
       scrollTo({ top: 0 });
       return;
     }

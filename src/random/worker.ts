@@ -1,5 +1,8 @@
 import { codiceErrore } from "../core/errori.ts";
 import type { Lingua } from "../i18n/lingua.ts";
+import { ispeziona } from "../core/ispezione.ts";
+import { leggiIcone, type Icone } from "../dati/icone.ts";
+import type { Atlante } from "./atlante.ts";
 import { generaRom } from "./genera.ts";
 import { linkPartita, SITO } from "./invito.ts";
 import type { Opzioni } from "./opzioni.ts";
@@ -12,7 +15,7 @@ export interface Richiesta {
 export interface Istruzioni { riepilogo: string; boss: string }
 export type Risposta =
   | { percento: number }
-  | { ok: true; rom: Blob; istruzioni: Record<Lingua, Istruzioni>; codice: string; gioco: string }
+  | { ok: true; rom: Blob; istruzioni: Record<Lingua, Istruzioni>; codice: string; gioco: string; atlante: Atlante; icone: Icone | null }
   | { ok: false; errore: string };
 
 self.onmessage = async ({ data }: MessageEvent<Richiesta>) => {
@@ -23,11 +26,13 @@ self.onmessage = async ({ data }: MessageEvent<Richiesta>) => {
     if (ora > percento) self.postMessage({ percento: percento = ora } satisfies Risposta);
   };
   try {
-    const { rom, profilo, riepilogo } = await generaRom(data.file, data.opzioni, avanza);
+    const { rom, profilo, riepilogo, atlante } = await generaRom(data.file, data.opzioni, avanza);
+    // Le icone sono un di più: se non si leggono, la partita si segue lo stesso.
+    const icone = await ispeziona(data.file).then((originale) => leggiIcone(originale.rom, profilo)).catch(() => null);
     const link = linkPartita(SITO, profilo.codice, riepilogo.codice);
     const scrivi = (lingua: Lingua) => ({ riepilogo: testoRiepilogo(riepilogo, lingua, link), boss: testoBoss(riepilogo, lingua) });
     risposta = {
-      ok: true, rom, codice: riepilogo.codice, gioco: profilo.codice, istruzioni: { it: scrivi("it"), en: scrivi("en") },
+      ok: true, rom, codice: riepilogo.codice, gioco: profilo.codice, istruzioni: { it: scrivi("it"), en: scrivi("en") }, atlante, icone,
     };
   } catch (errore) {
     console.error(errore);

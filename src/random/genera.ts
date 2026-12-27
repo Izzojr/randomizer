@@ -29,12 +29,13 @@ import { nomiDa } from "../dati/nomi.ts";
 import { leggiTesto } from "../dati/testo.ts";
 import { generazioneDi, type Generazione } from "../giochi/generazioni.ts";
 import type { DatiStarter, NegoziNelCodice, Profilo, ProfiloQuarta, ProfiloQuinta, Regione } from "../giochi/profili.ts";
+import { componiAtlante, type Atlante } from "./atlante.ts";
 import { velocizzaEsperienza } from "./esperienza.ts";
 import { senzaScambi, strumentiPerEvolvere, type EvoluzioneCambiata } from "./evoluzioni.ts";
 import { analizzaFamiglie } from "./famiglie.ts";
 import { luoghiPerTappa, preparaSfidanti } from "./giocatore.ts";
 import { generaLotte, tipoDiSquadra, type RiepilogoLotte } from "./lotte.ts";
-import { codiceDa, type Opzioni } from "./opzioni.ts";
+import { codiceDa, negoziRiforniti, type Opzioni } from "./opzioni.ts";
 import { scegliRegali } from "./regali.ts";
 import { scegliStarter } from "./starter.ts";
 import { apriStoria, cambiaStarterQuarta, codiceEMappe, mettiRegaliQuarta, salvaStoria } from "./storia-quarta.ts";
@@ -104,7 +105,7 @@ export async function generaRom(
   blob: Blob, o: Opzioni,
   /** Riceve a che punto è la creazione, da 0 a 1. */
   avanza: (parte: number) => void = () => {}, toccaCodice = true,
-): Promise<{ rom: Blob; profilo: Profilo; riepilogo: Riepilogo }> {
+): Promise<{ rom: Blob; profilo: Profilo; riepilogo: Riepilogo; atlante: Atlante }> {
   const { rom, profilo } = await ispeziona(blob);
   // I Meandri Nascosti esistono solo nella quinta generazione.
   const quinta = profilo.generazione === 5 ? profilo : null;
@@ -205,7 +206,7 @@ export async function generaRom(
 
   let negozi: NegozioNuovo[] = [];
   let venditaEvoluzioni: NegozioNuovo[] = [];
-  const riforniti = o.negozi === "riforniti" || (o.negozi === "auto" && o.lotte === 4);
+  const riforniti = negoziRiforniti(o);
   const perEvolvere = strumentiPerEvolvere(cambiate);
   if (quarta) {
     const fatto = toccaCodice && (riforniti || perEvolvere.length > 0)
@@ -259,8 +260,18 @@ export async function generaRom(
     return livello > 0 ? [{ nome: t.nome, livello }] : [];
   });
 
-  const nomiDeiLuoghi = quarta && nomiDa(testi, profilo, "luoghi");
+  const nomiDeiLuoghi = nomiDa(testi, profilo, "luoghi");
+  const numeriDeiLuoghi = nomiDeiLuoghi ? await numeriLuoghi(rom, profilo, quarta?.mappe ?? []) : new Map<number, number[]>();
+  const [nomi, strumenti, nomiMosse] = [nomiDa(testi, profilo, "specie"), nomiDa(testi, profilo, "strumenti"), nomiDa(testi, profilo, "mosse")];
+  const allenatori = nomiAllenatori(record, profilo, testi);
+  const viaggio = profilo.tappe.map((_, i) => (luoghi[i] ?? []).flat());
+  const ricevuti = regali.map(({ medaglia, specie: s, livello }) => ({ tappa: profilo.tappe[medaglia]!.nome, specie: s, livello }));
   return {
+    atlante: componiAtlante({
+      profilo, specie: specie.slice(0, generazione.ultimaSpecie + 1), famiglia: famiglie.famiglia, incontri, evoluzioni, livelloDi,
+      squadraDi: (id) => schierati(record.file[id], squadre.file[id]), viaggio, numeri: numeriDeiLuoghi, nomiLuoghi: nomiDeiLuoghi,
+      speciali: zoneSpeciali, nomi, nomiStrumenti: strumenti, nomiMosse, allenatori, vendita: venditaEvoluzioni, starter: terna, regali: ricevuti,
+    }),
     rom: await costruisciRom(rom, modifiche, altri),
     profilo,
     riepilogo: {
@@ -281,7 +292,7 @@ export async function generaRom(
       venditaEvoluzioni,
       attaccoMigliore: intelligenza.attaccoMigliore,
       aperture: intelligenza.aperture,
-      regali: regali.map(({ medaglia, specie: s, livello }) => ({ tappa: profilo.tappe[medaglia]!.nome, specie: s, livello })),
+      regali: ricevuti,
       regaliConMt: !quinta,
       regaliConBox,
       limiti,
@@ -290,12 +301,15 @@ export async function generaRom(
         const pokemon = schierati(record.file[id!], squadre.file[id!]);
         return pokemon.length > 0 ? [{ tappa: t.nome, allenatore: id!, pokemon }] : [];
       })),
-      viaggio: profilo.tappe.map((t, i) => ({ tappa: t.nome, zone: (luoghi[i] ?? []).flat() })),
-      nomi: nomiDa(testi, profilo, "specie"),
-      strumenti: nomiDa(testi, profilo, "strumenti"),
-      mosse: nomiDa(testi, profilo, "mosse"),
-      luoghi: await nomiLuoghi(rom, profilo, testi, quarta?.mappe ?? []),
-      allenatori: nomiAllenatori(record, profilo, testi),
+      viaggio: profilo.tappe.map((t, i) => ({ tappa: t.nome, zone: viaggio[i]! })),
+      nomi,
+      strumenti,
+      mosse: nomiMosse,
+      luoghi: new Map([...numeriDeiLuoghi].flatMap(([zona, numeri]) => {
+        const nome = numeri.map((n) => nomiDeiLuoghi?.[n]).filter(Boolean).join(" / ");
+        return nome ? [[zona, nome]] : [];
+      })),
+      allenatori,
     },
   };
 }
@@ -311,20 +325,11 @@ function schierati(scheda: Byte | undefined, squadra: Byte | undefined): Schiera
   }));
 }
 
-/** Servono solo alle istruzioni: se qualcosa non torna si resta senza nomi, ma la ROM si crea lo stesso. */
-async function nomiLuoghi(rom: Rom, profilo: Profilo, testi: Narc, mappe: readonly Mappa[]): Promise<Map<number, string>> {
-  const nomi = nomiDa(testi, profilo, "luoghi");
-  if (!nomi) return new Map();
-  let zone = luoghiQuarta(mappe);
-  if (profilo.generazione === 5) {
-    const id = rom.percorsi.get(profilo.mappe.percorso);
-    if (id === undefined) return new Map();
-    zone = luoghiDelleZone(apriNarc(await leggiFile(rom, id)).file[0] ?? new Uint8Array(), profilo.mappe.bit);
-  }
-  return new Map([...zone].flatMap(([zona, numeri]) => {
-    const nome = numeri.map((n) => nomi[n]).filter(Boolean).join(" / ");
-    return nome ? [[zona, nome]] : [];
-  }));
+/** I luoghi di ogni file degli incontri. Servono a chi gioca, non alla ROM: se qualcosa non torna si resta senza. */
+async function numeriLuoghi(rom: Rom, profilo: Profilo, mappe: readonly Mappa[]): Promise<Map<number, number[]>> {
+  if (profilo.generazione === 4) return luoghiQuarta(mappe);
+  const id = rom.percorsi.get(profilo.mappe.percorso);
+  return id === undefined ? new Map() : luoghiDelleZone(apriNarc(await leggiFile(rom, id)).file[0] ?? new Uint8Array(), profilo.mappe.bit);
 }
 
 function nomiAllenatori(record: Narc, profilo: Profilo, testi: Narc): Map<number, string> {

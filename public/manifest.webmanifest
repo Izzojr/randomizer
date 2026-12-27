@@ -1,0 +1,16 @@
+{
+  "name": "Poké-Forge",
+  "short_name": "Poké-Forge",
+  "description": "Randomizer per i giochi Pokémon e compagno di viaggio per le tue partite. Funziona anche senza internet.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f4630",
+  "theme_color": "#0f4630",
+  "icons": [
+    { "src": "icone/icona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icone/icona-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icone/icona-piena-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

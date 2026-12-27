@@ -40,7 +40,8 @@ export function incontriIn(incontri: Narc, file: readonly number[], acqua: boole
   }
   return trovate;
 }
-const peso = (p: Posto) => (inAcqua(p) ? PESI_ACQUA : PESI_ERBA)[p.indice] ?? 1;
+/** Quanto è comune un posto. */
+export const peso = (p: Posto) => (inAcqua(p) ? PESI_ACQUA : PESI_ERBA)[p.indice] ?? 1;
 
 /**
  * Luoghi aperti prima di ogni tappa. Se il profilo non li conosce si usano i livelli originali: una zona

@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vitest/config";
 
 /** Il progetto pubblico. Su GitHub Actions il nome arriva da solo, così chi ne fa una copia ha i propri link. */
@@ -22,13 +23,41 @@ const nessunInvio = (unico: boolean): Plugin => ({
     attrs: {
       "http-equiv": "Content-Security-Policy",
       content: [
-        "default-src 'none'", `script-src ${unico ? "'unsafe-inline'" : "'self'"} blob:`, "worker-src blob:",
+        "default-src 'none'", `script-src ${unico ? "'unsafe-inline'" : "'self'"} blob:`,
+        // Nel sito servono anche le istruzioni per l'app e il programma che lo apre senza internet.
+        ...(unico ? ["worker-src blob:"] : ["worker-src 'self' blob:", "manifest-src 'self'"]),
         "style-src 'self' 'unsafe-inline'", "font-src 'self' data:", "img-src 'self' data:",
         "connect-src 'none'", "form-action 'none'", "base-uri 'none'",
       ].join("; "),
     },
     injectTo: "head-prepend",
   }],
+});
+
+/** Rende il sito installabile: collega icone e descrizione, e scrive il programma che lo apre senza internet. */
+const comeApp = (): Plugin => ({
+  name: "come-app",
+  apply: "build",
+  transformIndexHtml: () => [
+    { tag: "link", attrs: { rel: "manifest", href: "./manifest.webmanifest" }, injectTo: "head" },
+    { tag: "link", attrs: { rel: "apple-touch-icon", href: "./icone/icona-180.png" }, injectTo: "head" },
+    { tag: "meta", attrs: { name: "theme-color", content: "#0f4630" }, injectTo: "head" },
+  ],
+  generateBundle: {
+    order: "post",
+    handler(_, file) {
+      const pubblici = readdirSync("public", { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
+        .map((f) => `${f.parentPath}/${f.name}`.replaceAll("\\", "/"));
+      const impronta = createHash("sha256");
+      for (const f of Object.values(file)) impronta.update(f.fileName).update(f.type === "chunk" ? f.code : f.source);
+      for (const f of pubblici) impronta.update(f).update(readFileSync(f));
+      // I caratteri di altri alfabeti non servono: se mai mancassero, si usano quelli del telefono.
+      const nomi = [...Object.keys(file), ...pubblici.map((f) => f.replace("public/", ""))].filter((f) => !/cyrillic|index\.html/.test(f));
+      const programma = readFileSync("src/app/senza-internet.js", "utf8")
+        .replace("__FILE__", JSON.stringify(["./", ...nomi.map((f) => `./${f}`)])).replace("__VERSIONE__", impronta.digest("hex").slice(0, 12));
+      this.emitFile({ type: "asset", fileName: "sw.js", source: programma });
+    },
+  },
 });
 
 const IN_UN_FILE = ["unico", "controllo"];
@@ -65,7 +94,7 @@ export default defineConfig(({ mode }) => ({
   base: "./",
   worker: { format: "iife" as const },
   define: { __PROGETTO__: JSON.stringify(PROGETTO) },
-  plugins: [nessunInvio(IN_UN_FILE.includes(mode)), ...(IN_UN_FILE.includes(mode) ? [unFileSolo(mode === "unico")] : [])],
+  plugins: [nessunInvio(IN_UN_FILE.includes(mode)), IN_UN_FILE.includes(mode) ? unFileSolo(mode === "unico") : comeApp()],
   build: IN_UN_FILE.includes(mode)
     ? { outDir: `dist-${mode}`, copyPublicDir: false, assetsInlineLimit: () => true, modulePreload: false,
         ...(mode === "controllo" ? { rolldownOptions: { input: "controllo.html" } } : {}) }

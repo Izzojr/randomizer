@@ -315,12 +315,11 @@
   "livelliHardcore": "In Hardcore they already start higher, and the percentage is added on top.",
   "leggiIstruzioni": "Download the guide too: it explains what changed, how to evolve your Pokémon and where to buy the items.",
   "livelli": "Levels",
-  "negozi": "Shops",
-  "negoziAiuto": "Restocked shops also sell berries, stones, battle items and Rare Candies, and Hidden Grottoes hold items you can sell. In Hardcore they already are.",
-  "negoziAiutoPrimi": "Restocked city shops also sell berries, stones, battle items and Rare Candies. In Hardcore they already are.",
-  "negoziAiutoQuarta": "Restocked city shops sell berries, battle items and Rare Candies instead of Mail and special Balls. In Hardcore they already are.",
+  "negozi": "Restocked shops",
+  "negoziAiuto": "They also sell berries, stones, battle items and Rare Candies, and Hidden Grottoes hold items you can sell. 🛒 They work with any difficulty: in Hardcore they start switched on.",
+  "negoziAiutoPrimi": "City shops also sell berries, stones, battle items and Rare Candies. 🛒 They work with any difficulty: in Hardcore they start switched on.",
+  "negoziAiutoQuarta": "City shops sell berries, battle items and Rare Candies instead of Mail and special Balls. 🛒 They work with any difficulty: in Hardcore they start switched on.",
   "negoziScelte": {
-    "auto": "Based on difficulty",
     "originali": "Original",
     "riforniti": "Restocked"
   },
@@ -387,8 +386,7 @@
       "testo": "Almost impossible. 💀 Nuzlocke rule: if it faints, you stop using it. Get attached at your own risk.",
       "punti": [
         "Very high levels",
-        "Planned teams",
-        "Restocked shops"
+        "Planned teams"
       ]
     }
   },
@@ -535,10 +533,10 @@
     "Rosso": "Red"
   },
   "diario": {
-    "titolo": "Your diary",
-    "aiuto": "Every game you create lands here on its own. 📖 Tell us how it went: the diary keeps score. It all stays on this device.",
+    "titolo": "My runs",
+    "aiuto": "Every ROM you create lands here on its own, with its routes and its Pokémon. 🎒 Playing more than one? They stay separate: tap the one you want. It all stays on this device.",
     "vuoto": "Still blank for now. Create your first ROM and start the legend. ✨",
-    "nonSiRicorda": "Your browser doesn't allow the diary to be saved: it only lasts while this page stays open.",
+    "nonSiRicorda": "Your browser doesn't allow playthroughs to be saved: they only last while this page stays open.",
     "conti": {
       "create": "created",
       "finite": "finished",
@@ -567,14 +565,14 @@
     "mandaAiuto": "It helps us tune the difficulty. 🔧 Nothing is sent on its own: “Send on GitHub” opens a public form already filled in with these lines, and you confirm it with a free account.",
     "manda": "Send on GitHub",
     "copiaRacconto": "Copy the story",
-    "togli": "Remove from diary",
-    "togliSicuro": "Remove this game from the diary? This can't be undone. The ROM you downloaded stays.",
+    "togli": "Remove this playthrough",
+    "togliSicuro": "Remove this playthrough, with its catches and attempts? This can't be undone. The ROM you downloaded stays.",
     "salvaCopia": "Save a copy",
     "caricaCopia": "Load a copy",
-    "copieAiuto": "The browser may delete the diary, for example if you clear your history. With a copy you can get it back, even on another device.",
+    "copieAiuto": "The browser may delete your playthroughs, for example if you clear your history. With a copy you can get them back, even on another device.",
     "copiaCaricata": "Done! Games read from the copy: {quante}.",
-    "copiaSbagliata": "This file is not a Poké-Forge diary.",
-    "segnata": "It's already in your diary: once you've played, come back and tell us how it went.",
+    "copiaSbagliata": "This file is not a copy of Poké-Forge playthroughs.",
+    "segnata": "It's already among your playthroughs: open it to see who lives on each route and to track your catches.",
     "racconto": {
       "titolo": "Game: {gioco}, {difficolta}, {esito}",
       "gioco": "Game: {gioco} ({codice})",
@@ -629,7 +627,7 @@
     "stanze": {
       "crea": "Create",
       "differenze": "Differences",
-      "diario": "Diary"
+      "diario": "Runs"
     },
     "passi": {
       "gioco": "Game",
@@ -649,9 +647,204 @@
     "finaleAiuto": "Here's what you're about to create. Changed your mind? Tap an item to fix it.",
     "si": "yes",
     "no": "no",
-    "alDiario": "Go to the diary →",
+    "alDiario": "Open your run →",
     "unAltra": "Create another one 🎲",
     "unAltraAiuto": "Same choices, different Pokémon.",
     "prova": "Test version"
-  }
+  },
+  "app": {
+    "titolo": "Keep it with your apps 📲",
+    "testo": "An icon on your Home Screen, and it opens even without internet.",
+    "tasto": "Install Poké-Forge",
+    "menu": "Open the browser menu and tap \"Add to Home screen\" or \"Install app\". After that it opens even without internet.",
+    "iphone": "In Safari tap Share, then \"Add to Home Screen\". The app keeps its own playthroughs: if you already have some here, save a copy first and load it there."
+  },
+  "partita": {
+    "tutte": "All playthroughs",
+    "cambia": "Switch to another playthrough",
+    "tentativo": "Attempt {numero}",
+    "livello": "Lv. {livello}",
+    "ignoto": "Unknown",
+    "schede": {
+      "percorsi": "Routes",
+      "pokemon": "Pokémon",
+      "cerca": "Search",
+      "diario": "Diary"
+    },
+    "nuzlocke": {
+      "domanda": "Is this one a Nuzlocke?",
+      "aiuto": "One Pokémon per area, and whoever faints is gone for good. If you say yes, this is where you track catches and losses. 🪦 You can change your mind any time, from the Diary tab.",
+      "si": "Yes, Nuzlocke",
+      "no": "No, regular game",
+      "interruttore": "Nuzlocke rules",
+      "interruttoreAiuto": "Catches by area, graveyard and level cap. Turn them off and nothing you've tracked is lost."
+    },
+    "manca": {
+      "titolo": "This page needs the game data",
+      "aiuto": "The routes of this playthrough aren't on this device yet. Choose the original {gioco} ROM: it takes a few seconds, just once. The game you already have doesn't change.",
+      "tasto": "Choose the original ROM",
+      "leggo": "Reading the routes… {percento}%",
+      "altra": "This playthrough needs the original {gioco} ROM, in the same language: the one you chose is different.",
+      "modificata": "This ROM has already been modified. You need the original one, from before Poké-Forge.",
+      "vecchia": "This playthrough comes from an earlier version of the randomizer, and today its routes would come out different from yours. For the right ones, use the instructions file."
+    },
+    "boss": {
+      "limite": "Level cap {livello} · {boss}",
+      "forte": "Next boss: {boss}, Lv. {livello}",
+      "prossimo": "Next boss: {boss}",
+      "regola": "Their strongest Pokémon is level {livello}: in a Nuzlocke that's the cap for your team too.",
+      "consiglio": "Their strongest Pokémon is level {livello}. Plan accordingly. 😏",
+      "svela": "Reveal the team",
+      "copri": "Hide the team",
+      "battuto": "I beat them! 🏅",
+      "strumento": "Holding: {strumento}",
+      "finiti": "You've beaten every boss in this playthrough. Hats off! 🎩"
+    },
+    "percorsi": {
+      "aiuto": "In travel order. Tap a place to find out who's there.",
+      "mostraTutto": "Show everything",
+      "mostraTuttoAiuto": "Places open already revealed. Goodbye surprises, hello strategy.",
+      "fino": "Before {boss}",
+      "altri": "Other places, some only after the story",
+      "usate": "Areas used: {usate} of {quante}",
+      "luoghi": "Places: {quanti}",
+      "quanti": "Pokémon: {quanti}",
+      "conti": "❤️ Alive: {vivi} · 🪦 Fallen: {caduti} · Areas used: {zone}",
+      "terra": "On land",
+      "acqua": "In water",
+      "raro": "rare",
+      "famiglia": "already in your family",
+      "preso": "Caught!",
+      "presoChi": "I caught {nome}",
+      "scappato": "The encounter got away",
+      "sfumato": "💨 Missed"
+    },
+    "avvisi": {
+      "giaPresa": "You've already caught {nome} in this area. Classic rules allow only one catch.",
+      "giaMancata": "Your encounter in this area already got away. Classic rules allow only one catch.",
+      "doppione": "You already have a Pokémon from this family: {nome}. Many players look for another encounter.",
+      "segna": "Add it anyway",
+      "lascia": "Never mind",
+      "battesimo": "{nome} is one of yours! Want to give it a nickname?",
+      "fatto": "Done"
+    },
+    "pokemon": {
+      "squadra": "Team",
+      "vuota": "Nobody yet. Read a save file, or add a catch from the Routes tab.",
+      "box": "Box",
+      "cimitero": "Graveyard 🪦",
+      "cimiteroVuoto": "No headstones. May it last as long as possible.",
+      "soprannome": "Nickname",
+      "sopra": "Above the level cap",
+      "presoIn": "Caught in: {luogo}",
+      "origini": {
+        "zona": "Caught in an area",
+        "starter": "Starter Pokémon",
+        "regalo": "Received as a gift or in a trade",
+        "altro": "Other"
+      },
+      "stati": {
+        "squadra": "On the team",
+        "box": "In the Box",
+        "caduto": "Fainted 🪦"
+      },
+      "cerca": "Where it lives and how it evolves",
+      "togli": "Remove",
+      "togliSicuro": "Remove {nome} from this playthrough? This can't be undone. Nothing changes in the game."
+    },
+    "aggiungi": {
+      "titolo": "Add a Pokémon by hand",
+      "chi": "Which Pokémon",
+      "origine": "How you got it",
+      "zona": "Where",
+      "tasto": "Add",
+      "sconosciuto": "There's no such name. Write it as in the game, or pick it from the list."
+    },
+    "dichi": {
+      "altra": "This save file belongs to “{nome}”, not to this playthrough.",
+      "vecchio": "This save file belongs to attempt {numero}, not to the current one.",
+      "nuovo": "This save file is from a different trainer than last time ({nome}). Did you start over?",
+      "apri": "Open that playthrough",
+      "qui": "Use it here anyway",
+      "tentativo": "Yes, it's attempt {numero}",
+      "annulla": "Cancel"
+    },
+    "cerca": {
+      "campo": "Which Pokémon are you looking for?",
+      "aiuto": "The first letters are enough: we'll tell you where it lives in this playthrough and how it evolves.",
+      "niente": "No Pokémon with this name.",
+      "dove": "Where to find it",
+      "inAcqua": "in water, with Surf or a fishing rod",
+      "dopo": "maybe only after the story",
+      "prima": "before {boss}",
+      "starter": "It's one of the three starters.",
+      "regalo": "A Gym Leader gives it to you along the way.",
+      "daPrima": "It doesn't appear in the wild, but {nome} does: evolve it.",
+      "daNessuna": "In this playthrough it doesn't appear in the wild.",
+      "evolve": "How it evolves",
+      "nonEvolve": "It doesn't evolve: it stays like this, and it's already perfect.",
+      "inVendita": "Sold in: {dove}."
+    },
+    "evolve": {
+      "1": "by levelling up when it's very friendly",
+      "2": "by levelling up during the day when it's very friendly",
+      "3": "by levelling up at night when it's very friendly",
+      "4": "at level {valore}",
+      "5": "with a trade",
+      "6": "with a trade while holding {strumento}",
+      "7": "with a trade between Karrablast and Shelmet",
+      "8": "by using {strumento} on it",
+      "9": "at level {valore}, if its Attack is higher than its Defense",
+      "10": "at level {valore}, if its Attack and Defense are equal",
+      "11": "at level {valore}, if its Defense is higher than its Attack",
+      "12": "at level {valore}: chance decides what it becomes",
+      "13": "at level {valore}: chance decides what it becomes",
+      "14": "at level {valore}",
+      "15": "at level {valore}, with a free spot in the team and a Poké Ball in the bag",
+      "16": "by levelling up with its Beauty at the maximum",
+      "17": "by using {strumento} on it, if male",
+      "18": "by using {strumento} on it, if female",
+      "19": "by levelling up during the day while holding {strumento}",
+      "20": "by levelling up at night while holding {strumento}",
+      "100": "by levelling up while holding {strumento}",
+      "21": "by levelling up when it knows {mossa}",
+      "22": "by levelling up with {specie} in the team",
+      "23": "at level {valore}, if male",
+      "24": "at level {valore}, if female",
+      "25": "by levelling up in a special magnetic field",
+      "26": "by levelling up near the Moss Rock",
+      "27": "by levelling up near the Ice Rock",
+      "altro": "in a special way: check the instructions file"
+    },
+    "diario": {
+      "nome": "Name of this playthrough",
+      "nomeAiuto": "It helps you tell it apart if you're playing more than one.",
+      "ricomincia": "Starting over? 🔁",
+      "ricominciaAiuto": "Same ROM, new game: catches and badges start from zero, and the current ones stay in the history, before attempt {numero}.",
+      "ricominciaTasto": "Start attempt {numero}",
+      "ricominciaSicuro": "Close this attempt and start another? The current one stays in the history.",
+      "storia": "Previous attempts",
+      "finoA": "up to {boss}",
+      "conti": "alive {vivi}, fallen {caduti}"
+    }
+  },
+  "tipi": [
+    "Normal",
+    "Fighting",
+    "Flying",
+    "Poison",
+    "Ground",
+    "Rock",
+    "Bug",
+    "Ghost",
+    "Steel",
+    "Fire",
+    "Water",
+    "Grass",
+    "Electric",
+    "Psychic",
+    "Ice",
+    "Dragon",
+    "Dark"
+  ]
 }

@@ -4,7 +4,7 @@ import { apriNarc } from "../src/core/narc.ts";
 import { aggiungiRegalo, rigaDelRegalo, scriptMedaglia } from "../src/dati/regali.ts";
 import { leggiSpecie, LEGGENDARI } from "../src/dati/specie.ts";
 import { analizzaFamiglie, tettoForza } from "../src/random/famiglie.ts";
-import { codiceDa, DIFFICOLTA, difficoltaDi, opzioniDa, PREDEFINITE, type Opzioni } from "../src/random/opzioni.ts";
+import { codiceDa, DIFFICOLTA, difficoltaDi, LIVELLI_LOTTE, negoziDa, negoziRiforniti, opzioniDa, PREDEFINITE, type Opzioni } from "../src/random/opzioni.ts";
 import { QUINTA } from "../src/giochi/generazioni.ts";
 import { scegliRegali } from "../src/random/regali.ts";
 import { testoBoss, testoRiepilogo } from "../src/random/riepilogo.ts";
@@ -142,5 +142,15 @@ describe("le quattro difficoltà", () => {
     expect(difficoltaDi(opzioni({ livelli: 30 }))).toBeNull();
     // I codici di prima non avevano i regali.
     expect(opzioniDa("P6.L4.E1.G0.W10.X1.A0.N0.S0.HARDCORE3")).toMatchObject({ regali: false, seme: "HARDCORE3" });
+  });
+  it("i negozi si accendono con qualsiasi difficoltà, che resta la stessa", () => {
+    for (const nome of Object.keys(DIFFICOLTA) as (keyof typeof DIFFICOLTA)[]) {
+      for (const accesi of [true, false]) {
+        const o = opzioni({ ...DIFFICOLTA[nome], negozi: negoziDa(accesi, DIFFICOLTA[nome].lotte) });
+        expect([nome, accesi, negoziRiforniti(opzioniDa(codiceDa(o))!), difficoltaDi(o)]).toEqual([nome, accesi, accesi, nome]);
+      }
+    }
+    // Chi non li tocca ha lo stesso codice di prima dell'interruttore.
+    for (const lotte of LIVELLI_LOTTE) expect(negoziDa(lotte === 4, lotte)).toBe("auto");
   });
 });

@@ -16,6 +16,11 @@ export const AGGIUNTE_SCELTE = ["auto", "nessuno", "uno", "due", "crescente"] as
 export const STARTER_SCELTE = ["originali", "equilibrati", "sorpresa", "scelti"] as const;
 /** "auto": riforniti solo con le Lotte Hardcore. L'ordine conta: è nel codice. */
 export const NEGOZI_SCELTE = ["auto", "originali", "riforniti"] as const;
+/** Se i negozi vendono di più: così la pagina mostra un interruttore, qualunque sia il codice. */
+export const negoziRiforniti = (o: Pick<Opzioni, "negozi" | "lotte">) => o.negozi === "riforniti" || (o.negozi === "auto" && o.lotte === 4);
+/** L'interruttore torna "auto" quando è come lo vuole la difficoltà, così i codici restano quelli di sempre. */
+export const negoziDa = (accesi: boolean, lotte: number): Opzioni["negozi"] => (
+  accesi === (lotte === 4) ? "auto" : accesi ? "riforniti" : "originali");
 export const ESPERIENZA_SCELTE = ["normale", "veloce", "velocissima"] as const;
 
 export interface Opzioni {
@@ -52,9 +57,9 @@ export const PREDEFINITE: Omit<Opzioni, "seme"> = {
   starterScelti: [],
 };
 
-/** Le quattro difficoltà: ognuna imposta queste scelte, che restano modificabili una per una. */
-const COMUNI = { percorsi: 3, livelli: 0, aggiunte: "auto", negozi: "auto", esperienza: "normale" } as const;
-export type Impostazione = Pick<Opzioni, "percorsi" | "lotte" | "livelli" | "aggiunte" | "negozi" | "esperienza">;
+/** Le quattro difficoltà: ognuna imposta queste scelte, modificabili una per una. I negozi sono a parte: accesi o spenti, il nome resta. */
+const COMUNI = { percorsi: 3, livelli: 0, aggiunte: "auto", esperienza: "normale" } as const;
+export type Impostazione = Pick<Opzioni, "percorsi" | "lotte" | "livelli" | "aggiunte" | "esperienza">;
 export const DIFFICOLTA = {
   facile: { ...COMUNI, lotte: 1 },
   normale: { ...COMUNI, lotte: 2 },

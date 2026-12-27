@@ -27,6 +27,13 @@ function carattere(codice: number): string {
   return c === undefined || c === "¤" ? "" : c;
 }
 
+/** Un nome scritto da chi gioca, come sta nel salvataggio. */
+export function nomeQuarta(dati: Uint8Array): string {
+  const codici = Array.from({ length: dati.length >> 1 }, (_, i) => u16(dati, i * 2));
+  const fine = codici.indexOf(FINE);
+  return (fine < 0 ? codici : codici.slice(0, fine)).map(carattere).join("").normalize("NFKC").trim();
+}
+
 /** Lettera uguale per maiuscole e minuscole, larghe e strette: serve ai confronti. Ciò che non è una lettera vale solo sé stesso. */
 export const letteraBase = (codice: number) => carattere(codice).normalize("NFKC").toUpperCase() || `#${codice}`;
 

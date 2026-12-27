@@ -1,36 +1,38 @@
-// "Il tuo diario": le partite create su questo dispositivo, quante ne hai finite e come raccontarcele.
-import { leggi as leggiByte } from "../core/binario.ts";
-import { leggiSalvataggio, PESO_MASSIMO } from "../dati/salvataggio.ts";
-import { nomeTappa, riempi, type Lingua, type Testi } from "../i18n/lingua.ts";
-import { MOTORE, motoreDi } from "../random/opzioni.ts";
+// "Le mie partite": l'elenco delle ROM create su questo dispositivo, quante ne hai finite, e la pagina di ognuna.
+import type { Icone } from "../dati/icone.ts";
+import { riempi, type Lingua } from "../i18n/lingua.ts";
+import { leggiAtlante, type Atlante } from "../random/atlante.ts";
+import { bottone, sceltaFile, type Testo } from "./campi.ts";
+import { conteggio } from "./compagno.ts";
 import { figurina, mascotte } from "./creature.ts";
+import { mettiAtlante, mettiIcone, prendiAtlante, prendiIcone, togliAtlante } from "./deposito.ts";
 import { versioneDi } from "./differenze.ts";
+import { mostraPartita, type AttrezziPartita } from "./partita.ts";
 import {
-  categoriaDi, chiaveDi, classifica, daSalvataggio, ESITI, leggiDiario, linkRacconto, LUNGHEZZA_NOME, LUNGHEZZA_NOTE, nomeCategoria, nomeSalvataggio, nuovaPartita, racconto,
-  riassumi, RISULTATI, scriviDiario, SFIDE_MASSIME, tappeDi, unisci, VOTI, type Conto, type Partita, type Sfida,
+  categoriaDi, chiaveDi, classifica, leggiDiario, nomeCategoria, nomePartita, nuovaPartita, riassumi, scriviDiario, unisci, type Conto, type Partita, type Sfida,
 } from "./partite.ts";
 
 const MEMORIA = "poke-forge-diario";
-type Testo = string | (() => string);
-interface Attrezzi {
-  testi: () => Testi;
+/** I dati di una partita pesano circa 50 kB: oltre, il file è quello sbagliato, magari la ROM. */
+const COPIA_MASSIMA = 50_000_000;
+interface Attrezzi extends Pick<AttrezziPartita, "testi" | "progetto" | "tastoCopia" | "link" | "rifai"> {
   lingua: () => Lingua;
-  progetto: string;
   crea: (tag: string, testo: Testo, classe?: string) => HTMLElement;
-  opzione: (testo: () => string, valore: string, scelta?: boolean) => HTMLOptionElement;
-  tastoCopia: (nome: () => string, contenuto: () => string, scritto: HTMLElement) => HTMLButtonElement;
-  link: (gioco: string, codice: string) => string;
-  /** Prepara la pagina per rifare la stessa ROM. */
-  rifai: (gioco: string, codice: string) => void;
+  /** Porta alla pagina di una partita, o all'elenco se è null. */
+  vai: (chiave: string | null) => void;
+  /** Rifà i conti di una partita dalla ROM originale, senza scaricare niente. */
+  rileggi: (file: File, partita: Partita, avanza: (percento: number) => void) => Promise<{ atlante: Atlante; icone: Icone | null } | string>;
 }
 
 interface Diario {
-  /** Segna una ROM appena creata; con `sfida` aggiunge anche un avversario, ancora senza nome. */
-  segna: (gioco: string, codice: string, sfida?: boolean) => void;
+  /** Segna una ROM appena creata; con `sfida` aggiunge anche un avversario, ancora senza nome. Restituisce la sua chiave. */
+  segna: (gioco: string, codice: string, sfida?: boolean, dati?: { atlante: Atlante; icone: Icone | null }) => string;
+  /** Mostra una partita, o l'elenco se è "" o non esiste più. */
+  mostra: (chiave: string) => void;
 }
 
 export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
-  const { crea, opzione } = a;
+  const { crea } = a;
   const t = () => a.testi().diario;
   /** Usata solo se il browser non permette di ricordare niente: il diario vale per questa visita. */
   let inMemoria: Partita[] = [];
@@ -57,7 +59,6 @@ export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
   function cambia(chiave: string, novita: Partial<Partita>): Partita | undefined {
     const partite = leggi().map((p) => (chiaveDi(p) === chiave ? { ...p, ...novita, cambiata: Date.now() } : p));
     scrivi(partite);
-    disegnaConti(partite);
     return partite.find((p) => chiaveDi(p) === chiave);
   }
 
@@ -72,12 +73,19 @@ export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
   const elenco = crea("div", "", "partite");
   const risposta = crea("p", "");
   risposta.setAttribute("role", "status");
-  dove.append(
-    crea("h2", () => t().titolo), crea("p", () => t().aiuto), avviso, vuoto, conti, giochi, amici, nomi, elenco, copie(), risposta,
-  );
-  const titolo = dove.querySelector("h2")!;
+  const titolo = crea("h2", () => t().titolo);
   titolo.id = "t-diario";
-  titolo.tabIndex = -1;
+  // La stanza ha due facce: l'elenco e una partita sola.
+  const lista = crea("div", "", "lista-partite");
+  const installa = crea("div", "", "installa");
+  installa.hidden = true;
+  lista.append(titolo, crea("p", () => t().aiuto), avviso, vuoto, elenco, conti, giochi, amici, copie(), risposta, installa);
+  const titoloPartita = crea("h2", "", "solo-voce");
+  const pagina = crea("div", "", "una-partita");
+  const sola = crea("div", "");
+  sola.append(titoloPartita, pagina);
+  sola.hidden = true;
+  dove.append(lista, sola, nomi);
 
   function disegnaConti(partite: Partita[]) {
     const { difficolta, giochi: usati } = riassumi(partite);
@@ -129,186 +137,24 @@ export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
     amici.replaceChildren(crea("h3", () => t().sfide.titolo), tabella);
   }
 
-  /** Una partita: chiusa dice l'essenziale, aperta si può aggiornare e raccontare. */
-  function scheda(iniziale: Partita): HTMLElement {
-    let p = iniziale;
-    const chiave = chiaveDi(p);
+  /** Una partita nell'elenco: dice l'essenziale e porta alla sua pagina. */
+  function scheda(p: Partita): HTMLElement {
     const [classe, nome] = versioneDi(p.gioco)!;
-    const riquadro = document.createElement("details");
-    riquadro.className = "partita";
-    const testa = document.createElement("summary");
-    const stato = crea("span", "", "stato");
-    const spade = crea("span", "", "data");
-    const progressi = crea("span", "", "data");
-    testa.append(
-      crea("span", () => a.testi()[nome], `gioco ${classe}`), crea("strong", () => nomeCategoria(a.testi(), categoriaDi(p.codice))),
-      crea("span", () => (p.creata ? new Intl.DateTimeFormat(a.lingua(), { dateStyle: "medium" }).format(p.creata) : ""), "data"), progressi, spade, stato,
-    );
-    const mostraStato = () => {
-      stato.replaceChildren(crea("span", () => t().esiti[p.esito]));
-      stato.dataset.esito = p.esito;
-      const iniziata = p.esito !== "daIniziare";
-      tappa.hidden = !iniziata || p.esito === "finita";
-      voto.hidden = racconta.hidden = !iniziata;
-      esito.querySelector("select")!.value = p.esito;
-      tappa.querySelector("select")!.value = p.tappa;
-      progressi.textContent = p.salvataggio ? `🏅 ${p.salvataggio.medaglie}` : "";
-      manda.href = linkRacconto(a.progetto, p, a.testi());
-      storia.textContent = racconto(p, a.testi());
-      spade.textContent = p.sfide.length ? `⚔️ ${p.sfide.length}` : "";
-    };
-    const aggiorna = (novita: Partial<Partita>) => {
-      p = cambia(chiave, novita) ?? p;
-      mostraStato();
-    };
-    const campo = (titolo: () => string, voci: HTMLOptionElement[], valore: string, scelto: (v: string) => void) => {
-      const el = crea("label", "", "campo");
-      const scelta = document.createElement("select");
-      scelta.append(...voci);
-      scelta.value = valore;
-      scelta.addEventListener("change", () => scelto(scelta.value));
-      el.append(crea("strong", titolo), scelta);
-      return el;
-    };
-    const tappa = campo(() => t().tappa, [
-      opzione(() => t().nessunBoss, ""), ...tappeDi(p.gioco).map((boss) => opzione(() => nomeTappa(a.testi(), boss), boss)),
-    ], p.tappa, (v) => aggiorna({ tappa: v }));
-    const note = crea("label", "", "campo largo");
-    const area = document.createElement("textarea");
-    area.rows = 3;
-    area.maxLength = LUNGHEZZA_NOTE;
-    area.value = p.note;
-    area.addEventListener("input", () => aggiorna({ note: area.value }));
-    note.append(crea("strong", () => t().note), area, crea("small", () => t().noteAiuto));
-
-    const voto = campo(() => t().voto, VOTI.map((v) => opzione(() => t().voti[v], v)), p.voto, (v) => aggiorna({ voto: v as Partita["voto"] }));
-    const campi = crea("div", "", "campi");
-    const esito = campo(() => t().esito, ESITI.map((e) => opzione(() => t().esiti[e], e)), p.esito, (v) => aggiorna({ esito: v as Partita["esito"] }));
-    campi.append(
-      esito,
-      tappa,
-      voto,
-      note,
-    );
-
-    // Il file del salvataggio: se ne leggono medaglie e tempo, e non esce dal dispositivo.
-    const letto = crea("p", "", "letto");
-    letto.setAttribute("role", "status");
-    const mostraLetto = () => { if (p.salvataggio) letto.replaceChildren(crea("span", () => riempi(t().salvataggio.letto, { cosa: nomeSalvataggio(a.testi(), p.salvataggio!) }))); };
-    mostraLetto();
-    const salvataggio = sceltaFile(() => t().salvataggio.tasto, "", async (file) => {
-      const byte = file.size > PESO_MASSIMO ? null : await leggiByte(file, 0, file.size).catch(() => null);
-      const avanzamento = byte && leggiSalvataggio(byte);
-      const novita = avanzamento && daSalvataggio(p, avanzamento);
-      letto.classList.toggle("errore", !novita);
-      if (novita) {
-        aggiorna(novita);
-        mostraLetto();
-        return;
-      }
-      letto.replaceChildren(crea("span", () => (avanzamento
-        ? riempi(t().salvataggio.altro, { suo: avanzamento.giochi.map((g) => a.testi()[versioneDi(g)![1]]).join(" / "), gioco: a.testi()[nome] })
-        : file.size > PESO_MASSIMO ? t().salvataggio.grande : riempi(t().salvataggio.sconosciuto, { peso: file.size }))));
-    });
-
-    const sfide = crea("div", "", "sfide");
-    const righe = crea("div", "", "righe");
-    const aggiungi = crea("button", () => t().sfide.aggiungi) as HTMLButtonElement;
-    aggiungi.type = "button";
-    const cambiaSfide = (nuove: Sfida[]) => {
-      aggiorna({ sfide: nuove });
-      aggiungi.hidden = nuove.length >= SFIDE_MASSIME;
-    };
-    const disegnaSfide = () => righe.replaceChildren(...p.sfide.map((sfida, i) => {
-      const riga = crea("div", "", "sfida");
-      const nome = document.createElement("input");
-      nome.type = "text";
-      nome.maxLength = LUNGHEZZA_NOME;
-      nome.value = sfida.amico;
-      nome.setAttribute("list", nomi.id);
-      nome.autocomplete = "off";
-      nome.addEventListener("input", () => cambiaSfide(p.sfide.map((s, k) => (k === i ? { ...s, amico: nome.value } : s))));
-      const chi = crea("label", "");
-      chi.append(crea("span", () => t().sfide.contro), nome);
-      const scelta = document.createElement("select");
-      scelta.append(...RISULTATI.map((r) => opzione(() => t().sfide.risultati[r], r)));
-      scelta.value = sfida.risultato;
-      scelta.addEventListener("change", () => cambiaSfide(p.sfide.map((s, k) => (k === i ? { ...s, risultato: scelta.value as Sfida["risultato"] } : s))));
-      const come = crea("label", "");
-      come.append(crea("span", () => t().sfide.finita), scelta);
-      const via = crea("button", () => t().sfide.togli) as HTMLButtonElement;
-      via.type = "button";
-      via.addEventListener("click", () => {
-        cambiaSfide(p.sfide.filter((_, k) => k !== i));
-        disegnaSfide();
-        aggiungi.focus();
-      });
-      riga.append(chi, come, via);
-      return riga;
-    }));
-    aggiungi.addEventListener("click", () => {
-      cambiaSfide([...p.sfide, { amico: "", risultato: "aperta" }]);
-      disegnaSfide();
-      righe.querySelector<HTMLInputElement>(".sfida:last-child input")!.focus();
-    });
-    disegnaSfide();
-    sfide.append(crea("strong", () => t().sfide.titolo), righe, aggiungi, crea("small", () => t().sfide.aiuto));
-
-    const storia = crea("pre", () => racconto(p, a.testi()), "storia");
-    const manda = crea("a", () => t().manda) as HTMLAnchorElement;
-    manda.target = "_blank";
-    manda.rel = "noopener";
-    // La lingua può essere cambiata dopo aver aperto la scheda.
-    manda.addEventListener("click", () => { manda.href = linkRacconto(a.progetto, p, a.testi()); });
-    const codice = crea("code", p.codice);
-    const via = crea("button", () => t().togli, "togli") as HTMLButtonElement;
-    via.type = "button";
-    via.addEventListener("click", () => {
-      if (!confirm(t().togliSicuro)) return;
-      const partite = leggi().filter((altra) => chiaveDi(altra) !== chiave);
-      scrivi(partite);
-      disegnaConti(partite);
-      riquadro.remove();
-    });
-    const invio = crea("div", "", "codice");
-    invio.append(manda, a.tastoCopia(() => t().copiaRacconto, () => racconto(p, a.testi()), storia));
-    const rifai = crea("button", () => t().rifai) as HTMLButtonElement;
-    rifai.type = "button";
-    rifai.addEventListener("click", () => a.rifai(p.gioco, p.codice));
-    const altro = crea("div", "", "codice");
-    altro.append(rifai, a.tastoCopia(() => a.testi().condividi.copia, () => a.link(p.gioco, p.codice), codice), via);
-    const parte = (titolo: () => string, ...contenuto: HTMLElement[]) => {
-      const el = crea("div", "", "parte");
-      el.append(crea("strong", titolo), ...contenuto);
-      return el;
-    };
-    const racconta = parte(() => t().raccontalo, crea("p", () => t().mandaAiuto), storia, invio);
-    // Con un generatore più recente lo stesso codice può dare un'altra ROM: quella vecchia va tenuta.
-    const attuale = motoreDi(p.codice) === MOTORE;
-    const dentro = crea("div", "", "dentro");
-    dentro.append(
-      parte(() => t().salvataggio.titolo, crea("p", () => t().salvataggio.aiuto), salvataggio, letto),
-      campi, sfide, racconta,
-      parte(() => t().spazio, crea("p", () => (attuale ? t().spazioAiuto : t().spazioVecchia)), codice, altro),
-    );
-    riquadro.append(testa, dentro);
-    mostraStato();
-    return riquadro;
-  }
-
-  /** Un tasto per scegliere un file. Con `tipi` vuoto si vedono tutti: i telefoni spengono quelli che non conoscono. */
-  function sceltaFile(titolo: () => string, tipi: string, scelto: (file: File) => void): HTMLElement {
-    const el = crea("label", "", "ricarica");
-    const campoFile = document.createElement("input");
-    campoFile.type = "file";
-    campoFile.accept = tipi;
-    campoFile.addEventListener("change", () => {
-      const file = campoFile.files?.[0];
-      // Il file si legge prima di svuotare il campo, altrimenti alcuni browser lo perdono.
-      if (file) scelto(file);
-      campoFile.value = "";
-    });
-    el.append(crea("span", titolo), campoFile);
+    const el = bottone(crea, "", () => a.vai(chiaveDi(p)), "partita");
+    const stato = crea("span", () => t().esiti[p.esito], "stato");
+    stato.dataset.esito = p.esito;
+    const { vivi, caduti } = conteggio(p.catture);
+    const dati = [
+      p.creata && (() => new Intl.DateTimeFormat(a.lingua(), { dateStyle: "medium" }).format(p.creata)),
+      p.tentativi.length > 0 && (() => riempi(a.testi().partita.tentativo, { numero: p.tentativi.length + 1 })),
+      p.salvataggio && (() => `🏅 ${p.salvataggio!.medaglie}`),
+      vivi + caduti > 0 && (() => `❤️ ${vivi}`), caduti > 0 && (() => `🪦 ${caduti}`),
+      p.sfide.length > 0 && (() => `⚔️ ${p.sfide.length}`),
+    ].filter((x): x is () => string => Boolean(x));
+    const righe = crea("span", "", "data");
+    righe.append(...dati.map((testo) => crea("span", testo)));
+    el.append(crea("span", () => a.testi()[nome], `gioco ${classe}`), crea("strong", () => nomePartita(a.testi(), p)), stato,
+      ...(p.nome.trim() ? [crea("span", () => nomeCategoria(a.testi(), categoriaDi(p.codice)), "data")] : []), righe);
     return el;
   }
 
@@ -317,18 +163,23 @@ export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
     const riga = crea("div", "", "codice copie");
     const salva = crea("button", () => t().salvaCopia) as HTMLButtonElement;
     salva.type = "button";
-    salva.addEventListener("click", () => {
-      const indirizzo = URL.createObjectURL(new Blob([scriviDiario(leggi())], { type: "application/json" }));
+    salva.addEventListener("click", async () => {
+      const indirizzo = URL.createObjectURL(new Blob([await copia()], { type: "application/json" }));
       const file = document.createElement("a");
       file.href = indirizzo;
       file.download = "poke-forge-diario.json";
       file.click();
       setTimeout(() => URL.revokeObjectURL(indirizzo), 10_000);
     });
-    const carica = sceltaFile(() => t().caricaCopia, ".json,application/json", async (file) => {
-      // Un diario pesa poche centinaia di byte a partita: un file enorme è quello sbagliato, magari la ROM.
-      const altre = file.size > 5_000_000 ? null : leggiDiario(await file.text().catch(() => ""));
+    const carica = sceltaFile(crea, () => t().caricaCopia, ".json,application/json", async (file) => {
+      const testo = file.size > COPIA_MASSIMA ? "" : await file.text().catch(() => "");
+      const altre = leggiDiario(testo);
       if (altre) {
+        const { atlanti } = JSON.parse(testo) as { atlanti?: Record<string, unknown> | null };
+        for (const chiave of altre.map(chiaveDi)) {
+          const atlante = leggiAtlante(atlanti?.[chiave]);
+          if (atlante) await mettiAtlante(chiave, atlante);
+        }
         scrivi(unisci(leggi(), altre));
         disegna();
       }
@@ -339,25 +190,80 @@ export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
     return riga;
   }
 
+  /** Il diario con i percorsi di ogni partita. Le iconcine no: vengono dalla ROM e restano su questo dispositivo. */
+  async function copia(): Promise<string> {
+    const partite = leggi();
+    const atlanti: Record<string, Atlante> = {};
+    for (const chiave of partite.map(chiaveDi)) {
+      const atlante = await prendiAtlante(chiave);
+      if (atlante) atlanti[chiave] = atlante;
+    }
+    return JSON.stringify({ ...JSON.parse(scriviDiario(partite)), atlanti });
+  }
+
   function disegna() {
     const partite = leggi();
     avviso.hidden = siRicorda;
     disegnaConti(partite);
-    elenco.replaceChildren(...partite.map(scheda));
+    // Chi segue più partite trova in cima quella toccata per ultima.
+    elenco.replaceChildren(...[...partite].sort((x, y) => y.cambiata - x.cambiata).map(scheda));
+  }
+
+  /** La partita aperta; "" se si vede l'elenco. */
+  let aperta = "";
+  let richiesta = 0;
+  async function mostra(chiave: string) {
+    const p = leggi().find((x) => chiaveDi(x) === chiave);
+    // Se mentre si leggono i dati se ne apre un'altra, questa non deve comparire al suo posto.
+    const mia = ++richiesta;
+    aperta = p ? chiave : "";
+    lista.hidden = p !== undefined;
+    sola.hidden = p === undefined;
+    if (!p) {
+      pagina.replaceChildren();
+      disegna();
+      return;
+    }
+    titoloPartita.textContent = `${a.testi()[versioneDi(p.gioco)![1]]}, ${nomePartita(a.testi(), p)}`;
+    pagina.replaceChildren();
+    const [atlante, icone] = await Promise.all([prendiAtlante(chiave), prendiIcone(p.gioco)]);
+    if (mia !== richiesta) return;
+    mostraPartita(pagina, leggi().find((x) => chiaveDi(x) === chiave) ?? p, atlante, icone, {
+      ...a, partite: leggi, apri: a.vai, idAmici: nomi.id,
+      cambia: (novita) => cambia(chiave, novita),
+      togli() {
+        scrivi(leggi().filter((x) => chiaveDi(x) !== chiave));
+        void togliAtlante(chiave);
+        a.vai(null);
+      },
+      async rileggi(file, partita, avanza) {
+        const letto = await a.rileggi(file, partita, avanza);
+        if (typeof letto === "string") return letto;
+        await conserva(chiave, partita.gioco, letto);
+        if (aperta === chiave) await mostra(chiave);
+        return null;
+      },
+    });
+  }
+  async function conserva(chiave: string, gioco: string, { atlante, icone }: { atlante: Atlante; icone: Icone | null }) {
+    await Promise.all([mettiAtlante(chiave, atlante), ...(icone ? [mettiIcone(gioco, icone)] : [])]);
   }
   disegna();
   // Un'altra scheda ha cambiato il diario.
-  addEventListener("storage", (evento) => { if (evento.key === MEMORIA || evento.key === null) disegna(); });
+  addEventListener("storage", (evento) => { if (evento.key === MEMORIA || evento.key === null) void mostra(aperta); });
 
   return {
-    segna(gioco, codice, sfida = false) {
+    mostra: (chiave) => void mostra(chiave),
+    segna(gioco, codice, sfida = false, dati) {
       const partite = leggi();
       const chiave = chiaveDi({ gioco, codice });
       // Rifare la stessa partita non la conta due volte.
       const p = partite.find((x) => chiaveDi(x) === chiave) ?? nuovaPartita(gioco, codice, Date.now());
       const sfide: Sfida[] = sfida && !p.sfide.length ? [{ amico: "", risultato: "aperta" }] : p.sfide;
       scrivi(unisci(partite.filter((x) => x !== p), [{ ...p, sfide }]));
+      if (dati) void conserva(chiave, gioco, dati);
       disegna();
+      return chiave;
     },
   };
 }
