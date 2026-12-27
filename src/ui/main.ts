@@ -4,7 +4,7 @@ import { comeSiUsa, LINGUE, nomeSfida, riempi, testoVariante, TESTI, type Lingua
 import { livelloAllenatore } from "../random/livelli.ts";
 import {
   AGGIUNTE_SCELTE, CAOS, COMODITA, DIFFICOLTA, ESPERIENZA_SCELTE, LEGGENDARI_SCELTE, LIVELLI, LIVELLI_LOTTE, NOMI_EXTRA,
-  PREDEFINITE, QUANTI_TIPI, STARTER_SCELTE, VARIAZIONI_LIVELLI, codiceAttuale, codiceDa, difficoltaDi, ferme, giaCosi, negoziDa, negoziRiforniti,
+  MOTORE, PREDEFINITE, QUANTI_TIPI, STARTER_SCELTE, VARIAZIONI_LIVELLI, codiceAttuale, codiceDa, difficoltaDi, ferme, giaCosi, negoziDa, negoziRiforniti,
   nuovoSeme, opzioniDa, pulisci, type Difficolta, type Extra, type Ferma, type Livello, type LivelloLotte, type Opzioni,
 } from "../random/opzioni.ts";
 import { apriNarc } from "../core/narc.ts";
@@ -788,6 +788,7 @@ function scelte(): Opzioni {
       ? [...scelti.querySelectorAll("select")].map((s) => Number(s.value)) : [],
     extra: NOMI_EXTRA.filter((nome) => novita[nome].interruttore.checked && !novita[nome].interruttore.disabled),
     tema: tema.value === "" ? null : Number(tema.value),
+    versione: MOTORE,
     seme: nuovoSeme(),
   });
 }

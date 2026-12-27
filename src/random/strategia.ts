@@ -99,6 +99,15 @@ const HARDCORE: Regole = {
   leggendariNelFinale: true,
 };
 export const REGOLE: Partial<Record<number, Regole>> = { 3: DIFFICILE, 4: HARDCORE };
+/**
+ * Dalla versione 3 gli avversari ragionano: contro le stesse squadre un giocatore esperto vince meno. Dove la Hardcore
+ * diventava un muro (Aristide, Acromio, Ghecis e la Lega tutta di fila) la squadra cala di un soffio.
+ */
+const HARDCORE_3: Regole = {
+  ...HARDCORE, obiettivi: [-0.6, 0.6, 0.2, 0, 0, -0.3, 0.4, 0.1, -0.1, 0.5], obiettiviLega: { compagno: 5.4, asso: 2.6 },
+};
+export const regolePer = ({ lotte, versione }: { lotte: number; versione: number }): Regole | undefined => (
+  lotte === 4 && versione >= 3 ? HARDCORE_3 : REGOLE[lotte]);
 /** Grandezza della squadra secondo il livello originale più alto. */
 export const grandezza = (r: Regole, grado: Grado, livello: number) =>
   r.grandezze[grado].find(([fino]) => livello <= fino)![1];
@@ -198,10 +207,10 @@ function calcolaPericolo(s: Specie, livello: number, dati: DatiMosse, conMt: boo
 export function mosseHardcore(
   s: Specie, livello: number, dati: DatiMosse, ruolo: Ruolo, conMt: boolean,
   /** Per le squadre con una strategia: il campo su cui combattono e le mosse che lo preparano. */
-  { campo = LIBERO, apre = [] }: { campo?: Campo; apre?: readonly number[] } = {},
+  { campo = LIBERO, apre = [], finezze = "" }: { campo?: Campo; apre?: readonly number[]; finezze?: Finezze } = {},
 ): { mosse: readonly number[]; ruolo: Ruolo } {
-  return ricorda(QUATTRO, dati, `${s.id}/${livello}/${conMt}/${ruolo}/${campo.clima}/${apre.join()}`, () =>
-    scegliMosse(s, livello, dati, ruolo, conMt, campo, apre));
+  return ricorda(QUATTRO, dati, `${s.id}/${livello}/${conMt}/${ruolo}/${campo.clima}/${apre.join()}/${finezze}`, () =>
+    scegliMosse(s, livello, dati, ruolo, conMt, campo, apre, finezze));
 }
 
 /** Per ogni tipo d'attacco, i tipi contro cui è superefficace: un bit ciascuno. */
@@ -214,7 +223,7 @@ function quantiBit(x: number): number {
 }
 
 function scegliMosse(
-  s: Specie, livello: number, dati: DatiMosse, ruolo: Ruolo, conMt: boolean, campo: Campo, apre: readonly number[],
+  s: Specie, livello: number, dati: DatiMosse, ruolo: Ruolo, conMt: boolean, campo: Campo, apre: readonly number[], finezze: Finezze,
 ): { mosse: readonly number[]; ruolo: Ruolo } {
   const note = repertorio(s, livello, dati, conMt);
   const attacchi = attacchiNoti(s, livello, dati, conMt, campo);
@@ -244,11 +253,41 @@ function scegliMosse(
     colpiti |= FORTE_CONTRO[migliore.tipo]!;
     scelti.push(migliore);
   }
+  if (finezze) rifinisci(s, scelti, dati, note, finezze, tettoPotenzaHardcore(livello));
   const mosse = [...scelti.map((a) => a.m), ...supporto];
   // Posti liberi: solo altri attacchi. Le mosse di stato restano a chi ha quel ruolo.
   for (const { m } of attacchi) if (mosse.length < 4 && !mosse.includes(m)) mosse.push(m);
   if (attacchi.length === 0) for (const m of [...note].reverse()) if (mosse.length < 4 && !mosse.includes(m)) mosse.push(m);
   return { mosse, ruolo };
+}
+
+/**
+ * Le mosse che un allenatore esperto mette al posto del quarto attacco. "anticipo": un colpo che parte per primo, per
+ * finire chi è quasi KO; "perno": Retromarcia o Invertivolt, per lasciare il posto a un compagno più adatto.
+ */
+export type Finezze = "" | "anticipo" | "perno";
+/** Retromarcia e Invertivolt. */
+export const PERNI: readonly number[] = [369, 521];
+/** Escluse quelle che funzionano solo in certi turni: Bruciapelo, Sbigoattacco e Centripugno. */
+const ANTICIPO_SCOMODO: ReadonlySet<number> = new Set([252, 389, 264]);
+
+function rifinisci(
+  s: Specie, scelti: Attacco[], dati: DatiMosse, note: readonly number[], finezze: Finezze, tetto: number,
+): void {
+  if (scelti.length < 3) return;
+  const utile = (m: number) => {
+    const x = dati.mossa(m);
+    if (scelti.some((a) => a.m === m) || x.categoria === 0 || x.potenza > tetto) return false;
+    if (finezze === "perno") return PERNI.includes(m);
+    return x.priorita > 0 && x.potenza >= 40 && s.tipi.includes(x.tipo) && !ANTICIPO_SCOMODO.has(m) &&
+      (x.categoria === 1 ? s.attacco >= s.attaccoSpeciale * 0.8 : s.attaccoSpeciale >= s.attacco * 0.8);
+  };
+  const forza = (m: number) => dati.mossa(m).potenza * (s.tipi.includes(dati.mossa(m).tipo) ? 1.5 : 1) *
+    (dati.mossa(m).categoria === 1 ? s.attacco : s.attaccoSpeciale);
+  const migliore = note.filter(utile).sort((a, b) => forza(b) - forza(a) || a - b)[0];
+  if (migliore === undefined) return;
+  const { tipo, categoria } = dati.mossa(migliore);
+  scelti[scelti.length - 1] = { m: migliore, tipo, categoria, valore: 0 };
 }
 
 /** Con Evolcondensa rendono più da non evoluti. */

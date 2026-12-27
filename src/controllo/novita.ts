@@ -8,6 +8,9 @@ import { idDi, leggiFile, type Rom } from "../core/nds.ts";
 import { apriOverlay } from "../core/overlay.ts";
 import { arrivoDi, modello, trovaTutti } from "../core/thumb.ts";
 import { apertureDelBox, CI_SONO, numeriDelFile, puntiBox, SCRIPT_NON_ORA, scriptDelPc, type CodiceCaricato } from "../dati/box-quinta.ts";
+import { contiDelleStatistiche, correggiCambiQuinta, overlayDellaLotta } from "../dati/cambi.ts";
+import { correggiIntelligenzaQuarta } from "../dati/intelligenza-quarta.ts";
+import { scriviRagionamento } from "../dati/ragionamento.ts";
 import { eventi, passeggiata, puntiQuarta } from "../giochi/comodita.ts";
 import type { ProfiloQuinta } from "../giochi/profili.ts";
 import { generaRom } from "../random/genera.ts";
@@ -37,6 +40,8 @@ export async function controllaNovita(
   const { rom: nuova, riepilogo: r } = await generaRom(file, opzioni);
   verifica("Creata e riletta con tutte le novità", (await ispeziona(nuova)).profilo.codice === profilo.codice, `${nuova.size} byte`);
 
+  verifica("Cambi di Pokémon degli avversari", await cambiEntrano(rom, profilo.generazione), "", true);
+  if (profilo.generazione === 5 && !await cambiEntrano(rom, 5)) await studiaCambi(rom, nota);
   const no = mancate(r);
   const dettagli: Partial<Record<(typeof accese)[number], string>> = {
     scambi: `${r.altri.scambi?.elenco.length ?? 0} scambi${r.altri.scambi?.nomiVecchi ? ", qualche dialogo resta com'era" : ""}`,
@@ -57,6 +62,19 @@ export async function controllaNovita(
     const { mt, mn } = puntiQuarta(profilo.codice);
     const punti = [...(no.includes("mt") && mt !== null ? [mt] : []), ...(no.includes("mn") ? mn : [])];
     for (const p of punti) nota(`       ${p.toString(16)}: ${esadecimale(dati.subarray(Math.max(0, p - PRIMA), p + DOPO))}`);
+  }
+}
+const cambiEntrano = async (rom: Rom, generazione: 4 | 5) => (generazione === 5
+  ? await correggiCambiQuinta(rom, { modifiche: new Map(), altri: [] }) !== null
+  : (await correggiIntelligenzaQuarta(rom, scriviRagionamento(4, [])))?.cambi ?? false);
+
+/** Quinta generazione: i punti che somigliano al conto delle statistiche, con le istruzioni attorno. */
+async function studiaCambi(rom: Rom, nota: (testo: string) => void): Promise<void> {
+  for (const numero of await overlayDellaLotta(rom)) {
+    const { dati, base } = await apriOverlay(rom, numero);
+    const punti = contiDelleStatistiche(dati);
+    nota(`       Cambi: overlay ${numero}, ${dati.length} byte, base ${base.toString(16)}, punti ${punti.length}`);
+    for (const p of punti.slice(0, 3)) nota(`       ${p.toString(16)}: ${esadecimale(dati.subarray(Math.max(0, p - 24), p + 48))}`);
   }
 }
 /** Quinta generazione: come risponde il gioco al tasto Y. Dice quali pezzi si riconoscono e mostra l'inizio di quelli diversi. */

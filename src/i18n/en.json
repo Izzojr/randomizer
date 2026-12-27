@@ -144,6 +144,7 @@
       "nome": "Hard",
       "testo": "Planned teams, with moves and items that help each other. Your starter alone won't cut it. 🧠",
       "punti": [
+        "Opponents that think",
         "Some bosses with a strategy"
       ]
     },
@@ -151,6 +152,7 @@
       "nome": "Hardcore",
       "testo": "Bosses give you nothing for free and, near the end, they have a legendary too. Bring tissues. 🥲",
       "punti": [
+        "Opponents that think",
         "Rain, sand or Trick Room teams",
         "Made for Nuzlockes"
       ]
@@ -273,6 +275,9 @@
     "daChi": "- From {tappa}: {pokemon}",
     "negoziAssenti": "SHOPS: they could not be restocked in this ROM, so they are the original ones. Everything else still works.",
     "regaliAssenti": "GIFTS: they couldn't be added to this ROM. Everything else still works.",
+    "ragiona": "OPPONENTS THAT THINK: they pick a move by looking at the situation. They finish you off when they can, heal at the right time, don't set up when they are about to faint and, with moves like U-turn, hit you and make room for a teammate. Now and then they change their mind, so they aren't predictable. They don't know which move you are about to use, though.",
+    "cambi": "SWITCHING: if your last hit is weak against one of their teammates, and that teammate has the right move against you, the opponent may withdraw the Pokémon in battle and send it in. It doesn't always happen, so don't take it for granted.",
+    "cambiAssenti": "SWITCHING: it couldn't be improved in this ROM, so opponents withdraw their Pokémon as in the original game. Everything else still works.",
     "attaccoMigliore": "SMARTER OPPONENTS: when they have a super-effective attack, they usually use the strongest one instead of a support move.",
     "numero": "no. {id}",
     "pokemonNumero": "Pokémon no. {id}",
@@ -644,6 +649,13 @@
         "voci": {
           "sinnoh johto": "The rarest type is Dragon: only 6 families. You'll see them often, and some are there right from the start.",
           "unima unima2": "The rarest type is Dragon: only 9 families. You'll see them often, and some are there right from the start."
+        }
+      },
+      "cambi": {
+        "titolo": "Opponents that switch Pokémon",
+        "voci": {
+          "sinnoh johto": "They already know how: on Hard and Hardcore, if your hit is weak against one of their teammates, it happens more often.",
+          "unima unima2": "In the original game a bug blocks almost every switch. On Hard and Hardcore we fix it: if your hit is weak against one of their teammates, that one may come in."
         }
       },
       "prove": {

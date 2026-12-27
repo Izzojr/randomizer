@@ -123,12 +123,20 @@ function scriviAperture(): Byte {
 /** Lo script delle aperture corretto; null se quello del gioco è diverso dal previsto. */
 export const miglioraAperture = (script: Byte): Byte | null => (apertureOriginali(script) ? scriviAperture() : null);
 
-/** Corregge gli script nell'archivio e dice che cosa è riuscito a cambiare. */
-export function correggiIntelligenza(scelte: Narc): { attaccoMigliore: boolean; aperture: boolean } {
+export interface EsitoIntelligenza { attaccoMigliore: boolean; aperture: boolean; ragiona: boolean }
+/**
+ * Corregge gli script nell'archivio e dice che cosa è riuscito a cambiare. `ragionamento`: script intero da mettere al
+ * posto di quello che valuta i danni, se quello del gioco è l'originale.
+ */
+export function correggiIntelligenza(scelte: Narc, ragionamento: Byte | null = null): EsitoIntelligenza {
   const cambia = (quale: number, correggi: (script: Byte) => Byte | null) => {
     const nuovo = scelte.file[quale] && correggi(scelte.file[quale]);
     if (nuovo) scelte.file[quale] = nuovo;
     return Boolean(nuovo);
   };
-  return { attaccoMigliore: cambia(VALUTA_ATTACCHI, preferisciAttaccoMigliore), aperture: cambia(APERTURE, miglioraAperture) };
+  const attaccoMigliore = cambia(VALUTA_ATTACCHI, (script) => {
+    const corretto = preferisciAttaccoMigliore(script);
+    return corretto && (ragionamento ?? corretto);
+  });
+  return { attaccoMigliore, aperture: cambia(APERTURE, miglioraAperture), ragiona: attaccoMigliore && ragionamento !== null };
 }

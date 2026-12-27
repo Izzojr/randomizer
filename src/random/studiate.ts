@@ -16,7 +16,7 @@ import { casuale, type Casuale } from "./rng.ts";
 import { combattente, LIBERO, STRUMENTI, type Campo, type Combattente, type Membro } from "./stima.ts";
 import {
   abilitaMigliore, curaDaBoss, grandezza, possibiliIn, LEGGENDARI_MAGGIORI, LEGGENDARI_MINORI, mosseHardcore, scegliHardcore,
-  strumentoComune, strumentoHardcore, usaMt, type Grado, type Regole,
+  strumentoComune, strumentoHardcore, usaMt, type Finezze, type Grado, type Regole,
 } from "./strategia.ts";
 import {
   comeApre, postoDiGuida, quantiSfruttano, scegliStile, scegliStruttura, sfrutta, type NomeStruttura, type Struttura,
@@ -253,7 +253,9 @@ function arma(
     let voluto = ruoli(i, ultimo);
     // Chi porta il clima solo entrando in lotta non spreca un turno.
     if (voluto === "apertura" && struttura!.abilita === abilita) voluto = "disturbo";
-    const { mosse, ruolo } = mosseHardcore(s, livello, m.mosse, voluto, usaMt(livello), { campo, apre: struttura?.apre ?? [] });
+    const { mosse, ruolo } = mosseHardcore(s, livello, m.mosse, voluto, usaMt(livello), {
+      campo, apre: struttura?.apre ?? [], finezze: finezzeDi(m, id, i, ultimo, livello),
+    });
     const prima = m.mosse.mossa(mosse[0] ?? 0);
     const strumento = grado === "normale"
       ? strumentoComune(s, livello, prima, i === ultimo, strumenti, casuale(m.o.seme, `strumento/${id}/${i}`))
@@ -270,6 +272,17 @@ function arma(
     };
   });
 }
+
+/** Da questo livello gli avversari hanno abbastanza compagni e mosse per giocare d'astuzia. */
+const LIVELLO_FINEZZE = 16;
+/** Ogni tanto, non sempre: chi ha un perno lo usa con i compagni, l'ultimo invece chiude la lotta. */
+function finezzeDi(m: Mondo, id: number, i: number, ultimo: number, livello: number): Finezze {
+  if (m.o.versione < 3 || livello < LIVELLO_FINEZZE) return "";
+  const x = casuale(m.o.seme, `finezze/${id}/${i}`).numero();
+  return i < ultimo && x < CON_PERNO ? "perno" : x < CON_PERNO + CON_ANTICIPO ? "anticipo" : "";
+}
+const CON_PERNO = 0.45;
+const CON_ANTICIPO = 0.4;
 
 /** Quanto conta ogni statistica: prima il danno che fa, poi la velocità, poi la resistenza. */
 function pesiNatura(dati: DatiMosse, mosse: readonly number[], lenta = false): number[] {

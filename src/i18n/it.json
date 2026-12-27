@@ -144,6 +144,7 @@
       "nome": "Difficili",
       "testo": "Squadre studiate, con mosse e strumenti che si aiutano. Lo starter da solo non basta più. 🧠",
       "punti": [
+        "Avversari che ragionano",
         "Qualche boss con una strategia"
       ]
     },
@@ -151,6 +152,7 @@
       "nome": "Hardcore",
       "testo": "I boss non ti regalano niente e nel finale hanno anche un leggendario. Porta i fazzoletti. 🥲",
       "punti": [
+        "Avversari che ragionano",
         "Squadre con pioggia, sabbia o Distortozona",
         "Pensati per la Nuzlocke"
       ]
@@ -273,6 +275,9 @@
     "daChi": "- Da {tappa}: {pokemon}",
     "negoziAssenti": "NEGOZI: in questa ROM non è stato possibile rifornirli, quindi sono quelli originali. Il resto funziona lo stesso.",
     "regaliAssenti": "REGALI: in questa ROM non è stato possibile aggiungerli. Il resto funziona lo stesso.",
+    "ragiona": "AVVERSARI CHE RAGIONANO: scelgono la mossa guardando la situazione. Ti finiscono se possono, si curano al momento giusto, non si potenziano quando stanno per cadere e, con mosse come Retromarcia, colpiscono e lasciano il posto a un compagno. Ogni tanto cambiano idea, così non sono prevedibili. Non sanno però quale mossa stai per usare.",
+    "cambi": "CAMBI DI POKÉMON: se il tuo ultimo colpo rende poco contro un loro compagno, e quel compagno ha la mossa giusta contro di te, l'avversario può ritirare il Pokémon in campo e mandare lui. Non lo fa sempre, quindi non puoi darlo per scontato.",
+    "cambiAssenti": "CAMBI DI POKÉMON: in questa ROM non è stato possibile migliorarli, quindi gli avversari ritirano i Pokémon come nel gioco originale. Il resto funziona lo stesso.",
     "attaccoMigliore": "AVVERSARI PIÙ FURBI: quando hanno un attacco superefficace, di solito usano quello più forte invece di una mossa di supporto.",
     "numero": "n. {id}",
     "pokemonNumero": "Pokémon n. {id}",
@@ -644,6 +649,13 @@
         "voci": {
           "sinnoh johto": "Il tipo più raro è Drago: solo 6 famiglie. Le rivedrai spesso, e qualcuna c'è già all'inizio.",
           "unima unima2": "Il tipo più raro è Drago: solo 9 famiglie. Le rivedrai spesso, e qualcuna c'è già all'inizio."
+        }
+      },
+      "cambi": {
+        "titolo": "Avversari che cambiano Pokémon",
+        "voci": {
+          "sinnoh johto": "Lo sanno già fare: in Difficile e Hardcore, se il tuo colpo rende poco contro un loro compagno, succede più spesso.",
+          "unima unima2": "Nel gioco originale un errore blocca quasi tutti i cambi. In Difficile e Hardcore lo correggiamo: se il tuo colpo rende poco contro un loro compagno, può entrare lui."
         }
       },
       "prove": {

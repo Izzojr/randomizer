@@ -109,7 +109,7 @@ describe("sfida al volo", () => {
     const uscite = new Set(semi(4000).map((seme) => nuovaSfida(VOGLIA, [], seme).ricetta));
     expect(NOMI_RICETTE.filter((r) => !uscite.has(r))).toEqual(["impossibile", "incubo"]);
   });
-  // Il numero della ricetta è nel codice: se ne aggiungono altre solo in fondo.
+  // Il numero della ricetta è nel codice: se ne aggiungono altre solo in fondo. La versione dei generatori può salire.
   it("le ricette già uscite non cambiano mai", () => {
     expect([
       "P3.L1.E1.G0.W0.X0.A0.N2.R0.S0.SFIDA1101AAAAAAAA", "P3.L2.E1.G0.W0.X0.A3.N2.R0.S0.SFIDA2211AAAAAAAA",
@@ -119,7 +119,7 @@ describe("sfida al volo", () => {
     const tutte = NOMI_RICETTE.flatMap((r, i) => TIPI_SFIDA.flatMap((tipo, t) => {
       const seme = semi(4000).find((x) => nuovaSfida({ ...VOGLIA, tipo }, [], x).ricetta === r);
       const s = seme && nuovaSfida({ ...VOGLIA, tipo, traguardo: 3 }, [], seme);
-      return s ? [`${i + 1} ${t} ${r} ${s.varianti.join("+")} ${s.codice.replace(/\.T\d+/, ".T").replace(/SFIDA.*/, "")}`] : [];
+      return s ? [`${i + 1} ${t} ${r} ${s.varianti.join("+")} ${codiceDa({ ...s.opzioni, versione: s.opzioni.tema === null ? 1 : 2 }).replace(/\.T\d+/, ".T").replace(/SFIDA.*/, "")}`] : [];
     }));
     expect(createHash("sha256").update(tutte.join("\n")).digest("hex").slice(0, 16)).toBe("41371ef2a9dcd199");
   });

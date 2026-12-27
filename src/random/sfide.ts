@@ -1,7 +1,7 @@
 // Le sfide: quella della settimana, che nasce dalla data, e quelle al volo, create con un tasto.
 // Non serve un server e valgono anche senza internet: tutto ciò che c'è da sapere sta nel codice della partita.
 import {
-  codiceDa, COMODITA, DIFFICOLTA, NOMI_EXTRA, nuovoSeme, opzioniDa, PREDEFINITE, type Difficolta, type Extra, type Opzioni,
+  codiceDa, COMODITA, DIFFICOLTA, MOTORE, NOMI_EXTRA, nuovoSeme, opzioniDa, PREDEFINITE, type Difficolta, type Extra, type Opzioni,
 } from "./opzioni.ts";
 import { casuale } from "./rng.ts";
 
@@ -82,9 +82,11 @@ export interface Sfida {
   settimana: number | null;
 }
 
-function prepara(tipo: TipoSfida, nome: Ricetta, tema: number | null, seme: string, altro: Pick<Sfida, "traguardo" | "settimana">): Sfida {
+function prepara(
+  tipo: TipoSfida, nome: Ricetta, tema: number | null, seme: string, versione: number, altro: Pick<Sfida, "traguardo" | "settimana">,
+): Sfida {
   const varianti = ricetta(nome).cosa;
-  const opzioni: Opzioni = { ...PREDEFINITE, ...DIFFICOLTA[tipo === "impossibile" ? "hardcore" : tipo], tema, seme };
+  const opzioni: Opzioni = { ...PREDEFINITE, ...DIFFICOLTA[tipo === "impossibile" ? "hardcore" : tipo], tema, versione, seme };
   for (const v of varianti) if (v in MODIFICHE) Object.assign(opzioni, MODIFICHE[v as keyof typeof MODIFICHE]);
   const sorprese = varianti.flatMap((v): readonly Extra[] => (v in SORPRESE ? SORPRESE[v as keyof typeof SORPRESE] : []));
   opzioni.extra = NOMI_EXTRA.filter((e) => sorprese.includes(e));
@@ -124,6 +126,9 @@ export function settimanaDi(adesso: Date): number {
 export const primoGiorno = (numero: number) => new Date(INIZIO + 7 * (numero - 1) * GIORNO);
 export const ultimoGiorno = (numero: number) => new Date(INIZIO + (7 * numero - 1) * GIORNO);
 
+/** Il calendario è già pubblico fino in fondo: usa per sempre i generatori con cui è nato, anche se ne arrivano di nuovi. */
+const versioneDelCalendario = (tema: number | null) => (tema === null ? 1 : 2);
+
 /** La sfida di quella settimana, uguale per tutti. */
 export function sfidaDi(numero: number): Sfida {
   const posto = (numero - 1) % GIRO.length;
@@ -132,7 +137,7 @@ export function sfidaDi(numero: number): Sfida {
   // Ogni sfida con un solo tipo prende quello dopo: si ripetono solo quando sono usciti tutti.
   const prima = Math.floor((numero - 1) / GIRO.length) * GIRO.filter(usaTipo).length + GIRO.slice(0, posto).filter(usaTipo).length;
   const tema = usaTipo(GIRO[posto]!) ? TIPI_ADATTI[prima % TIPI_ADATTI.length]! : null;
-  return prepara(tipo, nome, tema, `${SETTIMANA}${numero}`, {
+  return prepara(tipo, nome, tema, `${SETTIMANA}${numero}`, versioneDelCalendario(tema), {
     traguardo: numero <= SENZA_TRAGUARDO ? null : TRAGUARDO_DI[tipo], settimana: numero,
   });
 }
@@ -161,7 +166,7 @@ export function nuovaSfida(voglia: Voglia, evita: readonly Ricetta[] = [], seme 
   const nome = caso.scegli(nuove.length > 0 ? nuove : diverse.length > 0 ? diverse : tutte);
   const tema = ricetta(nome).cosa.includes("unTipo") ? voglia.tema ?? caso.scegli(TIPI_ADATTI) : null;
   const traguardo = voglia.traguardo ?? TRAGUARDO_DI[tipo];
-  return prepara(tipo, nome, tema, semeAlVolo(tipo, traguardo, nome, seme), { traguardo, settimana: null });
+  return prepara(tipo, nome, tema, semeAlVolo(tipo, traguardo, nome, seme), MOTORE, { traguardo, settimana: null });
 }
 
 function alVoloDa(o: Opzioni): Sfida | null {
@@ -169,7 +174,7 @@ function alVoloDa(o: Opzioni): Sfida | null {
   const nome = m && NOMI_RICETTE[Number(m[3]) - 1];
   const tipo = TIPI_SFIDA[Number(m?.[1]) - 1];
   if (!m || !nome || !tipo || !ricetta(nome).per.includes(tipo) || ricetta(nome).cosa.includes("unTipo") !== (o.tema !== null)) return null;
-  return prepara(tipo, nome, o.tema, o.seme, { traguardo: TRAGUARDI[Number(m[2]) - 1]!, settimana: null });
+  return prepara(tipo, nome, o.tema, o.seme, o.versione, { traguardo: TRAGUARDI[Number(m[2]) - 1]!, settimana: null });
 }
 
 // Riconoscerle.
@@ -190,8 +195,8 @@ export function sfidaDelCodice(codice: string): Sfida | null {
   if (!opzioni) return null;
   const numero = Number(new RegExp(`^${SETTIMANA}([1-9]\\d{0,4})$`).exec(opzioni.seme)?.[1]);
   const sfida = numero ? sfidaDi(numero) : alVoloDa(opzioni);
-  // Si confrontano le scelte e non i codici: una versione vecchia del generatore resta la stessa sfida.
-  return sfida && codiceDa(senza(opzioni)) === sfida.codice ? { ...sfida, codice: codice.trim(), opzioni } : null;
+  // La versione non conta: con un generatore vecchio resta la stessa sfida.
+  return sfida && codiceDa({ ...senza(opzioni), versione: sfida.opzioni.versione }) === sfida.codice ? { ...sfida, codice: codice.trim(), opzioni } : null;
 }
 
 /** Le regole da seguire in quella partita; vuoto se non è una sfida. */

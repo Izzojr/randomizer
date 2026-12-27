@@ -162,7 +162,7 @@ async function controllaQuinta(
     try {
       return correggiIntelligenza(apriNarc(await leggiFile(rom, idDi(rom, percorso))));
     } catch {
-      return { attaccoMigliore: false, aperture: false };
+      return { attaccoMigliore: false, aperture: false, ragiona: false };
     }
   };
   const { attaccoMigliore, aperture } = await scriptIn(profilo.intelligenza);

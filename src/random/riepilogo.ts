@@ -67,7 +67,8 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it", link = ""): 
   if (r.limiti.length > 0) {
     righe.push(t.limiti, ...r.limiti.map((l) => riempi(t.limite, { ...l, nome: tappa(l.nome) })), "");
   }
-  if (r.attaccoMigliore) righe.push(t.attaccoMigliore, "");
+  if (r.attaccoMigliore) righe.push(r.ragiona ? t.ragiona : t.attaccoMigliore, "");
+  if (r.cambi !== null) righe.push(r.cambi ? t.cambi : t.cambiAssenti, "");
   if (r.lotte.squadre.some((s) => s.strategia)) righe.push(r.aperture ? t.strategie : t.strategieSemplici, "");
   if (r.regali.length > 0) {
     righe.push(riempi(!r.regaliConMt ? t.regalo : r.regaliConBox ? t.regaloConBox : t.regaloConMt, { elenco: r.regali.map((x) => tappa(x.tappa)).join(", ") }), "");

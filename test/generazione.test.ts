@@ -97,10 +97,43 @@ describe("Percorsi", () => {
 
   it("il livello 3 mantiene il tema della zona", () => {
     for (const seme of SEMI) {
-      for (const x of confronta(percorsi({ percorsi: 3, seme })).filter((x) => !inAcqua(x.p))) {
+      for (const x of confronta(percorsi({ percorsi: 3, seme, versione: 1 })).filter((x) => !inAcqua(x.p))) {
         expect(x.dopo.tipi.some((t) => x.prima.tipi.includes(t))).toBe(true);
       }
     }
+  });
+
+  it("con un tema, in ogni zona solo chi c'entra: niente Budew nelle grotte", () => {
+    // Zone pari: grotte (Terra e Roccia, con qualche Veleno). Zone dispari: boschi (Erba e Coleottero, con qualche Veleno).
+    const [grotta, bosco] = [[4, 5, 3], [11, 6, 3]];
+    const abitanti = [grotta, bosco].map((tipi) => specie.filter((s) => s.id > 0 && s.id < 600 && !SOLO_ACQUA.has(s.id) && !nuota(s) &&
+      s.tipi.every((t) => tipi.includes(t))));
+    expect(Math.min(...abitanti.map((a) => a.length))).toBeGreaterThan(8);
+    const mondo = () => incontri().map((zona, z) => {
+      const dati = zona.slice();
+      const qui = abitanti[z % 2]!;
+      posti(dati).forEach((p, k) => { if (z > 0 && !inAcqua(p)) scriviU16(dati, p.pos, qui[(z * 5 + k) % qui.length]!.id); });
+      return dati;
+    });
+    const stonati = (percorsi: 2 | 3 | 4 | 6, versione: number) => {
+      let [male, tutti] = [0, 0];
+      for (const seme of SEMI.slice(0, 8)) {
+        const n = narc(mondo());
+        generaPercorsi(n, specie, opzioni({ percorsi, seme, versione }));
+        n.file.forEach((dati, z) => posti(dati).filter((p) => z > 0 && !inAcqua(p)).forEach((p) => {
+          const { tipi } = specie[u16(dati, p.pos)]!;
+          tutti++;
+          male += tipi.some((t) => ![grotta, bosco][z % 2]!.includes(t)) ? 1 : 0;
+        }));
+      }
+      return male / tutti;
+    };
+    for (const livello of [2, 3] as const) expect(stonati(livello, 3), `livello ${livello}`).toBeLessThan(0.05);
+    expect(stonati(3, 1)).toBeGreaterThan(0.2);
+    // Con i pochi "Ragionati" dei dati finti la scelta è più stretta.
+    expect(stonati(6, 3)).toBeLessThan(stonati(6, 1) / 2);
+    // "Avventura" promette ogni tipo in ogni zona.
+    expect(stonati(4, 3)).toBeGreaterThan(0.5);
   });
 
   it("niente pesci fuori dall'acqua e in acqua solo chi nuota", () => {
@@ -152,6 +185,15 @@ describe("Percorsi", () => {
         expect(new Set([...nuove].map((id) => famiglie.famiglia[id])).size).toBe(nuove.size);
       }
     }
+  });
+
+  it("con un tema, tra gli incontri comuni le specie ambite quasi non ci sono", () => {
+    const quante = (livello: 3, versione: number) => {
+      const comuni = SEMI.flatMap((seme) => confronta(percorsi({ percorsi: livello, seme, versione })).filter((x) => !inAcqua(x.p) && !raro(x.p)));
+      return comuni.filter((x) => famiglie.gemme.has(x.dopo.id)).length / comuni.length;
+    };
+    expect(quante(3, 3)).toBeLessThan(0.06);
+    expect(quante(3, 3)).toBeLessThan(quante(3, 1));
   });
 
   it("le specie ambite compaiono presto, come incontri rari", () => {
@@ -211,12 +253,38 @@ describe("aiuto prima delle palestre", () => {
       });
     }
   });
+
+  it("chi si è appena visto non torna subito, e in una zona i tipi si alternano", () => {
+    const zone = narc(incontri()).file.map((_, z) => z).filter((z) => z > 0);
+    const viaggio = Array.from({ length: 8 }, (_, i) => ({ tipo: null, zone: zone.filter((_, k) => Math.floor(k * 8 / zone.length) === i) }));
+    const misura = (versione: number) => {
+      let [tornate, famiglieViste, ammassate, zoneViste] = [0, 0, 0, 0];
+      for (const seme of SEMI) {
+        const n = narc(incontri());
+        generaPercorsi(n, specie, opzioni({ percorsi: 4, seme, versione }), viaggio);
+        const aTerra = zone.map((z) => [...new Set(posti(n.file[z]!).filter((p) => !inAcqua(p)).map((p) => u16(n.file[z]!, p.pos)))]);
+        aTerra.forEach((qui, i) => {
+          const prima = new Set(aTerra.slice(Math.max(0, i - 3), i).flat().map((id) => famiglie.famiglia[id]));
+          tornate += qui.filter((id) => prima.has(famiglie.famiglia[id])).length;
+          famiglieViste += qui.length;
+          const tipi = qui.flatMap((id) => [...new Set(specie[id]!.tipi)]);
+          ammassate += Math.max(...tipi.map((t) => tipi.filter((x) => x === t).length)) / qui.length;
+          zoneViste++;
+        });
+      }
+      return { tornate: tornate / famiglieViste, ammassate: ammassate / zoneViste };
+    };
+    const [prima, adesso] = [misura(1), misura(3)];
+    expect(adesso.tornate).toBeLessThan(0.05);
+    expect(adesso.tornate).toBeLessThanOrEqual(prima.tornate);
+    expect(adesso.ammassate).toBeLessThan(prima.ammassate);
+  });
 });
 
 describe("varietà", () => {
   it("due semi diversi danno partite quasi del tutto diverse", () => {
     const uguali = (a: number[], b: number[]) => a.filter((v, i) => v === b[i]).length / a.length;
-    const incontriDi = (seme: string) => confronta(percorsi({ seme }))
+    const incontriDi = (seme: string, versione?: number) => confronta(percorsi({ seme, ...(versione ? { versione } : {}) }))
       .filter((x) => !inAcqua(x.p)).map((x) => x.dopo.id);
     const squadreDi = (seme: string) => {
       const q = quadre();
@@ -224,7 +292,9 @@ describe("varietà", () => {
       return q.squadre.file.flatMap((s, i) => postiSquadra(q.record.file[i]!, s).map((pos) => u16(s, pos + 4)));
     };
     for (const [a, b] of [["A1", "B2"], ["C3", "D4"], ["E5", "F6"]] as const) {
-      expect(uguali(incontriDi(a), incontriDi(b))).toBeLessThan(0.2);
+      expect(uguali(incontriDi(a, 1), incontriDi(b, 1))).toBeLessThan(0.2);
+      // Dalla versione 3 chi non c'entra con la zona resta fuori: con le poche specie dei dati finti la scelta si stringe.
+      expect(uguali(incontriDi(a), incontriDi(b))).toBeLessThan(0.25);
       expect(uguali(squadreDi(a), squadreDi(b))).toBeLessThan(0.2);
     }
   });

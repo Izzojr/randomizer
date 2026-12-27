@@ -64,7 +64,7 @@ function punti(codice: Byte, inizio: number, t: Turno, caso: number): number {
 
 describe("avversari della quarta generazione", () => {
   const vecchio = pensieri();
-  const nuovo = correggiScript(vecchio)!;
+  const nuovo = correggiScript(vecchio)!.codice;
   const media = (codice: Byte, inizio: number, t: Turno) =>
     Array.from({ length: 256 }, (_, k) => punti(codice, inizio, t, k)).reduce((a, b) => a + b) / 256;
   const attacco = (t: Turno, codice = nuovo) => media(codice, INIZIO_ATTACCHI, t);

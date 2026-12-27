@@ -5,7 +5,7 @@ import { ErroreRom } from "../core/errori.ts";
 import { ispeziona } from "../core/ispezione.ts";
 import { apriNarc, salvaNarc, type Narc } from "../core/narc.ts";
 import { idDi, leggiFile, type Rom } from "../core/nds.ts";
-import { idFile, overlayCompresso, voceCompressa, voceNonCompressa, voceOverlay } from "../core/overlay.ts";
+import { idFile, overlayCompresso, segnaOverlay, voceCompressa, voceNonCompressa, voceOverlay } from "../core/overlay.ts";
 import { costruisciRom, margine, puoCrescere, type Pezzo } from "../core/patch.ts";
 import { CON_MOSSE, CON_STRUMENTO, postiSquadra } from "../dati/allenatori.ts";
 import { apriArchivi, apriArchivio, narcOppureNiente } from "../dati/archivi.ts";
@@ -20,6 +20,9 @@ import { rifornisciQuarta } from "../dati/negozi-quarta.ts";
 import { leggiMosse } from "../dati/mosse.ts";
 import { correggiIntelligenza } from "../dati/intelligenza.ts";
 import { correggiIntelligenzaQuarta } from "../dati/intelligenza-quarta.ts";
+import { correggiCambiQuinta } from "../dati/cambi.ts";
+import { mosseImprecise, scriviRagionamento } from "../dati/ragionamento.ts";
+import { assemblaByte } from "../dati/script.ts";
 import { aggiungiRegalo, rigaDelRegalo, scriptMedaglia, type Regalo } from "../dati/regali.ts";
 import { impara, leggiSpecie, type Specie } from "../dati/specie.ts";
 import {
@@ -70,6 +73,10 @@ export interface Riepilogo {
   venditaEvoluzioni: NegozioNuovo[];
   /** Gli avversari in vantaggio preferiscono l'attacco più forte. */
   attaccoMigliore: boolean;
+  /** Vero se in questa ROM gli avversari ragionano sulla situazione, non solo sul danno. */
+  ragiona: boolean;
+  /** Vero se sanno anche ritirare un Pokémon per mandare il compagno giusto; null se non era previsto. */
+  cambi: boolean | null;
   /** Vero se gli avversari sanno anche preparare il campo con le mosse, non solo con le abilità. */
   aperture: boolean;
   /** Pokémon in regalo e dopo quale boss arrivano. */
@@ -169,8 +176,12 @@ export async function generaRom(
   const terna = starter ?? generazione.starter;
   const idIntelligenza = quinta && o.lotte >= 3 ? rom.percorsi.get(quinta.intelligenza) : undefined;
   const scelte = idIntelligenza === undefined ? null : await narcOppureNiente(rom, idIntelligenza);
-  const nelCodice = !quinta && o.lotte >= 3 ? await correggiIntelligenzaQuarta(rom) : null;
-  const intelligenza = scelte ? correggiIntelligenza(scelte) : { attaccoMigliore: nelCodice !== null, aperture: nelCodice !== null };
+  // Prima della versione 3 gli avversari cercavano solo il danno più alto: i codici già condivisi restano così.
+  const ragionamento = o.lotte >= 3 && o.versione >= 3
+    ? scriviRagionamento(profilo.generazione, mosseImprecise(datiMosse, mosse.file.length)) : null;
+  const nelCodice = !quinta && o.lotte >= 3 ? await correggiIntelligenzaQuarta(rom, ragionamento) : null;
+  const intelligenza = scelte ? correggiIntelligenza(scelte, ragionamento && assemblaByte(ragionamento))
+    : { attaccoMigliore: nelCodice !== null, aperture: nelCodice !== null, ragiona: nelCodice?.ragiona ?? false };
   const lotte = generaLotte(record, squadre, specie, o, {
     mosse: datiMosse, limiti: profilo.limiti, starter: terna,
     sfidanti: luoghi.length === 0 ? null
@@ -221,6 +232,8 @@ export async function generaRom(
     modifiche.set(nelCodice.id, nelCodice.dati);
     altri.push(nelCodice.voce);
   }
+  const ritirate = quinta && ragionamento ? await correggiCambiQuinta(rom, { modifiche, altri }) : null;
+  if (ritirate) segnaOverlay(ritirate, modifiche, altri);
 
   let negozi: NegozioNuovo[] = [];
   let venditaEvoluzioni: NegozioNuovo[] = [];
@@ -326,6 +339,8 @@ export async function generaRom(
       negoziAssenti: riforniti && negozi.length === 0,
       venditaEvoluzioni,
       attaccoMigliore: intelligenza.attaccoMigliore,
+      ragiona: intelligenza.ragiona,
+      cambi: ragionamento ? ritirate !== null || (nelCodice?.cambi ?? false) : null,
       aperture: intelligenza.aperture,
       regali: ricevuti,
       regaliConMt: !quinta,

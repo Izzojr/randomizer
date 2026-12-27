@@ -62,8 +62,19 @@ export interface Opzioni {
   extra: readonly Extra[];
   /** Sfida "un solo tipo": numero del tipo, null se spenta. */
   tema: number | null;
+  /** Versione dei generatori (vedi `MOTORE`): i codici già condivisi tengono la loro. */
+  versione: number;
   seme: string;
 }
+
+/**
+ * Versione dei generatori: va alzata quando cambiano i Pokémon di una partita, lasciando com'erano le versioni di
+ * prima (lo controlla `test/motore.test.ts`). 1: la prima; 2: la prima con le regole di "un solo tipo"; 3: avversari
+ * che ragionano, squadre con mosse più furbe, selvatici più vari.
+ */
+export const MOTORE = 3;
+/** Le versioni che la pagina sa ancora rifare identiche: per la sfida "un solo tipo" la prima non c'è più. */
+const VERSIONI: Record<"libera" | "tema", readonly number[]> = { libera: [1, MOTORE], tema: [2, MOTORE] };
 
 export const PREDEFINITE: Omit<Opzioni, "seme"> = {
   percorsi: 3,
@@ -79,6 +90,7 @@ export const PREDEFINITE: Omit<Opzioni, "seme"> = {
   starterScelti: [],
   extra: [],
   tema: null,
+  versione: MOTORE,
 };
 
 export type Ferma = "aggiunte" | "leggendari" | "tema";
@@ -120,17 +132,10 @@ export const nuovoSeme = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, "0"))
     .join("").toUpperCase();
 
-/**
- * Versione dei generatori: va alzata quando lo stesso codice non dà più gli stessi Pokémon
- * (lo controlla `test/motore.test.ts`). Così chi incolla un codice vecchio lo viene a sapere.
- */
-export const MOTORE: number = 1;
-/** Versione per la sfida "un solo tipo", che ha i suoi generatori: gli altri codici restano com'erano. */
-export const MOTORE_TIPO: number = 2;
 /** Versione che ha creato un codice: i primi non la dicono. */
 export const motoreDi = (codice: string) => Number(/\.V(\d{1,3})\.[^.]+$/.exec(codice.trim())?.[1] ?? 1);
 /** Vero se quel codice oggi dà ancora la stessa partita. */
-export const codiceAttuale = (codice: string) => motoreDi(codice) === (/\.T\d+\./.test(codice) ? MOTORE_TIPO : MOTORE);
+export const codiceAttuale = (codice: string) => VERSIONI[/\.T\d+\./.test(codice) ? "tema" : "libera"].includes(motoreDi(codice));
 
 /** Codice da condividere: stesso codice e stessa ROM di partenza = stesso risultato. */
 export function codiceDa(o: Opzioni): string {
@@ -148,7 +153,7 @@ export function codiceDa(o: Opzioni): string {
     // Senza novità il codice resta quello di sempre.
     ...(o.extra.length > 0 ? [`C${NOMI_EXTRA.filter((e) => o.extra.includes(e)).map((e) => EXTRA[e]).join("")}`] : []),
     ...(o.tema !== null ? [`T${o.tema}`] : []),
-    ...[o.tema === null ? MOTORE : MOTORE_TIPO].filter((v) => v > 1).map((v) => `V${v}`),
+    ...(o.versione > 1 ? [`V${o.versione}`] : []),
     o.seme,
   ].join(".");
 }
@@ -178,6 +183,7 @@ export function opzioniDa(codice: string): Opzioni | null {
     starterScelti: scelti,
     extra,
     tema,
+    versione: motoreDi(codice),
     seme: m[13]!,
   };
 }

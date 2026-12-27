@@ -26,7 +26,7 @@ export const versioneDi = (codice: string) => VERSIONI[codice.slice(0, 3)] as re
 type Scheda = keyof Testi["differenze"]["schede"];
 const CREATURE: Record<Scheda, NomeCreatura> = {
   regalo: "vasolino", squadraPiena: "isolona", strumenti: "farolo", evoluzioni: "volpesole",
-  speciali: "falena", iniziali: "fucinello", negozi: "stivalo", box: "muschione", comodita: "aquilone", unTipo: "sonnivolo", prove: "lucciolo",
+  speciali: "falena", iniziali: "fucinello", negozi: "stivalo", box: "muschione", comodita: "aquilone", unTipo: "sonnivolo", cambi: "volpeluna", prove: "lucciolo",
 };
 
 type Crea = (tag: string, testo: string | (() => string), classe?: string) => HTMLElement;

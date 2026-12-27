@@ -14,7 +14,7 @@ import { scala } from "./livelli.ts";
 import { poolSpecie } from "./percorsi.ts";
 import type { Opzioni } from "./opzioni.ts";
 import { casuale, type Casuale } from "./rng.ts";
-import { REGOLE } from "./strategia.ts";
+import { regolePer } from "./strategia.ts";
 import type { NomeStruttura } from "./strutture.ts";
 import {
   IN_COPPIA, INTELLIGENZA_PIENA, squadraStudiata, type Appuntamento, type MemoriaRivale, type Mondo,
@@ -227,7 +227,7 @@ export function generaLotte(
   const casuali = o.lotte > 0;
   const pool = poolSpecie(specie, o.leggendari === "si");
   const famiglie = analizzaFamiglie(specie);
-  const regole = REGOLE[o.lotte];
+  const regole = regolePer(o);
   const mondo: Mondo | null = regole ? {
     o, regole, specie, pool, leggendari: poolSpecie(specie, true).filter((s) => LEGGENDARI.has(s.id)),
     famiglie, mosse, limiti, sfidanti, appuntamenti, usate: new Map(), aperture, generazione,

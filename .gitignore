@@ -12,3 +12,4 @@ __pycache__/
 *.dsv
 *.dst
 *.narc
+.vitest

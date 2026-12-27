@@ -6,7 +6,7 @@ import { TESTI } from "../src/i18n/lingua.ts";
 import { PROFILI_JOHTO } from "../src/giochi/johto.ts";
 import { PROFILI_QUARTA } from "../src/giochi/quarta.ts";
 import { generaRom } from "../src/random/genera.ts";
-import { codiceDa, MOTORE, motoreDi, opzioniDa, PREDEFINITE } from "../src/random/opzioni.ts";
+import { codiceAttuale, codiceDa, MOTORE, motoreDi, opzioniDa, PREDEFINITE } from "../src/random/opzioni.ts";
 import { romDiGioco } from "./dati-finti.ts";
 import { romJohto } from "./dati-johto.ts";
 import { romQuarta } from "./dati-quarta.ts";
@@ -19,6 +19,8 @@ const ROM = {
 const NORMALE = "P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CODICE";
 const DIFFICILE = "P4.L3.E1.G1.W20.X0.A0.N1.R0.S0.CODICE";
 const UN_TIPO = "P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.T9.V2.CODICE";
+/** Le stesse partite con i generatori della versione 3. */
+const terza = (codice: string) => codice.replace(/(\.V2)?\.CODICE$/, ".V3.CODICE");
 
 /** Impronta di ciò che si incontra in quella partita: specie e livelli di selvatici e allenatori. */
 async function impronta(gioco: keyof typeof ROM, codice: string) {
@@ -27,14 +29,22 @@ async function impronta(gioco: keyof typeof ROM, codice: string) {
 }
 
 describe("codici già condivisi", () => {
-  // Se questo test fallisce, le partite con i codici vecchi sono cambiate. Se è voluto,
-  // aumenta MOTORE (o MOTORE_TIPO) in `src/random/opzioni.ts` e aggiorna le impronte.
+  // Se questo test fallisce, le partite con i codici vecchi sono cambiate. Se è voluto, le novità vanno dietro una
+  // versione nuova (MOTORE in `src/random/opzioni.ts`), con le sue impronte: quelle già scritte qui restano.
   it.each([
     ["Nero 2", NORMALE, "dced2a8da0a205bf"], ["Nero 2", DIFFICILE, "aae2b6025076151c"], ["Platino", NORMALE, "a0f7619851024baf"],
     ["Platino", DIFFICILE, "14b180756111a391"], ["HeartGold", NORMALE, "bbfe3ca982d2e1c4"], ["HeartGold", DIFFICILE, "9c224499ef882e0a"],
     ["Nero 2", UN_TIPO, "4b94c6c8a06a51c2"], ["Platino", UN_TIPO, "f7d7afe831a2f1f4"], ["HeartGold", UN_TIPO, "8989e00d2e79f1ae"],
+    ["Nero 2", terza(NORMALE), "694a835f3f608161"], ["Nero 2", terza(DIFFICILE), "1f13d6916adbf337"], ["Platino", terza(NORMALE), "9c801cdd1e777305"],
+    ["Platino", terza(DIFFICILE), "5a906880a53de61e"], ["HeartGold", terza(NORMALE), "8fb847738f9fc0c6"], ["HeartGold", terza(DIFFICILE), "45d6280d9868f2e6"],
+    ["Nero 2", terza(UN_TIPO), "b8d0668ea2837dd3"], ["Platino", terza(UN_TIPO), "037515c7105c4b70"], ["HeartGold", terza(UN_TIPO), "076aac6678adfd44"],
   ] as const)("%s, %s: sempre la stessa partita", async (gioco, codice, attesa) => {
     expect(await impronta(gioco, codice)).toBe(attesa);
+  });
+
+  it("la pagina sa ancora rifare i codici di prima, tranne i primi con un solo tipo", () => {
+    for (const c of [NORMALE, DIFFICILE, UN_TIPO, terza(NORMALE), terza(UN_TIPO)]) expect(codiceAttuale(c), c).toBe(true);
+    for (const c of [UN_TIPO.replace(".V2", ""), terza(NORMALE).replace("V3", "V4")]) expect(codiceAttuale(c), c).toBe(false);
   });
 
   it("un codice dice da quale versione viene; i primi non lo dicevano", () => {
