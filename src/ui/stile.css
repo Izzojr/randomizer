@@ -93,8 +93,8 @@ body {
   overflow-x: clip;
 }
 .carica strong, .scelta strong, .giochi, summary, .principale, .scarica { font-family: "Gabarito Variable", system-ui, sans-serif; }
-/* I caratteri a pixel dei giochi, solo dove il testo è grande e corto. */
-h1, h2, legend, .partenze strong, .ps b, .dialogo {
+/* I caratteri a pixel dei giochi, solo dove il testo è grande e corto. Mai con "font:" tutto insieme: "fi" tornerebbe attaccato. */
+h1, h2, h3, legend, .partenze strong, .ps b, .dialogo {
   font-family: "Pixelify Sans Variable", "Gabarito Variable", system-ui, sans-serif;
   font-variant-ligatures: none;
 }
@@ -287,7 +287,7 @@ h1 {
 /* Lo spazio per la creatura sta dentro la colonna, altrimenti quella in cima verrebbe tagliata. */
 .posto { break-inside: avoid; padding-top: 2.4rem; }
 .differenza h3 {
-  margin: 0; padding-right: 5rem; font: 700 1.45rem/1.15 "Pixelify Sans Variable", "Gabarito Variable", system-ui, sans-serif; font-variant-ligatures: none;
+  margin: 0; padding-right: 5rem; font-size: 1.45rem; line-height: 1.15;
 }
 /* La creatura sta seduta sul bordo della scheda. */
 .compagno { position: absolute; right: 1rem; bottom: calc(100% - 1.6rem); width: 4.2rem; }
@@ -362,7 +362,7 @@ details .campi { margin-top: 0.5rem; }
   background: var(--fondo); border: 2px solid var(--bordo); border-radius: 0.75rem;
 }
 .condividi { margin-top: 1.75rem; padding: 1.1rem 1.25rem 1.25rem; background: var(--fondo); border: 3px solid var(--bordo); border-radius: 1.1rem; }
-.condividi h3 { margin: 0; font: 700 1.45rem/1.15 "Pixelify Sans Variable", "Gabarito Variable", system-ui, sans-serif; font-variant-ligatures: none; }
+.condividi h3 { margin: 0; font-size: 1.45rem; line-height: 1.15; }
 .condividi code { display: block; margin-top: 0.8rem; font: 1rem/1.4 ui-monospace, monospace; overflow-wrap: anywhere; }
 .condividi .codice { margin-top: 0.9rem; }
 .condividi button { color: var(--su-scelto); background: var(--scelto); border-color: var(--scelto); font-weight: 600; }
