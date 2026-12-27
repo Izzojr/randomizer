@@ -47,7 +47,9 @@ const comeApp = (): Plugin => ({
     order: "post",
     handler(_, file) {
       const pubblici = readdirSync("public", { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
-        .map((f) => `${f.parentPath}/${f.name}`.replaceAll("\\", "/"));
+        .map((f) => `${f.parentPath}/${f.name}`.replaceAll("\\", "/"))
+        // La pagina di controllo è temporanea: non serve a chi gioca e non va messa da parte.
+        .filter((f) => !f.startsWith("public/controllo"));
       const impronta = createHash("sha256");
       for (const f of Object.values(file)) impronta.update(f.fileName).update(f.type === "chunk" ? f.code : f.source);
       for (const f of pubblici) impronta.update(f).update(readFileSync(f));
