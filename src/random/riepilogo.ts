@@ -1,9 +1,9 @@
-import { comeSiUsa, nomeTappa, riempi, TESTI, type Lingua, type Testi } from "../i18n/lingua.ts";
+import { comeSiUsa, nomeSfida, nomeTappa, riempi, TESTI, type Lingua, type Testi } from "../i18n/lingua.ts";
 import type { Riepilogo } from "./genera.ts";
 import { PREZZO_EVOLUZIONI } from "../dati/negozi.ts";
 import { strumentiPerEvolvere } from "./evoluzioni.ts";
 import { COMODITA, difficoltaDi, type Extra } from "./opzioni.ts";
-import { regoleDi, settimanaDelCodice, sfidaDi } from "./settimana.ts";
+import { regoleDi, sfidaDelCodice } from "./sfide.ts";
 import type { ZonaCambiata } from "./percorsi.ts";
 
 /** Novità scelte che in quella ROM non è stato possibile mettere. */
@@ -26,9 +26,8 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it", link = ""): 
   const strumento = (id: number) => r.strumenti?.[id] || riempi(t.numero, { id });
   const percorsi = testi.livelliPercorsi[`${o.percorsi}`];
   const lotte = testi.livelliLotte[`${o.lotte}`];
-  const settimana = settimanaDelCodice(r.codice);
-  const sfida = settimana ? sfidaDi(settimana) : null;
-  const difficolta = sfida ? sfida.difficolta : difficoltaDi(o);
+  const sfida = sfidaDelCodice(r.codice);
+  const difficolta = sfida && sfida.tipo !== "impossibile" ? sfida.tipo : difficoltaDi(o);
 
   const righe = [
     t.titolo,
@@ -36,12 +35,15 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it", link = ""): 
     ...(link ? [riempi(testi.tuoLink, { link })] : []),
     "",
     // Le regole della sfida non sono nella ROM: chi gioca deve ritrovarle qui.
-    ...(settimana ? [riempi(testi.settimana.finale, { numero: settimana }), ...regoleDi(r.codice).map((regola) => {
-      const { nome: titolo, testo } = testi.settimana.varianti[regola];
-      return `${riempi(testi.settimana.regola, { nome: titolo })}. ${testo}`;
-    }), ""] : []),
+    ...(sfida ? [
+      nomeSfida(testi, sfida), sfida.settimana ? riempi(testi.sfide.settimana.finale, { numero: sfida.settimana }) : testi.sfide.alVolo.finale,
+      ...(sfida.traguardo ? [`${riempi(testi.sfide.traguardo, { cosa: testi.sfide.traguardi[sfida.traguardo] })}.`] : []),
+      ...regoleDi(r.codice).map((regola) => {
+        const { nome: titolo, testo } = testi.sfide.varianti[regola];
+        return `${riempi(testi.sfide.regola, { nome: titolo })}. ${testo}`;
+      }), ""] : []),
     t.impostazioni,
-    riempi(t.difficolta, { nome: sfida?.impossibile ? testi.settimana.impossibile.nome : difficolta ? testi.difficolta[difficolta].nome : testi.personalizzata }),
+    riempi(t.difficolta, { nome: sfida?.tipo === "impossibile" ? testi.sfide.impossibile.nome : difficolta ? testi.difficolta[difficolta].nome : testi.personalizzata }),
     riempi(t.percorsi, { nome: percorsi.nome, testo: percorsi.testo }),
     riempi(t.lotte, { nome: lotte.nome, testo: lotte.testo }),
     riempi(t.aggiunte, { valore: testi.aggiunteScelte[o.lotte === 0 ? "nessuno" : o.aggiunte] }),

@@ -4,8 +4,16 @@ function vista(dati: Uint8Array): DataView {
   return new DataView(dati.buffer, dati.byteOffset, dati.byteLength);
 }
 
-export const u16 = (dati: Uint8Array, pos: number) => vista(dati).getUint16(pos, true);
-export const u32 = (dati: Uint8Array, pos: number) => vista(dati).getUint32(pos, true);
+// Si leggono milioni di volte per partita: creare una vista ogni volta costava mezzo secondo.
+// Fuori dai dati l'errore resta quello della vista: serve a riconoscere le ROM rovinate.
+export function u16(dati: Uint8Array, pos: number): number {
+  if (!(pos >= 0 && pos + 2 <= dati.length)) return vista(dati).getUint16(pos, true);
+  return dati[pos]! | dati[pos + 1]! << 8;
+}
+export function u32(dati: Uint8Array, pos: number): number {
+  if (!(pos >= 0 && pos + 4 <= dati.length)) return vista(dati).getUint32(pos, true);
+  return (dati[pos]! | dati[pos + 1]! << 8 | dati[pos + 2]! << 16 | dati[pos + 3]! << 24) >>> 0;
+}
 export const scriviU16 = (dati: Uint8Array, pos: number, v: number) =>
   vista(dati).setUint16(pos, v, true);
 export const scriviU32 = (dati: Uint8Array, pos: number, v: number) =>

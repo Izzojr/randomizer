@@ -7,15 +7,15 @@ import { TUTTI_I_PROFILI } from "../giochi/profili.ts";
 import { nomeTappa, riempi, type Testi } from "../i18n/lingua.ts";
 import type { Atlante, Luogo, Presenza } from "../random/atlante.ts";
 import { codiceAttuale, opzioniDa } from "../random/opzioni.ts";
-import { regoleDi } from "../random/settimana.ts";
+import { regoleDi, sfidaDelCodice } from "../random/sfide.ts";
 import { bottone, sceltaFile, type Crea } from "./campi.ts";
 import {
   avvisi, cerca, conSalvataggio, conteggio, diChi, doveSiTrova, famigliaDi, parenti, presaIn, prossimoBoss, type Passaggio,
 } from "./compagno.ts";
 import { versioneDi } from "./differenze.ts";
 import {
-  chiaveDi, daSalvataggio, ESITI, linkRacconto, LUNGHEZZA_NOME, LUNGHEZZA_NOTE, nomePartita, nomeSalvataggio, ORIGINI, racconto, ricomincia, RISULTATI,
-  SFIDE_MASSIME, tappeDi, VOTI, type Cattura, type Partita, type Sfida, type Stato,
+  chiaveDi, conTappa, daSalvataggio, ESITI, linkRacconto, LUNGHEZZA_NOME, LUNGHEZZA_NOTE, nomePartita, nomeSalvataggio, ORIGINI, racconto, ricomincia, RISULTATI,
+  SFIDE_MASSIME, tappaTraguardo, tappeDi, vinta, VOTI, type Cattura, type Partita, type Sfida, type Stato,
 } from "./partite.ts";
 
 export interface AttrezziPartita {
@@ -34,6 +34,8 @@ export interface AttrezziPartita {
   /** Passa a un'altra partita, o all'elenco se è null. */
   apri: (chiave: string | null) => void;
   idAmici: string;
+  /** Porta alla stanza delle sfide. */
+  sfide: () => void;
 }
 export const SCHEDE = ["percorsi", "pokemon", "cerca", "diario"] as const;
 type Scheda = (typeof SCHEDE)[number];
@@ -49,7 +51,7 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
   const [classe, chiaveGioco] = versioneDi(p.gioco)!;
   const gioco = testi[chiaveGioco];
   const nuzlocke = () => p.nuzlocke === "si";
-  /** Nella Nuzlocke, o se lo chiede la sfida della settimana, non si supera il livello del prossimo boss. */
+  /** Nella Nuzlocke, o se lo chiede la sfida, non si supera il livello del prossimo boss. */
   const conLimite = () => nuzlocke() || regoleDi(p.codice).includes("limite");
   const tasto = (testo: string, fai: () => void, nome = "") => bottone(crea, testo, fai, nome);
   /** Ricorda dove si era: dopo un cambio la pagina si ridisegna e il tasto premuto va ritrovato. */
@@ -190,7 +192,18 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
     return el;
   }
 
-  /** Le regole della sfida della settimana e quella di un solo tipo: la ROM non le conosce, quindi si ricordano qui. */
+  /** Dove finisce la sfida; quando ci si arriva, la porta per la prossima. */
+  function traguardo(): HTMLElement[] {
+    const sfida = sfidaDelCodice(p.codice);
+    if (!sfida?.traguardo) return [];
+    const el = crea("section", "", "regola traguardo");
+    el.append(crea("strong", `🏁 ${riempi(testi.sfide.traguardo, { cosa: testi.sfide.traguardi[sfida.traguardo] })}`));
+    if (vinta(p)) el.append(crea("p", testi.sfide.traguardoFatto), tasto(testi.sfide.altraSfida, a.sfide));
+    else el.append(crea("p", riempi(testi.sfide.traguardoManca, { boss: boss(tappaTraguardo(p.gioco, sfida.traguardo)) })));
+    return [el];
+  }
+
+  /** Le regole della sfida e quella di un solo tipo: la ROM non le conosce, quindi si ricordano qui. */
   function regole(): HTMLElement[] {
     const squadra = p.catture.filter((c) => c.stato === "squadra").length;
     const tema = opzioniDa(p.codice)?.tema ?? null;
@@ -201,9 +214,9 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
     }
     return unTipo.concat(regoleDi(p.codice).map((regola) => {
       const el = crea("section", "", "regola");
-      const { nome, testo } = testi.settimana.varianti[regola];
-      el.append(crea("strong", riempi(testi.settimana.regola, { nome })), crea("p", testo));
-      if (regola === "tre" && squadra > 3) el.append(crea("p", riempi(testi.settimana.troppi, { quanti: squadra })));
+      const { nome, testo } = testi.sfide.varianti[regola];
+      el.append(crea("strong", riempi(testi.sfide.regola, { nome })), crea("p", testo));
+      if (regola === "tre" && squadra > 3) el.append(crea("p", riempi(testi.sfide.troppi, { quanti: squadra })));
       return el;
     }));
   }
@@ -238,7 +251,7 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
     });
     const conti = conteggio(p.catture);
     return [
-      ...regole(), riquadroBoss(),
+      ...traguardo(), ...regole(), riquadroBoss(),
       ...(nuzlocke() ? [crea("p", riempi(t.percorsi.conti, conti), "conti-nuzlocke")] : []),
       crea("p", t.percorsi.aiuto), tutto, ...gruppi,
     ];
@@ -280,14 +293,14 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
     if (squadre.length) tasti.append(fuoco(tasto(bossSvelato ? t.boss.copri : t.boss.svela, () => { bossSvelato = !bossSvelato; disegna(); }), "svela"));
     tasti.append(fuoco(tasto(t.boss.battuto, () => {
       bossSvelato = false;
-      cambia({ tappa: prossimo.nome, ...(p.esito === "daIniziare" ? { esito: "inCorso" as const } : {}) });
+      cambia(conTappa(p, prossimo.nome));
       aperti.delete(`g${prossimo.tappa}`);
       const dopo = prossimoBoss(p, atlante!);
       if (dopo) aperti.add(`g${dopo.tappa}`);
       disegna();
     }, "forte"), "battuto"));
     el.append(crea("h3", riempi(t.boss.prossimo, { boss: boss(prossimo.nome) })),
-      crea("p", riempi(nuzlocke() ? t.boss.regola : conLimite() ? testi.settimana.massimo : t.boss.consiglio, { livello: prossimo.livello })), tasti);
+      crea("p", riempi(nuzlocke() ? t.boss.regola : conLimite() ? testi.sfide.massimo : t.boss.consiglio, { livello: prossimo.livello })), tasti);
     if (bossSvelato) {
       for (const { nome, pokemon } of squadre) {
         const elenco = crea("ul", "", "presenze");
@@ -671,7 +684,7 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
     campi.append(
       campo(t.diario.nome, nome, t.diario.nomeAiuto), regole,
       campo(d.esito, scelta("esito", ESITI.map((e) => [e, d.esiti[e]]), p.esito, (v) => cambia({ esito: v as Partita["esito"] }))),
-      ...(iniziata && p.esito !== "finita" ? [campo(d.tappa, scelta("tappa", [["", d.nessunBoss], ...tappeDi(p.gioco).map((x) => [x, boss(x)] as const)], p.tappa, (v) => cambia({ tappa: v })))] : []),
+      ...(iniziata && p.esito !== "finita" ? [campo(d.tappa, scelta("tappa", [["", d.nessunBoss], ...tappeDi(p.gioco).map((x) => [x, boss(x)] as const)], p.tappa, (v) => cambia(conTappa(p, v))))] : []),
       ...(iniziata ? [campo(d.voto, scelta("voto", VOTI.map((v) => [v, d.voti[v]]), p.voto, (v) => cambia({ voto: v as Partita["voto"] })))] : []),
       note,
     );

@@ -1,10 +1,10 @@
 // Il diario delle partite: cosa si ricorda di ognuna, come si conta e come si racconta. Senza pagina, così si prova da solo.
-import type { Avanzamento } from "../dati/salvataggio.ts";
+import { capipalestra, type Avanzamento } from "../dati/salvataggio.ts";
 import { ULTIMA_SPECIE } from "../dati/specie.ts";
 import { TUTTI_I_PROFILI } from "../giochi/profili.ts";
-import { nomeTappa, riempi, type Testi } from "../i18n/lingua.ts";
+import { nomeSfida, nomeTappa, riempi, type Testi } from "../i18n/lingua.ts";
 import { DIFFICOLTA, difficoltaDi, opzioniDa, type Difficolta } from "../random/opzioni.ts";
-import { settimanaDelCodice, sfidaDi } from "../random/settimana.ts";
+import { sfidaDelCodice, type Traguardo } from "../random/sfide.ts";
 import { versioneDi } from "./differenze.ts";
 
 export const ESITI = ["daIniziare", "inCorso", "finita", "persa", "lasciata"] as const;
@@ -83,18 +83,36 @@ export const CATEGORIE: readonly Categoria[] = [...(Object.keys(DIFFICOLTA) as D
 /** La stessa ROM con lo stesso codice è sempre la stessa partita. */
 export const chiaveDi = (p: Pick<Partita, "gioco" | "codice">) => `${p.gioco}-${p.codice}`;
 export const tappeDi = (gioco: string): string[] => TUTTI_I_PROFILI.find((p) => p.codice === gioco)?.tappe.map((t) => t.nome) ?? [];
-/** Una sfida della settimana conta per la sua difficoltà, anche quando la variante ritocca le impostazioni. */
+/** Il nome della tappa in cui una sfida è vinta; "" se quel gioco non la conosce. */
+export function tappaTraguardo(gioco: string, traguardo: Traguardo): string {
+  const tappe = TUTTI_I_PROFILI.find((p) => p.codice === gioco)?.tappe ?? [];
+  if (traguardo === "lega") return tappe.filter((t) => t.lega && t.culmine).at(-1)?.nome ?? "";
+  const palestre = capipalestra(gioco);
+  return tappe.filter((t) => palestre.includes(t.nome))[traguardo - 1]?.nome ?? "";
+}
+/** Vero se la sfida di quella partita è vinta: si è arrivati al traguardo, o oltre. */
+export function vinta(p: Pick<Partita, "gioco" | "codice" | "tappa" | "esito">): boolean {
+  const traguardo = sfidaDelCodice(p.codice)?.traguardo;
+  if (!traguardo) return false;
+  const tappe = tappeDi(p.gioco);
+  const meta = tappe.indexOf(tappaTraguardo(p.gioco, traguardo));
+  return p.esito === "finita" || (meta >= 0 && tappe.indexOf(p.tappa) >= meta);
+}
+/** Cosa cambia quando si batte un boss: la partita è cominciata, e una sfida arrivata al traguardo è finita. */
+export function conTappa(p: Pick<Partita, "gioco" | "codice" | "esito">, tappa: string): Pick<Partita, "tappa" | "esito"> {
+  const aperta = p.esito === "daIniziare" || p.esito === "inCorso";
+  return { tappa, esito: !aperta ? p.esito : vinta({ ...p, tappa }) ? "finita" : "inCorso" };
+}
+/** Una sfida conta per la sua difficoltà, anche quando la ricetta ritocca le impostazioni. */
 export function categoriaDi(codice: string): Categoria {
-  const numero = settimanaDelCodice(codice);
-  if (!numero) return difficoltaDi(opzioniDa(codice)!) ?? "personalizzata";
+  const tipo = sfidaDelCodice(codice)?.tipo;
+  if (!tipo) return difficoltaDi(opzioniDa(codice)!) ?? "personalizzata";
   // Quella impossibile ha regole sue: tra le Hardcore falserebbe i conti.
-  const { difficolta, impossibile } = sfidaDi(numero);
-  return impossibile ? "personalizzata" : difficolta;
+  return tipo === "impossibile" ? "personalizzata" : tipo;
 }
 /** Il nome della difficoltà di quella partita, come si legge sulla pagina. */
 export function nomeDifficolta(testi: Testi, codice: string): string {
-  const numero = settimanaDelCodice(codice);
-  return numero && sfidaDi(numero).impossibile ? testi.settimana.impossibile.nome : nomeCategoria(testi, categoriaDi(codice));
+  return sfidaDelCodice(codice)?.tipo === "impossibile" ? testi.sfide.impossibile.nome : nomeCategoria(testi, categoriaDi(codice));
 }
 
 /** Una partita letta da fuori: null se non è di un gioco conosciuto. I campi strani tornano al valore iniziale. */
@@ -144,10 +162,11 @@ function cattureValide(x: unknown): Cattura[] {
   });
 }
 
-/** Il nome scelto da chi gioca, altrimenti la sfida della settimana o la difficoltà. */
+/** Il nome scelto da chi gioca, altrimenti quello della sfida o la difficoltà. */
 export function nomePartita(testi: Testi, p: Pick<Partita, "nome" | "codice">): string {
-  const numero = settimanaDelCodice(p.codice);
-  return p.nome.trim() || (numero ? riempi(testi.settimana.nome, { numero }) : nomeDifficolta(testi, p.codice));
+  const sfida = sfidaDelCodice(p.codice);
+  return p.nome.trim() || (!sfida ? nomeDifficolta(testi, p.codice)
+    : sfida.settimana ? riempi(testi.sfide.settimana.nome, { numero: sfida.settimana }) : nomeSfida(testi, sfida));
 }
 
 /** Il diario salvato; null se il testo non è un diario. */
@@ -195,7 +214,7 @@ export function daSalvataggio(p: Partita, letto: Avanzamento): Pick<Partita, "es
   const ultima = Math.max(tappe.indexOf(p.tappa), ...letto.medaglie.map((nome) => tappe.indexOf(nome)));
   const aperta = p.esito === "daIniziare" || p.esito === "inCorso";
   return {
-    esito: aperta ? (letto.finita ? "finita" : "inCorso") : p.esito,
+    esito: aperta && letto.finita ? "finita" : conTappa(p, tappe[ultima] ?? "").esito,
     tappa: tappe[ultima] ?? "",
     salvataggio: { medaglie: letto.medaglie.length, ore: letto.ore, minuti: letto.minuti },
   };

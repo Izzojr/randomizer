@@ -141,12 +141,18 @@ function comprimi(dati: Uint8Array, basta: (taglio: Taglio) => boolean): number[
   for (let i = 0; i + MINIMO <= n; i++) {
     const k = (verso[i]! * 0x1f35 ^ verso[i + 1]! * 0x3b ^ verso[i + 2]! << 8) & 0xffff;
     const limite = Math.min(MASSIMO, n - i);
-    for (let j = ultimo[k]!; j >= 0 && i - j <= LONTANO && lunghezze[i]! < limite; j = prima[j]!) {
-      if (i - j < MINIMO) continue;
+    let lunga = 0;
+    for (let j = ultimo[k]!; j >= 0 && i - j <= LONTANO && lunga < limite; j = prima[j]!) {
+      // Può battere la migliore solo se è uguale anche nel punto dove quella finisce.
+      if (i - j < MINIMO || verso[j + lunga] !== verso[i + lunga]) continue;
       let l = 0;
       while (l < limite && verso[j + l] === verso[i + l]) l++;
-      if (l >= MINIMO && l > lunghezze[i]!) [lunghezze[i], distanze[i]] = [l, i - j];
+      if (l >= MINIMO && l > lunga) {
+        lunga = l;
+        distanze[i] = i - j;
+      }
     }
+    lunghezze[i] = lunga;
     prima[i] = ultimo[k]!;
     ultimo[k] = i;
   }
@@ -154,11 +160,17 @@ function comprimi(dati: Uint8Array, basta: (taglio: Taglio) => boolean): number[
   const costo = new Float64Array(n + 1);
   const passo = new Uint8Array(n);
   for (let i = n - 1; i >= 0; i--) {
-    [costo[i], passo[i]] = [PESO_BYTE + costo[i + 1]!, 1];
+    let minore = PESO_BYTE + costo[i + 1]!;
+    let quanti = 1;
     for (let l = MINIMO; l <= lunghezze[i]!; l++) {
       const c = PESO_RIFERIMENTO + costo[i + l]!;
-      if (c < costo[i]!) [costo[i], passo[i]] = [c, l];
+      if (c < minore) {
+        minore = c;
+        quanti = l;
+      }
     }
+    costo[i] = minore;
+    passo[i] = quanti;
   }
 
   const uscita: number[] = [];

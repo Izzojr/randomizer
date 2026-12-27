@@ -363,45 +363,97 @@
     "altroGioco": "The challenge is for {gioco}: the settings work with your ROM, but the Pokémon will be different.",
     "altraVersione": "The challenge was made with another version of the site: some Pokémon may be different."
   },
-  "settimana": {
-    "titolo": "Weekly challenge 🗓️",
-    "intro": "One run, the same for everyone: whoever has your game meets the same Pokémon, so no excuses. 😏",
-    "attuale": "No. {numero}: {difficolta}",
-    "fino": "Until {giorno}",
-    "accetto": "I'm in! 💪",
-    "gia": "You're already in with {giochi}. 💪",
-    "apri": "Open your run →",
-    "altroGioco": "Try it with another game",
+  "sfide": {
+    "titolo": "Challenges ⚔️",
+    "intro": "A game that's ready to go, with its own rules and a finish line: you just bring the ROM. 😏",
+    "settimana": {
+      "titolo": "Challenge of the week 🗓️",
+      "nome": "Week {numero}",
+      "numero": "No. {numero}: {nome}",
+      "fino": "Until {giorno}",
+      "gia": "You're already in with {giochi}. 💪",
+      "finita": "Already finished with {giochi}! 🏆 No need to wait for Monday: create another one on the fly right here.",
+      "finale": "This is weekly challenge no. {numero}: same Pokémon for everyone, the best player wins.",
+      "prossime": "The next weeks"
+    },
+    "alVolo": {
+      "titolo": "Challenge on the fly 🎲",
+      "aiuto": "Pick what matters to you and leave the rest to chance. Create as many as you like, even three in one afternoon.",
+      "difficolta": "Difficulty",
+      "sorpresa": "Surprise me",
+      "sorpresaAiuto": "From Easy to Hardcore, chance decides.",
+      "durata": "Length",
+      "durataAuto": "Based on the difficulty",
+      "tema": "One type only",
+      "temaAuto": "If it comes up",
+      "temaAiuto": "Pick a type and the whole challenge will be about it. 🎯",
+      "temaFermo": "In Hardcore a fainted Pokémon is gone for good, and with one type it would be over right away. 🪦 “Impossible” allows it, because there you can retry as much as you like.",
+      "crea": "Create a challenge 🎲",
+      "altra": "Another one 🎲",
+      "eccola": "Here it is",
+      "finale": "This is a challenge on the fly: anyone with your same game and this code finds the same Pokémon."
+    },
     "tue": "Your challenges",
     "tueVuote": "None yet. The first one is waiting for you. 👀",
-    "conti": "Created: {create} · Finished: {finite} · Lost: {perse}",
-    "prossime": "Coming up",
     "come": "How it works",
     "regole": [
-      "Same game, same Pokémon: everyone gets the same code.",
-      "A new one arrives every Monday, from Easy to Hardcore. Once in a while, an Impossible one shows up. 😈",
-      "Every week brings something different. Nobody checks the rules you have to follow: your word is enough. 🤝",
-      "You need the original ROM: with a modified one the run may come out different.",
-      "The starter Pokémon stay the ones from the game."
+      "Same game and same code, same Pokémon: the challenge is identical for everyone.",
+      "A new one arrives every Monday. If that's not enough, create one on the fly. 🎲",
+      "The harder it is, the longer it lasts: Easy ends at 3 badges, Hardcore goes to the end of the story. ⏱️",
+      "Nobody checks the rules you have to follow: your word is enough. 🤝",
+      "You can turn on the Comforts here too, the Pokémon stay the same. 🛋️",
+      "You need the original ROM: with one that's already modified the game may turn out different.",
+      "The starter Pokémon stay the original ones."
     ],
-    "nome": "Week {numero}",
-    "cosaFare": "Choose your original ROM below and go on: the calendar has already picked the difficulty. 😏",
-    "ripenso": "On second thought",
-    "cambiata": "You changed something, so this is no longer everyone's challenge.",
-    "rimetti": "Put it back",
-    "finale": "This is weekly challenge no. {numero}: same Pokémon for everyone, the best player wins.",
-    "regola": "Rule of the week: {nome}",
-    "troppi": "You have {quanti} in your team right now: remember which three do the fighting.",
+    "cosaFare": "Choose your original ROM below and move on: the rest is ready. 😏",
+    "regola": "Challenge rule: {nome}",
+    "massimo": "Their strongest Pokémon is level {livello}: in this challenge that's the limit for your team too.",
+    "traguardo": "Finish line: {cosa}",
+    "traguardi": {
+      "3": "3 badges",
+      "5": "5 badges",
+      "8": "8 badges",
+      "lega": "the end of the story"
+    },
+    "durate": {
+      "3": "Short, 3 badges",
+      "5": "Medium, 5 badges",
+      "8": "Long, 8 badges",
+      "lega": "To the end of the story"
+    },
+    "traguardoManca": "You win the challenge when you beat {boss}.",
+    "traguardoFatto": "Finish line reached: challenge won! 🏆 Carry on with the story or jump into another one.",
+    "altraSfida": "Another challenge →",
     "impossibile": {
       "nome": "Impossible",
-      "testo": "Built on purpose to make you lose. 😈 Every boss needs the right team, and you can retry as often as you like."
+      "testo": "Made on purpose to beat you. 😈 Every boss needs the right team, and you can retry as many times as you like.",
+      "alVolo": "Made on purpose to beat you, but you can retry as many times as you like. 😈 Nobody has checked that it can really be won."
     },
-    "massimo": "Their strongest Pokémon is at level {livello}: this week that is the cap for your team too.",
+    "ricette": {
+      "spesa": "Shopping spree",
+      "unTipo": "Just your type",
+      "trio": "The trio",
+      "primaNuzlocke": "First Nuzlocke",
+      "piccoli": "Small but fierce",
+      "arcobaleno": "Rainbow",
+      "zoo": "The zoo went wild",
+      "tesoro": "Treasure hunt",
+      "addio": "Thanks, I've got this",
+      "sottosopra": "Upside-down world",
+      "folla": "All against one",
+      "salita": "Uphill all the way",
+      "duello": "Face to face",
+      "tipoTrio": "Three of a kind",
+      "tipoNuzlocke": "An unlucky type",
+      "borsaChiusa": "Bag closed",
+      "pari": "On equal terms",
+      "arcoNuzlocke": "Fragile rainbow",
+      "selva": "Tall grass, big trouble",
+      "rovescio": "The other side of the badge",
+      "impossibile": "No winning allowed",
+      "incubo": "A nightmare type"
+    },
     "varianti": {
-      "limite": {
-        "nome": "Level cap",
-        "testo": "Never above the next boss's strongest Pokémon. You'll find the number at the top of your run's page. 📏"
-      },
       "imprevedibili": {
         "nome": "Unpredictable wild Pokémon",
         "testo": "Almost anything can jump out of the grass, legendaries included. ✨"
@@ -422,11 +474,47 @@
         "nome": "Team of three",
         "testo": "Use three Pokémon at most in battle. The other slots are only for HM carriers. 🎒"
       },
+      "limite": {
+        "nome": "Level cap",
+        "testo": "Never above the next boss's strongest Pokémon. You'll find the number at the top of your run's page. 📏"
+      },
       "strumenti": {
         "nome": "No items in battle",
         "testo": "Against trainers the bag stays shut. Whatever your Pokémon are holding is fine. 🤐"
+      },
+      "affollate": {
+        "nome": "Two extra Pokémon",
+        "testo": "Every trainer has up to two more than usual. They go easy on you in the first battles. 😇"
+      },
+      "sottosopra": {
+        "nome": "Random types and Abilities",
+        "testo": "Any Pokémon can have new types and Abilities, opponents included. 🔥 You'll find them on its summary screen and in the instructions."
+      },
+      "arcobaleno": {
+        "nome": "No repeated types",
+        "testo": "Each type can appear only once in your party: a Water and Flying Pokémon already uses up both. 🌈"
+      },
+      "piccoli": {
+        "nome": "No final forms",
+        "testo": "Only Pokémon that can still evolve in your party. Whoever reaches the last form goes to rest in the Box. 🐣"
+      },
+      "addio": {
+        "nome": "Starter on holiday",
+        "testo": "As soon as you catch your first Pokémon, your starter goes into the Box and stays there. 💤"
+      },
+      "fisso": {
+        "nome": "No free switches",
+        "testo": "You knock out an opponent and the game offers to switch Pokémon? Always say no. ✋"
       }
-    }
+    },
+    "accetto": "I'm in! 💪",
+    "apri": "Open your run →",
+    "altroGioco": "Try it with another game",
+    "conti": "Created: {create} · Finished: {finite} · Lost: {perse}",
+    "ripenso": "On second thought",
+    "cambiata": "You changed something, so this is no longer everyone's challenge.",
+    "rimetti": "Put it back",
+    "troppi": "You have {quanti} in your team right now: remember which three do the fighting."
   },
   "condividi": {
     "titolo": "Challenge your friends! ⚔️",
@@ -729,7 +817,7 @@
     "stanze": {
       "crea": "Create",
       "differenze": "Differences",
-      "settimana": "Weekly",
+      "sfide": "Challenges",
       "diario": "Runs"
     },
     "passi": {
@@ -1018,9 +1106,16 @@
       "titolo": "Challenge: one type only",
       "nessuno": "All types",
       "aiuto": "You only use Pokémon of that type in your party: sticking to it is up to you. 🎯 In return, wild Pokémon help you out: almost every area has plenty and new ones keep coming until the end. Now and then an area has none at all. 😈",
-      "fermo": "With these wild Pokémon the challenge doesn't change the areas: to find more Pokémon of your type, choose at least “Themed” at step 3. 🎯",
       "regola": "One type only: {tipo}",
-      "testo": "Only {tipo}-type Pokémon in your party. The first one you get is fine anyway, until you find the right one. 🎯"
+      "testo": "Only {tipo}-type Pokémon in your party. The first one you get is fine anyway, until you find the right one. 🎯",
+      "conTipi": "You also turned on Random types: the new type is what counts, the one on the Pokémon's summary screen and in the instructions. 🔥"
     }
+  },
+  "bloccate": {
+    "aggiunte": "You picked the original teams, so nobody gets added. 🔒 To unlock this, change the trainers in step 4.",
+    "leggendari": "Wild Pokémon and trainers both stay original, so nothing would change here. 🔒 To unlock this, change at least one of them.",
+    "tema": "With these wild Pokémon the areas would stay almost the same and you wouldn't find your type. 🔒 To unlock this, pick at least “Themed” in step 3.",
+    "vaiPercorsi": "Change the wild Pokémon →",
+    "vaiLotte": "Change the trainers →"
   }
 }

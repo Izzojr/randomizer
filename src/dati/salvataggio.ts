@@ -29,6 +29,12 @@ const KANTO = ["Brock", "Misty", "Lt. Surge", "Erika", "Nina", "Sabrina", "Blain
 const UNIMA = ["Spighetto, Chicco e Maisello", "Aloé", "Artemisio", "Camelia", "Rafan", "Anemone", "Silvestro", "Aristide e Iris"];
 const UNIMA_2 = ["Komor", "Velia", "Artemisio", "Camelia", "Rafan", "Anemone", "Aristide", "Ciprian"];
 
+/** Chi dà le otto medaglie di quel gioco, con i nomi delle tappe. L'ordine del viaggio è quello dei profili. */
+export function capipalestra(gioco: string): readonly string[] {
+  const versione = gioco.slice(0, 3);
+  return /^IP/.test(versione) ? JOHTO : /^(ADA|APA|CPU)/.test(versione) ? SINNOH : /^IR[AB]/.test(versione) ? UNIMA : UNIMA_2;
+}
+
 /** Il gioco scrive nel salvataggio la propria versione; Diamante, Perla e Platino no. */
 const VERSIONI: Record<number, string> = { 7: "IPK", 8: "IPG", 20: "IRA", 21: "IRB", 22: "IRD", 23: "IRE" };
 

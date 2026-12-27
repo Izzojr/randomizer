@@ -14,7 +14,7 @@
       <nav id="stanze" aria-label="Poké-Forge">
         <button type="button" data-stanza="crea"><span aria-hidden="true">🎮</span> <span data-testo="guida.stanze.crea"></span></button>
         <button type="button" data-stanza="differenze"><span aria-hidden="true">🔎</span> <span data-testo="guida.stanze.differenze"></span></button>
-        <button type="button" data-stanza="settimana"><span aria-hidden="true">🗓️</span> <span data-testo="guida.stanze.settimana"></span></button>
+        <button type="button" data-stanza="sfide"><span aria-hidden="true">⚔️</span> <span data-testo="guida.stanze.sfide"></span></button>
         <button type="button" data-stanza="diario"><span aria-hidden="true">🎒</span> <span data-testo="guida.stanze.diario"></span></button>
       </nav>
       <div class="lingua" role="group" aria-label="Lingua / Language">
@@ -83,7 +83,7 @@
               <small id="livelli-aiuto"></small></label>
 
             <label class="campo"><strong data-testo="aggiunte"></strong><select id="aggiunte"></select>
-              <small data-testo="aggiunteAiuto"></small></label>
+              <small id="aggiunte-aiuto"></small></label>
 
             <div class="campo">
               <label for="starter"><strong data-testo="starter"></strong></label><select id="starter" aria-describedby="starter-aiuto"></select>
@@ -124,7 +124,7 @@
             <summary data-testo="avanzate"></summary>
             <div class="campi">
               <label class="campo"><strong data-testo="leggendari"></strong><select id="leggendari"></select>
-                <small data-testo="leggendariAiuto"></small></label>
+                <small id="leggendari-aiuto"></small></label>
               <label class="campo"><strong data-testo="esperienza"></strong><select id="esperienza"></select>
                 <small data-testo="esperienzaAiuto"></small></label>
               <label class="campo largo"><strong data-testo="codice"></strong>
@@ -145,7 +145,7 @@
         <h2 id="t-differenze"></h2>
         <p></p>
       </section>
-      <section id="settimana" class="fascia" data-dove="settimana" aria-labelledby="t-settimana" hidden></section>
+      <section id="sfide" class="fascia" data-dove="sfide" aria-labelledby="t-sfide" hidden></section>
       <section id="diario" class="fascia" data-dove="diario" aria-labelledby="t-diario" hidden></section>
     </main>
     <nav class="barra" aria-label="Passi / Steps">

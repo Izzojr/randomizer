@@ -363,45 +363,97 @@
     "altroGioco": "La sfida è per {gioco}: con la tua ROM valgono le impostazioni, ma i Pokémon saranno diversi.",
     "altraVersione": "La sfida è nata con un'altra versione del sito: qualche Pokémon può essere diverso."
   },
-  "settimana": {
-    "titolo": "Sfida della settimana 🗓️",
-    "intro": "Una partita uguale per tutti: chi ha il tuo stesso gioco trova gli stessi Pokémon, quindi niente scuse. 😏",
-    "attuale": "N. {numero}: {difficolta}",
-    "fino": "Fino a {giorno}",
-    "accetto": "Ci sto! 💪",
-    "gia": "Ci sei già dentro con {giochi}. 💪",
-    "apri": "Apri la tua partita →",
-    "altroGioco": "Provala con un altro gioco",
+  "sfide": {
+    "titolo": "Sfide ⚔️",
+    "intro": "Una partita già pronta, con le sue regole e un traguardo: tu ci metti solo la ROM. 😏",
+    "settimana": {
+      "titolo": "Sfida della settimana 🗓️",
+      "nome": "Settimana {numero}",
+      "numero": "N. {numero}: {nome}",
+      "fino": "Fino a {giorno}",
+      "gia": "Ci sei già dentro con {giochi}. 💪",
+      "finita": "Già finita con {giochi}! 🏆 Non serve aspettare lunedì: qui accanto ne crei un'altra al volo.",
+      "finale": "È la sfida della settimana n. {numero}: stessi Pokémon per tutti, vince chi gioca meglio.",
+      "prossime": "Le prossime settimane"
+    },
+    "alVolo": {
+      "titolo": "Sfida al volo 🎲",
+      "aiuto": "Scegli quello che ti importa, al resto pensa il caso. Ne crei quante ne vuoi, anche tre in un pomeriggio.",
+      "difficolta": "Difficoltà",
+      "sorpresa": "A sorpresa",
+      "sorpresaAiuto": "Da Facile a Hardcore, decide il caso.",
+      "durata": "Durata",
+      "durataAuto": "In base alla difficoltà",
+      "tema": "Un solo tipo",
+      "temaAuto": "Se capita",
+      "temaAiuto": "Scegli un tipo e la sfida sarà tutta su quello. 🎯",
+      "temaFermo": "In Hardcore chi va KO è perso per sempre, e con un tipo solo finirebbe subito. 🪦 Con “Impossibile” si può, perché lì riprovi quanto vuoi.",
+      "crea": "Crea una sfida 🎲",
+      "altra": "Un'altra 🎲",
+      "eccola": "Eccola qui",
+      "finale": "È una sfida al volo: chi ha il tuo stesso gioco e questo codice trova gli stessi Pokémon."
+    },
     "tue": "Le tue sfide",
     "tueVuote": "Ancora nessuna. La prima ti sta aspettando. 👀",
-    "conti": "Create: {create} · Finite: {finite} · Perse: {perse}",
-    "prossime": "Le prossime",
     "come": "Come funziona",
     "regole": [
-      "Stesso gioco, stessi Pokémon: il codice è uguale per tutti.",
-      "Ogni lunedì ne arriva una nuova, da Facile a Hardcore. Ogni tanto spunta una Impossibile. 😈",
-      "Ogni settimana c'è qualcosa di diverso. Le regole da seguire non le controlla nessuno: vale la tua parola. 🤝",
+      "Stesso gioco e stesso codice, stessi Pokémon: la sfida è uguale per tutti.",
+      "Ogni lunedì ne arriva una nuova. Se non ti basta, ne crei una al volo. 🎲",
+      "Più è difficile, più è lunga: in Facile bastano 3 medaglie, in Hardcore si arriva alla fine della storia. ⏱️",
+      "Le regole da seguire non le controlla nessuno: vale la tua parola. 🤝",
+      "Le Comodità puoi accenderle anche qui, i Pokémon restano gli stessi. 🛋️",
       "Serve la ROM originale: con una già modificata la partita può venire diversa.",
       "I Pokémon iniziali restano quelli del gioco."
     ],
-    "nome": "Settimana {numero}",
-    "cosaFare": "Scegli la tua ROM originale qui sotto e vai avanti: alla difficoltà ha già pensato il calendario. 😏",
-    "ripenso": "Ci ripenso",
-    "cambiata": "Hai cambiato qualcosa: così non è più la sfida di tutti.",
-    "rimetti": "Rimettila com'era",
-    "finale": "È la sfida della settimana n. {numero}: stessi Pokémon per tutti, vince chi gioca meglio.",
-    "regola": "Regola della settimana: {nome}",
-    "troppi": "In squadra adesso ne hai {quanti}: ricordati chi sono i tre che lottano.",
+    "cosaFare": "Scegli la tua ROM originale qui sotto e vai avanti: il resto è già pronto. 😏",
+    "regola": "Regola della sfida: {nome}",
+    "massimo": "Il suo Pokémon più forte è al livello {livello}: in questa sfida è il massimo anche per la tua squadra.",
+    "traguardo": "Traguardo: {cosa}",
+    "traguardi": {
+      "3": "3 medaglie",
+      "5": "5 medaglie",
+      "8": "8 medaglie",
+      "lega": "la fine della storia"
+    },
+    "durate": {
+      "3": "Corta, 3 medaglie",
+      "5": "Media, 5 medaglie",
+      "8": "Lunga, 8 medaglie",
+      "lega": "Fino alla fine della storia"
+    },
+    "traguardoManca": "Hai vinto la sfida quando batti {boss}.",
+    "traguardoFatto": "Traguardo raggiunto: sfida vinta! 🏆 Puoi andare avanti con la storia o buttarti in un'altra.",
+    "altraSfida": "Un'altra sfida →",
     "impossibile": {
       "nome": "Impossibile",
-      "testo": "Creata apposta per farti perdere. 😈 Per ogni boss va trovata la squadra giusta, e puoi riprovare quante volte vuoi."
+      "testo": "Creata apposta per farti perdere. 😈 Per ogni boss va trovata la squadra giusta, e puoi riprovare quante volte vuoi.",
+      "alVolo": "Creata apposta per farti perdere, ma puoi riprovare quante volte vuoi. 😈 Nessuno ha controllato che si possa vincere davvero."
     },
-    "massimo": "Il suo Pokémon più forte è al livello {livello}: questa settimana è il massimo anche per la tua squadra.",
+    "ricette": {
+      "spesa": "Shopping sfrenato",
+      "unTipo": "Un tipo fisso",
+      "trio": "Il trio",
+      "primaNuzlocke": "Prima Nuzlocke",
+      "piccoli": "Piccoli ma cattivi",
+      "arcobaleno": "Arcobaleno",
+      "zoo": "Zoo impazzito",
+      "tesoro": "Caccia al tesoro",
+      "addio": "Grazie, faccio da me",
+      "sottosopra": "Mondo alla rovescia",
+      "folla": "Tutti contro uno",
+      "salita": "Tutta in salita",
+      "duello": "Faccia a faccia",
+      "tipoTrio": "Tre dello stesso tipo",
+      "tipoNuzlocke": "Un tipo sfortunato",
+      "borsaChiusa": "Borsa chiusa",
+      "pari": "Ad armi pari",
+      "arcoNuzlocke": "Arcobaleno fragile",
+      "selva": "Erba alta, guai grossi",
+      "rovescio": "Il rovescio della medaglia",
+      "impossibile": "Vietato vincere",
+      "incubo": "Un tipo da incubo"
+    },
     "varianti": {
-      "limite": {
-        "nome": "Livello massimo",
-        "testo": "Mai sopra il Pokémon più forte del prossimo boss. Il numero lo trovi in alto, nella pagina della partita. 📏"
-      },
       "imprevedibili": {
         "nome": "Selvatici imprevedibili",
         "testo": "Nell'erba può uscire quasi di tutto, leggendari compresi. ✨"
@@ -422,11 +474,47 @@
         "nome": "Squadra di tre",
         "testo": "In lotta usi al massimo tre Pokémon. Gli altri posti servono solo a chi porta le mosse MN. 🎒"
       },
+      "limite": {
+        "nome": "Livello massimo",
+        "testo": "Mai sopra il Pokémon più forte del prossimo boss. Il numero lo trovi in alto, nella pagina della partita. 📏"
+      },
       "strumenti": {
         "nome": "Niente strumenti in lotta",
         "testo": "Contro gli allenatori la borsa resta chiusa. Quello che i Pokémon tengono in mano vale. 🤐"
+      },
+      "affollate": {
+        "nome": "Due Pokémon in più",
+        "testo": "Ogni allenatore ne ha fino a due in più del solito. Nelle prime lotte ci vanno piano. 😇"
+      },
+      "sottosopra": {
+        "nome": "Tipi e abilità casuali",
+        "testo": "Ogni Pokémon può avere tipi e abilità nuovi, avversari compresi. 🔥 Li leggi nella sua scheda e nelle istruzioni."
+      },
+      "arcobaleno": {
+        "nome": "Nessun tipo doppio",
+        "testo": "In squadra ogni tipo compare una volta sola: con un Acqua e Volante li hai già usati tutti e due. 🌈"
+      },
+      "piccoli": {
+        "nome": "Niente forme finali",
+        "testo": "In squadra solo Pokémon che possono ancora evolversi. Chi arriva all'ultima forma va a riposarsi nel Box. 🐣"
+      },
+      "addio": {
+        "nome": "Starter a riposo",
+        "testo": "Appena catturi il primo Pokémon, lo starter va nel Box e ci resta. 💤"
+      },
+      "fisso": {
+        "nome": "Niente cambio gratis",
+        "testo": "Mandi KO un avversario e il gioco ti propone di cambiare Pokémon? Rispondi sempre di no. ✋"
       }
-    }
+    },
+    "accetto": "Ci sto! 💪",
+    "apri": "Apri la tua partita →",
+    "altroGioco": "Provala con un altro gioco",
+    "conti": "Create: {create} · Finite: {finite} · Perse: {perse}",
+    "ripenso": "Ci ripenso",
+    "cambiata": "Hai cambiato qualcosa: così non è più la sfida di tutti.",
+    "rimetti": "Rimettila com'era",
+    "troppi": "In squadra adesso ne hai {quanti}: ricordati chi sono i tre che lottano."
   },
   "condividi": {
     "titolo": "Sfida i tuoi amici! ⚔️",
@@ -729,7 +817,7 @@
     "stanze": {
       "crea": "Crea",
       "differenze": "Differenze",
-      "settimana": "Sfida",
+      "sfide": "Sfide",
       "diario": "Partite"
     },
     "passi": {
@@ -1018,9 +1106,16 @@
       "titolo": "Sfida: un solo tipo",
       "nessuno": "Tutti i tipi",
       "aiuto": "In squadra usi solo Pokémon di quel tipo: rispettarlo sta a te. 🎯 In cambio i selvatici ti aiutano: quasi ogni zona ne ha parecchi e ne arrivano di nuovi fino alla fine. Ogni tanto una zona non ne ha nessuno. 😈",
-      "fermo": "Con questi selvatici la sfida non cambia le zone: per trovare più Pokémon del tuo tipo scegli almeno “A tema” al passo 3. 🎯",
       "regola": "Un solo tipo: {tipo}",
-      "testo": "In squadra solo Pokémon di tipo {tipo}. Il primo che ricevi va bene comunque, finché non ne trovi uno giusto. 🎯"
+      "testo": "In squadra solo Pokémon di tipo {tipo}. Il primo che ricevi va bene comunque, finché non ne trovi uno giusto. 🎯",
+      "conTipi": "Hai acceso anche i Tipi casuali: conta il tipo nuovo, quello scritto nella scheda del Pokémon e nelle istruzioni. 🔥"
     }
+  },
+  "bloccate": {
+    "aggiunte": "Hai scelto le squadre originali, quindi non si aggiunge nessuno. 🔒 Per sbloccarla cambia gli allenatori al passo 4.",
+    "leggendari": "Selvatici e allenatori restano quelli originali, quindi qui non cambierebbe niente. 🔒 Per sbloccarla cambiane almeno uno.",
+    "tema": "Con questi selvatici le zone resterebbero quasi uguali e il tuo tipo non lo troveresti. 🔒 Per sbloccarla scegli almeno “A tema” al passo 3.",
+    "vaiPercorsi": "Cambia i selvatici →",
+    "vaiLotte": "Cambia gli allenatori →"
   }
 }

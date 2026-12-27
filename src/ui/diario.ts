@@ -2,7 +2,7 @@
 import type { Icone } from "../dati/icone.ts";
 import { riempi, type Lingua } from "../i18n/lingua.ts";
 import { leggiAtlante, type Atlante } from "../random/atlante.ts";
-import { nuzlockeDi } from "../random/settimana.ts";
+import { nuzlockeDi } from "../random/sfide.ts";
 import { bottone, sceltaFile, type Testo } from "./campi.ts";
 import { conteggio } from "./compagno.ts";
 import { figurina, mascotte } from "./creature.ts";
@@ -16,7 +16,7 @@ import {
 const MEMORIA = "poke-forge-diario";
 /** I dati di una partita pesano circa 50 kB: oltre, il file è quello sbagliato, magari la ROM. */
 const COPIA_MASSIMA = 50_000_000;
-interface Attrezzi extends Pick<AttrezziPartita, "testi" | "progetto" | "tastoCopia" | "link" | "rifai"> {
+interface Attrezzi extends Pick<AttrezziPartita, "testi" | "progetto" | "tastoCopia" | "link" | "rifai" | "sfide"> {
   lingua: () => Lingua;
   crea: (tag: string, testo: Testo, classe?: string) => HTMLElement;
   /** Porta alla pagina di una partita, o all'elenco se è null. */
@@ -266,7 +266,7 @@ export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
       // Rifare la stessa partita non la conta due volte.
       const p = partite.find((x) => chiaveDi(x) === chiave) ?? {
         ...nuovaPartita(gioco, codice, Date.now()),
-        // Per le sfide della settimana può averlo già deciso la regola.
+        // Per le sfide può averlo già deciso la regola.
         nuzlocke: nuzlockeDi(codice),
       };
       const sfide: Sfida[] = sfida && !p.sfide.length ? [{ amico: "", risultato: "aperta" }] : p.sfide;

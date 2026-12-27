@@ -204,6 +204,15 @@ export function mosseHardcore(
     scegliMosse(s, livello, dati, ruolo, conMt, campo, apre));
 }
 
+/** Per ogni tipo d'attacco, i tipi contro cui è superefficace: un bit ciascuno. */
+const FORTE_CONTRO = Array.from({ length: 17 }, (_, attacco) => (
+  Array.from({ length: 17 }, (_, t) => (efficacia(attacco, [t]) > 1 ? 1 << t : 0)).reduce((x, bit) => x | bit, 0)));
+function quantiBit(x: number): number {
+  let quanti = 0;
+  for (; x !== 0; x &= x - 1) quanti++;
+  return quanti;
+}
+
 function scegliMosse(
   s: Specie, livello: number, dati: DatiMosse, ruolo: Ruolo, conMt: boolean, campo: Campo, apre: readonly number[],
 ): { mosse: readonly number[]; ruolo: Ruolo } {
@@ -222,16 +231,17 @@ function scegliMosse(
 
   // Ogni attacco in più conta per i tipi che colpisce forte e che gli altri non coprono.
   const scelti: Attacco[] = [];
-  const colpiti = new Set<number>();
+  let colpiti = 0;
   while (scelti.length < 4 - supporto.length) {
-    const liberi = attacchi.filter((a) => !scelti.some((x) => x.tipo === a.tipo));
-    if (liberi.length === 0) break;
-    const nuovi = (a: { tipo: number }) =>
-      Array.from({ length: 17 }, (_, t) => t).filter((t) => efficacia(a.tipo, [t]) > 1 && !colpiti.has(t));
-    const voto = (a: (typeof attacchi)[number]) =>
-      scelti.length === 0 ? a.valore : a.valore * (1 + nuovi(a).length * 0.35);
-    const migliore = liberi.reduce((x, a) => (voto(a) > voto(x) ? a : x));
-    nuovi(migliore).forEach((t) => colpiti.add(t));
+    let migliore: Attacco | null = null;
+    let alto = 0;
+    for (const a of attacchi) {
+      if (scelti.some((x) => x.tipo === a.tipo)) continue;
+      const voto = scelti.length === 0 ? a.valore : a.valore * (1 + quantiBit(FORTE_CONTRO[a.tipo]! & ~colpiti) * 0.35);
+      if (migliore === null || voto > alto) [migliore, alto] = [a, voto];
+    }
+    if (migliore === null) break;
+    colpiti |= FORTE_CONTRO[migliore.tipo]!;
     scelti.push(migliore);
   }
   const mosse = [...scelti.map((a) => a.m), ...supporto];

@@ -1,11 +1,11 @@
 import { codiceErrore } from "../core/errori.ts";
 import { ispeziona } from "../core/ispezione.ts";
-import { comeSiUsa, LINGUE, riempi, TESTI, type Lingua, type Testi } from "../i18n/lingua.ts";
+import { comeSiUsa, LINGUE, nomeSfida, riempi, testoVariante, TESTI, type Lingua, type Testi } from "../i18n/lingua.ts";
 import { livelloAllenatore } from "../random/livelli.ts";
 import {
   AGGIUNTE_SCELTE, CAOS, COMODITA, DIFFICOLTA, ESPERIENZA_SCELTE, LEGGENDARI_SCELTE, LIVELLI, LIVELLI_LOTTE, NOMI_EXTRA,
-  PREDEFINITE, QUANTI_TIPI, STARTER_SCELTE, VARIAZIONI_LIVELLI, codiceAttuale, difficoltaDi, giaCosi, negoziDa, negoziRiforniti,
-  nuovoSeme, opzioniDa, type Difficolta, type Extra, type Livello, type LivelloLotte, type Opzioni,
+  PREDEFINITE, QUANTI_TIPI, STARTER_SCELTE, VARIAZIONI_LIVELLI, codiceAttuale, codiceDa, difficoltaDi, ferme, giaCosi, negoziDa, negoziRiforniti,
+  nuovoSeme, opzioniDa, pulisci, type Difficolta, type Extra, type Ferma, type Livello, type LivelloLotte, type Opzioni,
 } from "../random/opzioni.ts";
 import { apriNarc } from "../core/narc.ts";
 import { idDi, leggiFile, type Rom } from "../core/nds.ts";
@@ -20,9 +20,9 @@ import { bottone } from "./campi.ts";
 import { preparaDiario } from "./diario.ts";
 import { gruppoDi, preparaDifferenze, versioneDi } from "./differenze.ts";
 import { preparaGuida, type Guida, type Passo } from "./guida.ts";
-import { invitoDa, linkPartita, SITO, type Invito } from "../random/invito.ts";
-import { settimanaDelCodice, sfidaDi } from "../random/settimana.ts";
-import { preparaSettimana } from "./settimana.ts";
+import { invitoDa, linkPartita, linkSfida, SITO, type Invito } from "../random/invito.ts";
+import { conComodita, senzaComodita, sfidaDelCodice, type Sfida } from "../random/sfide.ts";
+import { nomeTraguardo, preparaSfide } from "./sfide.ts";
 import scena from "./scena.svg?raw";
 import type { Icone } from "../dati/icone.ts";
 import type { Atlante } from "../random/atlante.ts";
@@ -149,10 +149,10 @@ scrivi(trova("#t-differenze + p"), () => testi.differenze.aiuto);
 const mostraDifferenze = preparaDifferenze(trova("#differenze"), () => testi, crea);
 const diario = preparaDiario(trova("#diario"), {
   testi: () => testi, lingua: () => lingua, progetto: __PROGETTO__, crea, tastoCopia, link: (g, c) => linkPartita(pagina(), g, c), rifai, rileggi,
-  vai: (chiave) => guida.vai("diario", undefined, chiave ?? ""),
+  vai: (chiave) => guida.vai("diario", undefined, chiave ?? ""), sfide: () => guida.vai("sfide"),
 });
-const disegnaSettimana = preparaSettimana(trova("#settimana"), {
-  testi: () => testi, lingua: () => lingua, crea, partite: diario.partite, scheda: diario.scheda, accetta: accettaSettimana,
+const disegnaSfide = preparaSfide(trova("#sfide"), {
+  testi: () => testi, lingua: () => lingua, crea, partite: diario.partite, scheda: diario.scheda, accetta: accettaSfida, manda: mandaSfida,
   apri: (chiave) => guida.vai("diario", undefined, chiave),
 });
 
@@ -269,10 +269,10 @@ const segna = (nome: "percorsi" | "lotte", livello: number) => {
 let file: File | undefined;
 /** Le prime tre lettere del codice della ROM scelta. */
 let giocoScelto = "";
-/** `mia`: una partita del diario da rifare. `settimana`: la sfida della settimana, che vale per qualsiasi gioco. */
-type InvitoAperto = Invito & { mia?: string; settimana?: number };
+/** `mia`: una partita del diario da rifare. `sfida`: accettata per qualsiasi gioco. `amico`: arriva da un link. */
+type InvitoAperto = Invito & { mia?: string; sfida?: Sfida; amico?: boolean };
 let invito: InvitoAperto | null = null;
-/** Com'era la pagina prima della sfida della settimana, per chi ci ripensa. */
+/** Com'era la pagina prima della sfida, per chi ci ripensa. */
 let primaDellaSfida: { invito: InvitoAperto | null; codice: string; opzioni: Opzioni } | null = null;
 /** Codice prodotto completo della ROM scelta, "" se non c'è o non si riconosce. */
 let romScelta = "";
@@ -394,14 +394,12 @@ for (const [tasto, nomeDifficolta] of tasti) {
 function aggiorna() {
   const attuali = scelte();
   scelti.hidden = attuali.starter !== "scelti";
-  // Con le squadre originali non si aggiunge nessuno.
-  aggiunte.disabled = attuali.lotte === 0;
+  blocca(attuali);
   aiutoLivelli.textContent = aiutoSuiLivelli(attuali);
   const accese = (quali: readonly Extra[], altre = 0) => {
     const quante = attuali.extra.filter((e) => quali.includes(e)).length + altre;
     return quante > 0 ? riempi(testi.novita.accese, { quante }) : "";
   };
-  trova("#tema-aiuto").textContent = testi.novita.tema[attuali.tema !== null && attuali.percorsi < 3 ? "fermo" : "aiuto"];
   trova("#comodita-quante").textContent = accese(COMODITA);
   trova("#sorprese-quante").textContent = accese(CAOS, attuali.tema === null ? 0 : 1);
   const attuale = difficoltaDi(attuali);
@@ -409,6 +407,26 @@ function aggiorna() {
   mostraRiepilogo(attuali);
   mostraInvito();
   guida.aggiorna();
+}
+
+/** Spegne le scelte che con le altre non cambierebbero niente, e accanto dice perché e dove si sbloccano. */
+function blocca(o: Opzioni) {
+  const bloccate = ferme(o);
+  const voci = {
+    aggiunte: [aggiunte, testi.aggiunteAiuto, "lotte"],
+    leggendari: [leggendari, testi.leggendariAiuto, "percorsi"],
+    tema: [tema, o.tema !== null && o.extra.includes("tipi") ? `${testi.novita.tema.aiuto} ${testi.novita.tema.conTipi}` : testi.novita.tema.aiuto, "percorsi"],
+  } as const satisfies Record<Ferma, readonly [HTMLSelectElement, string, Passo]>;
+  for (const [nome, [menu, aiuto, passo]] of Object.entries(voci) as [Ferma, (typeof voci)[Ferma]][]) {
+    const ferma = bloccate.includes(nome);
+    menu.disabled = ferma;
+    const dove = trova(`#${nome}-aiuto`);
+    dove.textContent = ferma ? testi.bloccate[nome] : aiuto;
+    // Il tasto sta fuori dall'etichetta: dentro, un tocco finirebbe sul menu.
+    const campo = menu.closest(".campo")!;
+    campo.querySelector(".sblocca")?.remove();
+    if (ferma) campo.append(bottone(crea, testi.bloccate[passo === "lotte" ? "vaiLotte" : "vaiPercorsi"], () => guida.vai("crea", passo), "collegamento sblocca"));
+  }
 }
 
 /** Ultima occhiata prima di creare: ogni voce riporta al passo in cui si cambia. */
@@ -422,7 +440,7 @@ function mostraRiepilogo(attuali: Opzioni) {
   }
   const profilo = TUTTI_I_PROFILI.find((p) => p.codice === romScelta);
   const categoria = testo ? categoriaDi(testo) : difficoltaDi(o);
-  const settimana = testo ? settimanaDelCodice(testo) : null;
+  const sfida = testo ? sfidaDelCodice(testo) : null;
   const voce = (passo: Passo, titolo: string, ...righe: string[]) => {
     const tasto = crea("button", "", "voce-scelta") as HTMLButtonElement;
     tasto.type = "button";
@@ -435,7 +453,7 @@ function mostraRiepilogo(attuali: Opzioni) {
     voce("gioco", g.passi.gioco, profilo ? riempi(testi.diario.giocoInLingua, {
       gioco: testi[versioneDi(profilo.codice)![1]], lingua: testi.lingue[profilo.lingua as "italiano"] }) : ""),
     voce("difficolta", g.passi.difficolta, testo ? nomeDifficolta(testi, testo) : nomeCategoria(testi, categoria ?? "personalizzata"),
-      ...(settimana ? sfidaDi(settimana).varianti.map((v) => testi.settimana.varianti[v].nome) : [])),
+      ...(sfida ? [nomeSfida(testi, sfida), ...nomeTraguardo(testi, sfida)] : [])),
     voce("percorsi", testi.percorsi, testi.livelliPercorsi[o.percorsi].nome),
     voce("lotte", testi.lotte, testi.livelliLotte[o.lotte].nome),
     voce(
@@ -452,7 +470,7 @@ function mostraRiepilogo(attuali: Opzioni) {
   );
   const figura = crea("div", "", "figura");
   figura.setAttribute("aria-hidden", "true");
-  const chi = settimana ? sfidaDi(settimana).difficolta : categoria;
+  const chi = sfida ? (sfida.tipo === "impossibile" ? "hardcore" : sfida.tipo) : categoria;
   figura.innerHTML = chi && chi !== "personalizzata" ? mascotte(chi) : figurina("stivalo");
   riepilogo.replaceChildren(
     crea("p", g.finaleAiuto), ...(cambiata() ? [notaCambiata()]
@@ -463,15 +481,16 @@ function mostraRiepilogo(attuali: Opzioni) {
 const tipoSolo = (tipo: number) => riempi(testi.novita.tema.regola, { tipo: testi.tipi[tipo]! });
 
 function daDove(testo: string): string {
-  const numero = settimanaDelCodice(testo);
+  const sfida = sfidaDelCodice(testo);
   if (!codiceAttuale(testo)) return testi.daCodiceVecchio;
-  return numero ? riempi(testi.settimana.finale, { numero }) : testi.daCodice;
+  if (!sfida) return testi.daCodice;
+  return sfida.settimana ? riempi(testi.sfide.settimana.finale, { numero: sfida.settimana }) : testi.sfide.alVolo.finale;
 }
-/** Vero se chi ha accettato la sfida della settimana ha poi toccato una scelta: non è più la partita di tutti. */
-const cambiata = () => Boolean(invito?.settimana && codice.value.trim() !== invito.codice);
+/** Vero se chi ha accettato una sfida ha poi toccato una scelta: non è più la partita di tutti. Le Comodità non contano. */
+const cambiata = () => Boolean(invito?.sfida && senzaComodita(codice.value) !== senzaComodita(invito.codice));
 function notaCambiata(): HTMLElement {
   const nota = crea("div", "", "nota codice");
-  nota.append(crea("span", testi.settimana.cambiata), bottone(crea, testi.settimana.rimetti, () => accogli(invito!)));
+  nota.append(crea("span", testi.sfide.cambiata), bottone(crea, testi.sfide.rimetti, () => accogli(invito!)));
   return nota;
 }
 
@@ -490,20 +509,21 @@ function mostraInvito() {
   const riquadro = trova("#invito");
   riquadro.hidden = !invito;
   if (!invito) return;
-  const { gioco, codice: suo, opzioni, mia, settimana: numero } = invito;
+  const { gioco, codice: suo, opzioni, mia, amico } = invito;
+  const sfida = sfidaDelCodice(suo);
   const versione = versioneDi(gioco);
-  const titolo = crea("h2", mia ? testi.diario.rifaiTitolo : numero ? testi.settimana.titolo : testi.invito.titolo);
+  const titolo = crea("h2", mia ? testi.diario.rifaiTitolo : invito.sfida && !amico ? nomeSfida(testi, sfida!) : testi.invito.titolo);
   titolo.id = "t-invito";
   const etichette = crea("p", "", "punti");
   if (versione) etichette.append(crea("b", testi[versione[1]], `gioco ${versione[0]}`));
   etichette.append(...[
     nomeDifficolta(testi, suo),
-    ...(numero ? sfidaDi(numero).varianti.map((v) => testi.settimana.varianti[v].nome) : [
+    ...(sfida ? [...sfida.varianti.map((v) => testoVariante(testi, v, opzioni.tema).nome), ...nomeTraguardo(testi, sfida)] : [
       `${testi.percorsi}: ${testi.livelliPercorsi[opzioni.percorsi].nome}`,
       `${testi.lotte}: ${testi.livelliLotte[opzioni.lotte].nome}`,
     ]),
   ].map((t) => crea("span", t)));
-  const uguale = codice.value.trim() === suo;
+  const uguale = senzaComodita(codice.value) === senzaComodita(suo);
   const modi = crea("div", "", "modi");
   modi.append(...([["stessa", suo], ["diversa", ""]] as const).map(([modo, valore]) => {
     const tasto = crea("button", "") as HTMLButtonElement;
@@ -527,10 +547,10 @@ function mostraInvito() {
     : mia && romScelta && romScelta !== mia ? [riempi(testi.diario.rifaiAltra, { gioco: nomeCompleto })]
     : giocoScelto && versione && giocoScelto !== gioco ? [riempi(testi.invito.altroGioco, { gioco: testi[versione[1]] })]
     : !codiceAttuale(suo) ? [mia ? testi.diario.spazioVecchia : testi.invito.altraVersione] : [];
-  if (numero) {
+  if (invito.sfida) {
     const tasti = crea("div", "", "codice");
-    tasti.append(bottone(crea, testi.settimana.ripenso, ripensaci));
-    riquadro.replaceChildren(titolo, etichette, crea("p", testi.settimana.cosaFare), ...(cambiata() ? [notaCambiata()] : []), tasti);
+    tasti.append(bottone(crea, testi.sfide.ripenso, ripensaci));
+    riquadro.replaceChildren(titolo, etichette, crea("p", testi.sfide.cosaFare), ...(cambiata() ? [notaCambiata()] : []), tasti);
     return;
   }
   riquadro.replaceChildren(
@@ -545,7 +565,9 @@ const ricaricata = history.state !== null;
 function leggiInvito(arriva?: Event) {
   const arrivato = invitoDa(location.hash);
   if (!arrivato) return;
-  accogli(arrivato);
+  const sfida = arrivato.gioco ? null : sfidaDelCodice(arrivato.codice);
+  if (sfida) ricordaPrima();
+  accogli({ ...arrivato, amico: true, ...(sfida ? { sfida } : {}) });
   if (arriva || !ricaricata) guida.vai("crea", "gioco");
 }
 
@@ -581,12 +603,24 @@ async function rileggi(rom: File, p: Pick<Partita, "gioco" | "codice">, avanza: 
   });
 }
 
-/** La sfida della settimana: qualunque gioco si abbia, il codice è lo stesso per tutti. */
-function accettaSettimana(numero: number) {
-  if (!invito?.settimana) primaDellaSfida = { invito, codice: codice.value, opzioni: scelte() };
-  const { codice: suo, opzioni } = sfidaDi(numero);
-  accogli({ gioco: "", codice: suo, opzioni, settimana: numero });
+function ricordaPrima() {
+  if (!invito?.sfida) primaDellaSfida = { invito, codice: codice.value, opzioni: scelte() };
+}
+/** Una sfida della settimana o al volo: qualunque gioco si abbia, il codice è lo stesso per tutti. */
+function accettaSfida(sfida: Sfida) {
+  ricordaPrima();
+  accogli({ gioco: "", codice: sfida.codice, opzioni: sfida.opzioni, sfida });
   guida.vai("crea", "gioco");
+}
+/** I tasti per mandarla a un amico prima ancora di crearla. */
+function mandaSfida(sfida: Sfida): HTMLElement[] {
+  const link = linkSfida(pagina(), sfida.codice);
+  const scritto = crea("code", link);
+  const tasti = [tastoCopia(() => testi.condividi.copia, () => link, scritto)];
+  if ("share" in navigator) {
+    tasti.unshift(bottone(crea, testi.condividi.manda, () => { navigator.share({ text: testi.condividi.messaggio, url: link }).catch(() => {}); }));
+  }
+  return [...tasti, scritto];
 }
 function ripensaci() {
   if (!primaDellaSfida) return;
@@ -620,7 +654,7 @@ function mostraLingua() {
   disegnaPronta?.();
   if (partitaAperta) diario.mostra(partitaAperta);
   aggiorna();
-  disegnaSettimana();
+  disegnaSfide();
 }
 for (const tasto of tastiLingua) {
   tasto.addEventListener("click", () => {
@@ -636,10 +670,10 @@ const guida: Guida = preparaGuida({
   dopo: (passo) => (passo === "gioco" && invito ? "finale" : ({
     gioco: "difficolta", difficolta: "percorsi", percorsi: "lotte", lotte: "ritocchi", ritocchi: "finale", finale: "finale" } as const)[passo]),
   pronta: () => (disegnaPronta ? partitaPronta : null),
-  partita: (chiave) => { partitaAperta = chiave; diario.mostra(chiave); disegnaSettimana(); },
+  partita: (chiave) => { partitaAperta = chiave; diario.mostra(chiave); disegnaSfide(); },
 });
 // L'app installata resta aperta per giorni: quando ci si torna può essere arrivato lunedì.
-document.addEventListener("visibilitychange", () => { if (!document.hidden) disegnaSettimana(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) disegnaSfide(); });
 trova("#scorciatoia").addEventListener("click", () => guida.vai("crea", "finale"));
 preparaApp(() => testi, crea);
 mostraLingua();
@@ -652,8 +686,9 @@ modulo.addEventListener("input", (evento) => {
   // Finché chi gioca non decide da sé, i negozi seguono gli allenatori: riforniti solo in Hardcore.
   if ((evento.target as HTMLInputElement).name === "lotte" && !negoziScelti) negozi.checked = negoziRiforniti({ negozi: "auto", lotte: scelte().lotte });
   if (evento.target !== codice) {
-    // Chi cambia una scelta vuole la sua partita, non quella del codice.
-    codice.value = "";
+    // Le Comodità non cambiano i Pokémon: accenderle non fa uscire dalla sfida. Chi cambia altro vuole la sua partita.
+    const sfida = COMODITA.some((nome) => novita[nome].interruttore === evento.target) ? sfidaDelCodice(codice.value) : null;
+    codice.value = sfida ? codiceDa(conComodita(sfida.opzioni, scelte().extra)) : "";
   } else {
     const o = opzioniDa(codice.value);
     if (o) imposta(o);
@@ -712,9 +747,9 @@ modulo.addEventListener("submit", (evento) => {
     const codiceScritto = crea("code", data.codice);
     riga.append(crea("span", () => testi.codiceDaCondividere), codiceScritto, tastoCopia(() => testi.copia, () => data.codice, codiceScritto));
     // Chi arriva da un link e tiene la stessa partita ha accettato una sfida.
-    const accettata = Boolean(invito && !invito.mia && !invito.settimana && invito.codice === data.codice && data.gioco.startsWith(invito.gioco));
+    const accettata = Boolean(invito?.amico && senzaComodita(invito.codice) === senzaComodita(data.codice) && data.gioco.startsWith(invito.gioco));
     partitaPronta = diario.segna(data.gioco, data.codice, accettata, data);
-    disegnaSettimana();
+    disegnaSfide();
     const altra = crea("button", () => testi.guida.unAltra) as HTMLButtonElement;
     altra.type = "button";
     altra.addEventListener("click", () => {
@@ -738,7 +773,7 @@ modulo.addEventListener("submit", (evento) => {
 
 function scelte(): Opzioni {
   const dati = new FormData(modulo);
-  return {
+  return pulisci({
     percorsi: Number(dati.get("percorsi")) as Livello,
     lotte: Number(dati.get("lotte")) as LivelloLotte,
     aggiunte: aggiunte.value as Opzioni["aggiunte"],
@@ -754,7 +789,7 @@ function scelte(): Opzioni {
     extra: NOMI_EXTRA.filter((nome) => novita[nome].interruttore.checked && !novita[nome].interruttore.disabled),
     tema: tema.value === "" ? null : Number(tema.value),
     seme: nuovoSeme(),
-  };
+  });
 }
 
 /** Due esempi concreti: un boss dell'inizio e uno della fine, ai livelli del gioco originale. */

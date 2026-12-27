@@ -81,6 +81,23 @@ export const PREDEFINITE: Omit<Opzioni, "seme"> = {
   tema: null,
 };
 
+export type Ferma = "aggiunte" | "leggendari" | "tema";
+/**
+ * Scelte che con quei selvatici e quegli allenatori non cambierebbero niente: la pagina le blocca e dice perché.
+ * L'elenco viene da una misura sulle ROM; `test/opzioni.test.ts` controlla che sia ancora vero.
+ */
+export function ferme({ percorsi, lotte }: Pick<Opzioni, "percorsi" | "lotte">): readonly Ferma[] {
+  return [
+    ...(lotte === 0 ? ["aggiunte" as const] : []),
+    ...(lotte === 0 && percorsi === 1 ? ["leggendari" as const] : []),
+    ...(percorsi < 3 ? ["tema" as const] : []),
+  ];
+}
+/** Le scelte bloccate tornano al valore di partenza: così il codice dice solo ciò che succede davvero. */
+export function pulisci(o: Opzioni): Opzioni {
+  return { ...o, ...Object.fromEntries(ferme(o).map((nome) => [nome, PREDEFINITE[nome]])) };
+}
+
 /** Le quattro difficoltà: ognuna imposta queste scelte, modificabili una per una. I negozi sono a parte: accesi o spenti, il nome resta. */
 const COMUNI = { percorsi: 3, livelli: 0, aggiunte: "auto", esperienza: "normale" } as const;
 export type Impostazione = Pick<Opzioni, "percorsi" | "lotte" | "livelli" | "aggiunte" | "esperienza">;

@@ -24,7 +24,7 @@ import { generaLotte, quantiInPiu, tipoDiSquadra } from "../src/random/lotte.ts"
 import { codiceDa, LIVELLI, opzioniDa, PREDEFINITE, type Opzioni } from "../src/random/opzioni.ts";
 import { LIVELLO_SPECIALI, generaPercorsi, MASSIMO_ZONE, utileContro } from "../src/random/percorsi.ts";
 import { testoBoss, testoRiepilogo } from "../src/random/riepilogo.ts";
-import { sfidaDi } from "../src/random/settimana.ts";
+import { nuovaSfida, sfidaDi } from "../src/random/sfide.ts";
 import { fintoNarc } from "./finta-rom.ts";
 import { allenatori, cifra, curve, evoluzioni, incontri, romDiGioco, statistiche } from "./dati-finti.ts";
 
@@ -681,14 +681,17 @@ describe("file delle istruzioni", () => {
     expect(testo).not.toMatch(/undefined|\{\w+\}/);
   });
 
-  it("nella sfida della settimana ricorda anche le regole da seguire", async () => {
+  it("in una sfida ricorda anche le regole da seguire e il traguardo", async () => {
     const r = await riepilogo({ lotte: 3 });
-    const sfida = sfidaDi(9);
+    const sfida = sfidaDi(13);
     const testo = testoRiepilogo({ ...r, codice: sfida.codice, opzioni: sfida.opzioni });
-    expect(testo).toContain("sfida della settimana n. 9");
+    expect(testo).toContain("Prima Nuzlocke\nÈ la sfida della settimana n. 13");
+    expect(testo).toContain("Traguardo: 3 medaglie.");
     expect(testo).toContain("Difficoltà: Facile");
-    expect(testo).toMatch(/^Regola della settimana: Nuzlocke\. Un Pokémon per zona/m);
-    expect(testoRiepilogo(r)).not.toContain("settimana");
+    expect(testo).toMatch(/^Regola della sfida: Nuzlocke\. Un Pokémon per zona/m);
+    expect(testoRiepilogo(r)).not.toMatch(/sfida|Traguardo/);
+    const volo = nuovaSfida({ tipo: "difficile", traguardo: 5, tema: 9 }, [], "0A1B2C3D");
+    expect(testoRiepilogo({ ...r, codice: volo.codice, opzioni: volo.opzioni })).toContain("Un tipo fisso: Fuoco\nÈ una sfida al volo");
   });
 
   it("usa i nomi di luoghi e allenatori e tiene i boss in un file a parte", async () => {

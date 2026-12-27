@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { TUTTI_I_PROFILI } from "../src/giochi/profili.ts";
 import { TESTI } from "../src/i18n/lingua.ts";
 import { generaRom } from "../src/random/genera.ts";
-import { invitoDa, linkPartita, SITO } from "../src/random/invito.ts";
+import { invitoDa, linkPartita, linkSfida, SITO } from "../src/random/invito.ts";
 import { codiceDa, DIFFICOLTA, opzioniDa, PREDEFINITE } from "../src/random/opzioni.ts";
 import { testoRiepilogo } from "../src/random/riepilogo.ts";
 import { versioneDi } from "../src/ui/differenze.ts";
@@ -29,6 +29,13 @@ describe("link di una partita", () => {
     for (const cambiato of [`${giusto}.`, `${giusto})`, `${giusto}!%20`, giusto.replace("=", "%3D"), giusto.replaceAll("-", "%2D")]) {
       expect(invitoDa(cambiato)?.codice).toBe(codici[1]);
     }
+  });
+  it("una sfida si manda anche prima di scegliere il gioco", () => {
+    for (const codice of codici) {
+      expect(invitoDa(ancora(linkSfida(SITO, codice)))).toEqual({ gioco: "", codice, opzioni: opzioniDa(codice) });
+      expect(invitoDa(`${ancora(linkSfida(SITO, codice))}.`)?.codice).toBe(codice);
+    }
+    for (const testo of ["#sfida=", "#sfida=ciao", "#sfida=IRE-P9"]) expect(invitoDa(testo)).toBeNull();
   });
   it("tutto il resto non è un invito", () => {
     for (const testo of ["", "#", "#t-differenze", "#partita=", "#partita=IRE-", "#partita=IRE-ciao", "#partita=IRE-P9.L2.E1.G0.W0.X0.SEME", "#partita=%", "#partita=IRE-<b>"]) {

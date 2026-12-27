@@ -182,7 +182,10 @@ export function colpisci(a: Combattente, b: Combattente): { danno: number; prima
     if (!rompe && b.abilita === ABILITA.multisquame) x *= 0.8;
     const attacco = c.fisico ? a.attacco * (b.abilita === ABILITA.prepotenza ? 0.8 : 1) : a.attaccoSpeciale;
     const y = (((2 * a.livello) / 5 + 2) * c.forza * attacco / (c.fisico ? b.difesa : b.difesaSpeciale) / 50 + 2) * x * 0.925;
-    if (y > danno) [danno, prima] = [y, c.prima];
+    if (y > danno) {
+      danno = y;
+      prima = c.prima;
+    }
   }
   return { danno, prima };
 }
@@ -271,15 +274,20 @@ export function scegliSei(coppie: readonly (readonly Coppia[])[]): number[] {
   const scelti: number[] = [];
   const avversari = coppie[0]?.length ?? 0;
   const coperto = new Array<number>(avversari).fill(-4);
+  // Tutti i voti in fila: si rileggono sei volte, e così costa molto meno.
+  const voti = new Float64Array(coppie.length * avversari);
+  for (let i = 0; i < coppie.length; i++) for (let k = 0; k < avversari; k++) voti[i * avversari + k] = coppie[i]![k]!.voto;
+  const preso = new Uint8Array(coppie.length);
   while (scelti.length < Math.min(6, coppie.length)) {
-    let [meglio, alto] = [-1, -Infinity];
+    let meglio = -1;
+    let alto = -Infinity;
     for (let i = 0; i < coppie.length; i++) {
-      if (scelti.includes(i)) continue;
-      const riga = coppie[i]!;
+      if (preso[i]) continue;
       let totale = 0;
       for (let k = 0; k < avversari; k++) {
-        const { voto } = riga[k]!;
-        totale = totale + Math.max(voto, coperto[k]!) + voto * 0.15;
+        const voto = voti[i * avversari + k]!;
+        const prima = coperto[k]!;
+        totale = totale + (voto > prima ? voto : prima) + voto * 0.15;
       }
       if (totale > alto) {
         meglio = i;
@@ -287,6 +295,7 @@ export function scegliSei(coppie: readonly (readonly Coppia[])[]): number[] {
       }
     }
     scelti.push(meglio);
+    preso[meglio] = 1;
     for (let k = 0; k < avversari; k++) coperto[k] = Math.max(coperto[k]!, coppie[meglio]![k]!.voto);
   }
   return scelti;

@@ -18,7 +18,7 @@ Il randomizer per i giochi Pokémon: una pagina web in italiano e inglese che ri
 - **Più sorprese**: scambi con i personaggi, oggetti a terra, abilità e tipi casuali, sfida con un solo tipo.
 - **Le mie partite**, una pagina per ogni ROM creata: chi si trova in ogni percorso, livello massimo prima del prossimo boss, dove cercare un Pokémon e come evolve. Con le regole **Nuzlocke**, se vuoi: catture, cimitero, tentativi.
 - **Lettura del salvataggio**: medaglie, tempo, squadra e Box si segnano da soli. Partite, sfide con gli amici e catture restano solo sul tuo dispositivo.
-- **Sfida della settimana**: ogni lunedì una partita nuova, uguale per chi ha lo stesso gioco. Cambia da sola, con varianti e ogni tanto una "Impossibile".
+- **Sfide**: ogni lunedì una partita nuova, uguale per chi ha lo stesso gioco, e un tasto per crearne altre quando si vuole. Hanno regole diverse, un traguardo che dipende dalla difficoltà e possono essere su un solo tipo. Ogni tanto ne arriva una "Impossibile".
 - **Si installa come un'app** e si apre anche senza internet.
 - **File delle istruzioni** con tutto ciò che è cambiato e un **codice** per rifare la stessa partita.
 

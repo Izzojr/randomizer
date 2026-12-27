@@ -207,11 +207,33 @@ body:is([data-qui="difficolta"], [data-qui="percorsi"], [data-qui="lotte"], [dat
 .installa button { min-height: 2.75rem; margin-top: 0.4rem; padding: 0.4rem 1.1rem; font: inherit; font-weight: 700; color: var(--su-scelto); cursor: pointer; background: var(--scelto); border: 0; border-radius: 0.75rem; }
 .privacy a { color: inherit; }
 .invito > .codice, .nota.codice { margin-top: 0.9rem; }
-/* Sfida della settimana: ogni cosa nel suo riquadro */
+/* Sfide: ogni cosa nel suo riquadro */
 .blocchi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); gap: 1rem; margin-top: 1.4rem; align-items: start; }
 .blocco { padding: 1.1rem 1.25rem 1.25rem; border: 3px solid var(--bordo); border-radius: 1.1rem; background: var(--fondo); }
-.blocco.attuale { display: grid; grid-template-columns: 5rem 1fr; column-gap: 1.1rem; align-items: center; border-color: var(--cornice); }
-.attuale .ritratto { grid-row: 1 / 3; }
+.attuale { display: grid; grid-template-columns: 5rem 1fr; column-gap: 1.1rem; align-items: center; }
+.blocco.attuale, .blocco.al-volo { border-color: var(--cornice); }
+/* Con due colonne la sfida al volo, che si allunga, sta a destra da sola. */
+@media (min-width: 64rem) {
+  .blocchi { grid-template-rows: auto auto 1fr; }
+  .blocco.al-volo { grid-column: 2; grid-row: span 3; }
+  .blocco.come { grid-column: 1 / -1; }
+}
+.attuale .ritratto { grid-row: span 2; }
+.attuale > .etichetta { margin: 0 0 0.7rem; font: 700 1.1rem/1.3 "Gabarito Variable", system-ui, sans-serif; }
+.attuale h4 { margin: 0; font: 700 1.35rem/1.2 "Gabarito Variable", system-ui, sans-serif; }
+.pillole { margin: 0.9rem 0 0; padding: 0; border: 0; }
+.pillole legend { margin-bottom: 0.45rem; padding: 0; font: inherit; font-weight: 700; }
+.pillole label { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; margin: 0 0.4rem 0.45rem 0; padding: 0.3rem 0.95rem; border: 2px solid var(--bordo); border-radius: 2rem; background: var(--riquadro); cursor: pointer; }
+.pillole label:hover { border-color: var(--cornice); }
+.pillole input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.pillole label:has(:checked) { color: var(--su-scelto); background: var(--scelto); border-color: var(--scelto); font-weight: 700; }
+.pillole label:has(:focus-visible) { outline: 3px solid var(--accento); outline-offset: 2px; }
+.pillole small { display: block; margin-top: 0.1rem; color: var(--testo-tenue); }
+.al-volo .campi { gap: 1rem 1.5rem; margin-top: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.esito-sfida:not(:empty) { margin-top: 1.1rem; padding-top: 1.1rem; border-top: 3px dashed var(--bordo); }
+.esito-sfida code { flex-basis: 100%; overflow-wrap: anywhere; font-size: 0.875rem; }
+.sblocca { margin-top: 0.1rem; }
+.traguardo button { margin-top: 0.6rem; }
 .attuale > p, .attuale .codice { grid-column: 1 / -1; }
 .attuale > .data { grid-column: 2; margin: 0.2rem 0 0; font-weight: 600; }
 .blocco h3 { margin: 0; }
