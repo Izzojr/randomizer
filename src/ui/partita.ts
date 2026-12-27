@@ -6,7 +6,7 @@ import { leggiSalvataggio, PESO_MASSIMO, type Avanzamento } from "../dati/salvat
 import { TUTTI_I_PROFILI } from "../giochi/profili.ts";
 import { nomeTappa, riempi, type Testi } from "../i18n/lingua.ts";
 import type { Atlante, Luogo, Presenza } from "../random/atlante.ts";
-import { MOTORE, motoreDi } from "../random/opzioni.ts";
+import { MOTORE, motoreDi, opzioniDa } from "../random/opzioni.ts";
 import { regoleDi } from "../random/settimana.ts";
 import { bottone, sceltaFile, type Crea } from "./campi.ts";
 import {
@@ -190,16 +190,22 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
     return el;
   }
 
-  /** Le regole della sfida della settimana: la ROM non le conosce, quindi si ricordano qui. */
+  /** Le regole della sfida della settimana e quella di un solo tipo: la ROM non le conosce, quindi si ricordano qui. */
   function regole(): HTMLElement[] {
     const squadra = p.catture.filter((c) => c.stato === "squadra").length;
-    return regoleDi(p.codice).map((regola) => {
+    const tema = opzioniDa(p.codice)?.tema ?? null;
+    const unTipo = tema === null ? [] : [crea("section", "", "regola")];
+    if (tema !== null) {
+      const tipo = { tipo: testi.tipi[tema]! };
+      unTipo[0]!.append(crea("strong", riempi(testi.novita.tema.regola, tipo)), crea("p", riempi(testi.novita.tema.testo, tipo)));
+    }
+    return unTipo.concat(regoleDi(p.codice).map((regola) => {
       const el = crea("section", "", "regola");
       const { nome, testo } = testi.settimana.varianti[regola];
       el.append(crea("strong", riempi(testi.settimana.regola, { nome })), crea("p", testo));
       if (regola === "tre" && squadra > 3) el.append(crea("p", riempi(testi.settimana.troppi, { quanti: squadra })));
       return el;
-    });
+    }));
   }
 
   // Percorsi

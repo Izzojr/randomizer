@@ -212,15 +212,17 @@ export const curve = (): Byte[] => Array.from({ length: 8 }, () => {
 
 /** L'overlay con cui ragionano gli avversari. */
 export const PENSIERI = 14;
+/** Cose in più da mettere nella ROM finta: archivi, script e testi per numero, overlay per numero. */
+export interface Aggiunte { archivi?: Record<string, Byte[]>; script?: Record<number, Byte>; testi?: Record<number, Byte>; overlay?: Record<number, Byte> }
 /** Una ROM finta completa. `guasti`: cambia il codice principale prima di scriverla. `pensieri`: script degli avversari. */
 export function romQuarta(
-  profilo: ProfiloSinnoh, guasti: (codice: Byte) => void = () => {}, { scelta = overlayScelta(), coda = 0x100000, pensieri, speciali = specialiQuarta() }:
-  { scelta?: Byte; coda?: number; pensieri?: Byte; speciali?: Byte[] } = {},
+  profilo: ProfiloSinnoh, guasti: (codice: Byte) => void = () => {}, { scelta = overlayScelta(), coda = 0x100000, pensieri, speciali = specialiQuarta(), aggiunte = {} }:
+  { scelta?: Byte; coda?: number; pensieri?: Byte; speciali?: Byte[]; aggiunte?: Aggiunte } = {},
 ): Byte {
   const { record, squadre } = squadreQuarta(profilo.bolli);
   const nomi: Record<keyof ProfiloSinnoh["testi"], string[]> = {
     specie: elenco(496, "SPECIE"), strumenti: elenco(468, "Strumento"), mosse: elenco(468, "Mossa"),
-    luoghi: elenco(130, "Luogo"), allenatori: elenco(record.length, "Tizio"), classi: elenco(105, "Classe"),
+    luoghi: elenco(130, "Luogo"), allenatori: elenco(record.length, "Tizio"), classi: elenco(105, "Classe"), abilita: elenco(124, "Dote"),
   };
   const testi: Byte[] = Array.from({ length: 720 }, () => new Uint8Array(4));
   for (const [quali, numero] of Object.entries(profilo.testi) as [keyof typeof nomi, number][]) {
@@ -234,6 +236,12 @@ export function romQuarta(
   capi.forEach((_, i) => {
     testi[TESTI_PALESTRA + i] = cifraQuarta(["Lotta", [...variabile(0x103, 0), ...codiciDi(" ha la medaglia")], "Una mossa"]);
   });
+  Object.entries(aggiunte.testi ?? {}).forEach(([n, d]) => { testi[Number(n)] = d; });
+  const script = scriptQuarta(capi);
+  for (const [n, d] of Object.entries(aggiunte.script ?? {})) {
+    while (script.length <= Number(n)) script.push(new Uint8Array([2, 0]));
+    script[Number(n)] = d;
+  }
   const contenuti: Record<keyof ProfiloSinnoh["archivi"], Byte[]> = {
     testi, statistiche: statistiche(), esperienza: curve(), mosseApprese: mosseApprese(), evoluzioni: evoluzioni(), mosse: mosse(),
     allenatori: record, squadre, selvatici: zoneQuarta(),
@@ -263,10 +271,11 @@ export function romQuarta(
   const file = Object.fromEntries(Object.entries(profilo.archivi).map(([nome, p]) => [p, fintoNarc(contenuti[nome as keyof typeof contenuti])]));
   const corpo = fintaRom({
     ...file, [profilo.negozi.strumenti]: fintoNarc(strumenti(profilo.negozi.primoVuoto)), [profilo.mappe.elenco]: new Uint8Array(MAPPE * 16),
-    [profilo.script]: fintoNarc(scriptQuarta(capi)), [profilo.speciali.percorso]: fintoNarc(speciali),
+    [profilo.script]: fintoNarc(script), [profilo.speciali.percorso]: fintoNarc(speciali),
+    ...Object.fromEntries(Object.entries(aggiunte.archivi ?? {}).map(([p, f]) => [p, fintoNarc(f)])),
   }, {
     codice: profilo.codice, coda, capienza: 6,
-    overlay: Array.from({ length: 80 }, (_, i) => (i === profilo.starter.overlay ? scelta : i === PENSIERI && pensieri ? chiudiBlz(pensieri) : new Uint8Array(4))),
+    overlay: Array.from({ length: 80 }, (_, i) => (i === profilo.starter.overlay ? scelta : i === PENSIERI && pensieri ? chiudiBlz(pensieri) : aggiunte.overlay?.[i] ?? new Uint8Array(4))),
   });
   return conCodice(corpo, codice, 80, pensieri ? new Map([[PENSIERI, pensieri]]) : new Map());
 }
@@ -290,6 +299,7 @@ export function conCodice(corpo: Byte, codice: Byte, overlay: number, compressi:
   scriviU32(rom, 0x50, corpo.length + codice.length);
   scriviU32(rom, 0x54, tabella.length);
   scriviU32(rom, 0x20, corpo.length);
+  scriviU32(rom, 0x28, 0x02000000); // indirizzo a cui il gioco carica il codice
   scriviU32(rom, 0x2c, codice.length);
   aggiornaCrc(rom.subarray(0, 0x200));
   return rom;

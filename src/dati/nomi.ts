@@ -6,8 +6,8 @@ import { comeNome, leggiNomiQuarta } from "./testo-quarta.ts";
 
 /** Meno nomi di così vuol dire che il file è un altro. */
 const MINIMO_NOMI: Record<4 | 5, Record<keyof Profilo["testi"], number>> = {
-  4: { specie: 494, strumenti: 460, mosse: 467, luoghi: 100, allenatori: 700, classi: 90 },
-  5: { specie: 650, strumenti: 500, mosse: 500, luoghi: 50, allenatori: 300, classi: 50 },
+  4: { specie: 494, strumenti: 460, mosse: 467, luoghi: 100, allenatori: 700, classi: 90, abilita: 124 },
+  5: { specie: 650, strumenti: 500, mosse: 500, luoghi: 50, allenatori: 300, classi: 50, abilita: 165 },
 };
 /** Nomi presi dalla ROM, nella lingua del gioco; null se il file non è quello previsto. */
 export function nomiDa(testi: Narc, { generazione, testi: numeri }: Pick<Profilo, "generazione" | "testi">, quali: keyof Profilo["testi"]): string[] | null {

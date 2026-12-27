@@ -115,10 +115,10 @@ const PLATINO = {
   ...ARCHIVI, testi: "msgdata/pl_msg.narc", statistiche: "poketool/personal/pl_personal.narc", esperienza: "poketool/personal/pl_growtbl.narc",
   mosse: "poketool/waza/pl_waza_tbl.narc", selvatici: "fielddata/encountdata/pl_enc_data.narc",
 };
-/** Numeri dei file di testo: specie, allenatori, classi, mosse, strumenti, luoghi. */
-type Testi = readonly [number, number, number, number, number, number];
-const TESTI_DP: Record<string, Testi> = { J: [356, 550, 551, 575, 341, 374], K: [357, 552, 553, 577, 342, 376], altre: [362, 559, 560, 588, 344, 382] };
-const TESTI_PT: Record<string, Testi> = { J: [408, 611, 612, 636, 390, 427], K: [408, 612, 613, 637, 390, 428], altre: [412, 618, 619, 647, 392, 433] };
+/** Numeri dei file di testo: specie, allenatori, classi, mosse, strumenti, luoghi, abilità. */
+type Testi = readonly [number, number, number, number, number, number, number];
+const TESTI_DP: Record<string, Testi> = { J: [356, 550, 551, 575, 341, 374, 544], K: [357, 552, 553, 577, 342, 376, 546], altre: [362, 559, 560, 588, 344, 382, 552] };
+const TESTI_PT: Record<string, Testi> = { J: [408, 611, 612, 636, 390, 427, 604], K: [408, 612, 613, 637, 390, 428, 605], altre: [412, 618, 619, 647, 392, 433, 610] };
 /** Testo della scelta iniziale e categorie del Pokédex ("Pokémon Fogliolina"). */
 const SCELTA_DP: Record<string, readonly [number, number]> = { J: [318, 607], K: [319, 609], altre: [320, 621] };
 const SCELTA_PT: Record<string, readonly [number, number]> = { J: [359, 698], K: [359, 701], altre: [360, 711] };
@@ -146,7 +146,7 @@ const LINGUE = [
 ] as const;
 
 export const PROFILI_QUARTA: ProfiloSinnoh[] = GIOCHI.flatMap((gioco) => LINGUE.map(([lettera, lingua]) => {
-  const [specie, allenatori, classi, mosse, strumenti, luoghi] = gioco.testi[lettera] ?? gioco.testi["altre"]!;
+  const [specie, allenatori, classi, mosse, strumenti, luoghi, abilita] = gioco.testi[lettera] ?? gioco.testi["altre"]!;
   const [testo, categorie] = gioco.scelta[lettera] ?? gioco.scelta["altre"]!;
   const [tabella, puntatore] = gioco.codice[lettera]!;
   return {
@@ -154,7 +154,7 @@ export const PROFILI_QUARTA: ProfiloSinnoh[] = GIOCHI.flatMap((gioco) => LINGUE.
     stato: "sperimentale" as const,
     archivi: gioco.archivi, script: `fielddata/script/scr_seq${gioco.platino || lettera === "J" ? "" : "_release"}.narc`,
     starter: { overlay: gioco.platino ? 78 : 64, testo, categorie },
-    testi: { specie, strumenti, mosse, luoghi, allenatori, classi },
+    testi: { specie, strumenti, mosse, luoghi, allenatori, classi, abilita },
     limiti: LIMITI, tappe: gioco.platino ? TAPPE_PLATINO : TAPPE_DIAMANTE_PERLA,
     bolli: gioco.platino,
     mappe: { tabella, elenco: "fielddata/maptable/mapname.bin", byteNome: gioco.platino ? 1 as const : 2 as const },

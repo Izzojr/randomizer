@@ -1,7 +1,7 @@
 import { scriviU16, u16 } from "../core/binario.ts";
 import type { Narc } from "../core/narc.ts";
 import { inAcqua, mosso, posti, raro, type Posto } from "../dati/incontri.ts";
-import { BABY, LEGGENDARI, nuota, SOLO_ACQUA, type Specie } from "../dati/specie.ts";
+import { BABY, LEGGENDARI, nuota, SOLO_ACQUA, tipiVeri, type Specie } from "../dati/specie.ts";
 import { efficacia } from "../dati/tipi.ts";
 import { analizzaFamiglie, tettoForza, type Famiglie } from "./famiglie.ts";
 import { curvaSelvatici, scala } from "./livelli.ts";
@@ -51,6 +51,8 @@ interface Contesto {
   usi: Map<number, number>;
   /** Tipo della prossima palestra e famiglie utili già messe in questo tratto. */
   palestra: { tipo: number; utili: Set<number> } | null;
+  /** Tipo che questo incontro deve avere, se si può. */
+  tema?: number | null;
 }
 
 /**
@@ -115,8 +117,9 @@ export function generaPercorsi(
 
     const famiglieQui = new Set<number>();
     const scelte = new Map<number, number>();
+    const delTema = o.tema === null || o.percorsi < 3 ? undefined : postoDelTema(daCambiare);
     for (const [chiave, incontro] of daCambiare) {
-      const nuovo = sostituto(incontro, famiglieQui, contesto, caso);
+      const nuovo = sostituto(incontro, famiglieQui, chiave === delTema ? { ...contesto, tema: o.tema } : contesto, caso);
       scelte.set(chiave, nuovo);
       famiglieQui.add(contesto.famiglie.famiglia[nuovo]!);
       contesto.usi.set(nuovo, (contesto.usi.get(nuovo) ?? 0) + 1);
@@ -133,6 +136,12 @@ export function generaPercorsi(
     zone.push({ zona, cambi: [...scelte].map(([k, a]) => ({ da: k >> 1, a, acqua: k % 2 === 1 })) });
   });
   return zone.sort((a, b) => a.zona - b.zona);
+}
+
+/** Sfida "un solo tipo": l'incontro della zona che avrà quel tipo. Meglio sulla terraferma e facile da trovare. */
+function postoDelTema(incontri: ReadonlyMap<number, Incontro>): number | undefined {
+  const voto = (i: Incontro) => (i.premio ? 8 : 0) + (i.acqua ? 4 : 0) + (i.insolita ? 2 : 0);
+  return [...incontri].sort(([, a], [, b]) => voto(a) - voto(b) || a.livello - b.livello)[0]?.[0];
 }
 
 interface Incontro {
@@ -154,7 +163,7 @@ function sePossibile(elenco: Specie[], criterio: (s: Specie) => boolean): Specie
 
 function sostituto(
   { originale, livello, rara, insolita, acqua, premio }: Incontro, famiglieQui: ReadonlySet<number>,
-  { opzioni, pool, famiglie, usi, palestra }: Contesto, caso: Casuale,
+  { opzioni, pool, famiglie, usi, palestra, tema: voluto = null }: Contesto, caso: Casuale,
 ): number {
   const usata = (s: Specie) => usi.get(s.id) ?? 0;
   // Regole irrinunciabili: stadio evolutivo e forza adatti al livello.
@@ -164,9 +173,10 @@ function sostituto(
   const nelPosto = sePossibile(possibili, (s) => (acqua ? nuota(s) : !SOLO_ACQUA.has(s.id)));
   // Ditto, Eevee, gli starter… solo come sorprese, e non nei primissimi percorsi.
   const specialiAmmessi = opzioni.percorsi === 5 || (insolita && livello >= LIVELLO_SPECIALI);
-  const adatte = sePossibile(nelPosto, (s) => specialiAmmessi || !famiglie.speciali.has(s.id));
+  const normali = sePossibile(nelPosto, (s) => specialiAmmessi || !famiglie.speciali.has(s.id));
+  const adatte = voluto === null ? normali : sePossibile(normali, (s) => s.tipi.includes(voluto));
   // Nei livelli 2 e 3 la zona mantiene il suo tema. In acqua il tema è l'acqua stessa.
-  const aTema = (s: Specie) => opzioni.percorsi === 4 || opzioni.percorsi === 5 || acqua || s.tipi.some((t) => originale.tipi.includes(t));
+  const aTema = (s: Specie) => opzioni.percorsi === 4 || opzioni.percorsi === 5 || acqua || s.tipi.some((t) => tipiVeri(originale).includes(t));
   const nuovaFamiglia = (s: Specie) => !famiglieQui.has(famiglie.famiglia[s.id]!);
 
   if (premio) {
@@ -174,7 +184,7 @@ function sostituto(
     const meno = Math.min(...gemme.map(usata));
     if (gemme.length > 0) return caso.scegli(gemme.filter((s) => usata(s) === meno)).id;
   }
-  if (rara && opzioni.percorsi >= 3 && livello >= 8 && livello <= 40 && caso.numero() < PROBABILITA_GEMMA) {
+  if (rara && voluto === null && opzioni.percorsi >= 3 && livello >= 8 && livello <= 40 && caso.numero() < PROBABILITA_GEMMA) {
     const gemme = adatte.filter(
       (s) => famiglie.gemme.has(s.id) && aTema(s) && nuovaFamiglia(s) && usata(s) === 0,
     );

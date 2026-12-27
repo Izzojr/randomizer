@@ -124,15 +124,17 @@ export interface Partita {
   squadra: number[]; borsaPiena: boolean; mt: number[]; bandiera: boolean; registro: string[];
   /** Quanti Pokémon lascia chi gioca quando si apre il Box. */
   deposita?: number;
+  /** Risposta alle domande, segni della partita e strumento usato, per il Box sempre a portata di mano. */
+  risponde?: "si" | "no"; segni?: number[]; strumento?: number;
 }
 /** Comandi che in HeartGold e SoulSilver hanno un altro numero, con quello di Sinnoh. */
 const DA_JOHTO: Record<number, number> = {
   0x29: 0x28, 0x2d: 0x2c, 0x32: 0x31, 0x35: 0x34, 0x7f: 0x7d, 0x89: 0x96, 0xbe: 0xcd, 0xca: 0xda, 0x14c: 0x177,
-  0x9e: 0xab, 0x96: 0xa1, 0xae: 0xbc, 0xaf: 0xbd,
+  0x9e: 0xab, 0x96: 0xa1, 0xae: 0xbc, 0xaf: 0xbd, 0x3f: 0x3e,
 };
 /** Esegue uno script dalla posizione indicata fino alla fine, come farebbe il gioco. Accetta anche quelli veri. */
 export function esegui(script: Uint8Array, inizio: number, stato: Partita, johto = false): Partita {
-  const memoria = new Map<number, number>();
+  const memoria = new Map<number, number>([[0x8000, stato.strumento ?? 0]]);
   const vale = (n: number) => (n >= 0x4000 ? memoria.get(n) ?? 0 : n);
   let [pos, uguali, buio] = [inizio, false, false];
   const parola = () => { pos += 2; return u16(script, pos - 2); };
@@ -154,11 +156,16 @@ export function esegui(script: Uint8Array, inizio: number, stato: Partita, johto
       stato.registro.push(consegna ? "mt" : "borsa piena");
     } else if (comando === 0x16) pos = arrivo();
     else if (comando === 0x1c) {
-      if (ottetto() !== 1) throw new Error("condizione inattesa");
+      const se = ottetto();
+      if (se !== 1 && se !== 5) throw new Error("condizione inattesa");
       const dove = arrivo();
-      if (uguali) pos = dove;
+      if (uguali === (se === 1)) pos = dove;
     } else if (comando === 0x1e) { parola(); stato.bandiera = true; }
     else if (comando === 0x28) { const dove = parola(); memoria.set(dove, parola()); }
+    else if (comando === 0x20) uguali = (stato.segni ?? []).includes(parola());
+    else if (comando === 0x3e) memoria.set(parola(), stato.risponde === "si" ? 0 : 1);
+    else if (comando === 0x20a) { parola(); stato.registro.push("cercasfide"); }
+    else if (comando === 0x49) parola();
     else if (comando === 0x2c) stato.registro.push(`riga ${ottetto()}`);
     else if (comando === 0x4e) stato.registro.push(`musica ${parola().toString(16)}`);
     else if (comando === 0x7d) { pos += 4; memoria.set(parola(), stato.borsaPiena ? 0 : 1); }
@@ -177,12 +184,13 @@ export function esegui(script: Uint8Array, inizio: number, stato: Partita, johto
       if (modo !== 6 || velocita !== 1 || colore !== 0) throw new Error("dissolvenza inattesa");
       buio = verso === 0;
     } else if (comando === 0xab) {
-      if (!buio || ottetto() !== 0) throw new Error("il Box si apre a schermo nero, per depositare");
+      const modo = ottetto();
+      if (!buio || (modo !== 0 && modo !== 2)) throw new Error("il Box si apre a schermo nero");
       stato.squadra.splice(0, stato.deposita ?? 0);
       stato.registro.push("box");
     } else if (comando === 0x34) stato.registro.push("chiude");
     else if (comando === 0x61) stato.registro.push("libera");
-    else if (![0x31, 0x4f, 0x2ca, 0xa1, 0xbd].includes(comando)) throw new Error(`comando ${comando.toString(16)} in ${pos - 2}`);
+    else if (![0x31, 0x4f, 0x2ca, 0xa1, 0xbd, 0x60, 601, 711].includes(comando)) throw new Error(`comando ${comando.toString(16)} in ${pos - 2}`);
   }
   throw new Error("lo script non finisce");
 }

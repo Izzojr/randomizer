@@ -27,6 +27,7 @@ export function scegliRegali(
       .filter((s) => s.forza <= tettoForza(livello));
     let scelte = [...new Set(cresciute)];
     for (const criterio of [
+      ...(o.tema === null ? [] : [(s: Specie) => s.tipi.includes(o.tema!)]),
       (s: Specie) => !trovabili.has(famiglie.famiglia[s.id]),
       (s: Specie) => prossimoTipo === null || utileContro(s, prossimoTipo),
     ]) {

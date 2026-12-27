@@ -32,18 +32,21 @@ export function voceCompressa(voce: Uint8Array, lunghezza: number): Byte {
 
 /**
  * Cambia il codice di un overlay senza spostarlo. Null se `cambia` non trova quello che cerca o se il
- * risultato, ricompresso, non entra più al suo posto.
+ * risultato, ricompresso, non entra più al suo posto. `fatte`: modifiche già pronte, da cui ripartire.
  */
 export async function cambiaOverlay(
   rom: Rom, numero: number, cambia: (codice: Byte) => Byte | null,
+  fatte?: { modifiche: ReadonlyMap<number, Byte>; altri: readonly Pezzo[] },
 ): Promise<{ id: number; dati: Byte; voce: Pezzo } | null> {
-  const { inizio, voce } = await voceOverlay(rom, numero);
+  const { inizio, voce: originale } = await voceOverlay(rom, numero);
+  const voce = fatte?.altri.find((p) => p.inizio === inizio)?.dati ?? originale;
   const id = idFile(voce);
-  const vecchio = await leggiFile(rom, id);
+  const { inizio: da, fine } = rom.fat[id]!;
+  const vecchio = fatte?.modifiche.get(id) ?? await leggiFile(rom, id);
   const compresso = overlayCompresso(voce);
   const nuovo = cambia(compresso ? apriBlz(vecchio) : vecchio.slice());
   if (!nuovo) return null;
   const dati = compresso ? chiudiBlz(nuovo) : nuovo;
-  if (dati.length > vecchio.length + await margine(rom, rom.fat[id]!.fine)) return null;
+  if (dati.length > fine - da + await margine(rom, fine)) return null;
   return { id, dati, voce: { inizio, dati: compresso ? voceCompressa(voce, dati.length) : voce } };
 }

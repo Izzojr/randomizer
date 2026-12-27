@@ -102,10 +102,10 @@ const ARCHIVI = {
   statistiche: "a/0/0/2", esperienza: "a/0/0/3", mosse: "a/0/1/1", testi: "a/0/2/7", mosseApprese: "a/0/3/3", evoluzioni: "a/0/3/4",
   allenatori: "a/0/5/5", squadre: "a/0/5/6",
 };
-/** Numeri dei file di testo: specie, allenatori, classi, mosse, strumenti, luoghi, scelta iniziale. */
-type Testi = readonly [number, number, number, number, number, number, number];
+/** Numeri dei file di testo: specie, allenatori, classi, mosse, strumenti, luoghi, scelta iniziale, abilità. */
+type Testi = readonly [number, number, number, number, number, number, number, number];
 const TESTI: Record<string, Testi> = {
-  J: [232, 719, 720, 739, 219, 272, 188], K: [233, 723, 724, 743, 220, 274, 189], altre: [237, 729, 730, 750, 222, 279, 190],
+  J: [232, 719, 720, 739, 219, 272, 188, 711], K: [233, 723, 724, 743, 220, 274, 189, 715], altre: [237, 729, 730, 750, 222, 279, 190, 720],
 };
 /** Nel codice principale, decompresso: tabella delle mappe e indirizzo dell'elenco dei negozi. */
 const CODICE: Record<string, readonly [mappe: number, negozi: number]> = {
@@ -128,14 +128,14 @@ const LINGUE = [
 ] as const;
 
 export const PROFILI_JOHTO: ProfiloQuarta[] = GIOCHI.flatMap((gioco) => LINGUE.map(([lettera, lingua]) => {
-  const [specie, allenatori, classi, mosse, strumenti, luoghi, scelta] = TESTI[lettera] ?? TESTI["altre"]!;
+  const [specie, allenatori, classi, mosse, strumenti, luoghi, scelta, abilita] = TESTI[lettera] ?? TESTI["altre"]!;
   const [tabella, puntatore] = gioco.codice[lettera]!;
   return {
     generazione: 4 as const, regione: "johto" as const, codice: gioco.prefisso + lettera, nome: `Pokémon Versione ${gioco.nome} (${lingua})`,
     lingua, stato: "sperimentale" as const,
     archivi: { ...ARCHIVI, selvatici: gioco.selvatici }, script: "a/0/1/2",
     starter: { overlay: 61, testo: scelta },
-    testi: { specie, strumenti, mosse, luoghi, allenatori, classi },
+    testi: { specie, strumenti, mosse, luoghi, allenatori, classi, abilita },
     limiti: LIMITI, tappe: [...JOHTO, ...KANTO],
     bolli: true,
     mappe: { tabella, elenco: "fielddata/maptable/mapname.bin", byteNome: 1 as const },

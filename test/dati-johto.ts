@@ -173,7 +173,7 @@ export function romJohto(profilo: ProfiloQuarta, { margine = 2000, alberi = albe
   const { record, squadre } = squadreJohto();
   const nomi: Record<keyof ProfiloQuarta["testi"], string[]> = {
     specie: elenco(496, "SPECIE"), strumenti: elenco(536, "Strumento"), mosse: elenco(468, "Mossa"),
-    luoghi: elenco(130, "Luogo"), allenatori: elenco(ALLENATORI, "Tizio"), classi: elenco(105, "Classe"),
+    luoghi: elenco(130, "Luogo"), allenatori: elenco(ALLENATORI, "Tizio"), classi: elenco(105, "Classe"), abilita: elenco(124, "Dote"),
   };
   if (pietra) nomi.strumenti[84] = pietra;
   const testi: Byte[] = Array.from({ length: 760 }, () => new Uint8Array(4));

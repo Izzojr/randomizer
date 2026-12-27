@@ -289,6 +289,21 @@
       "trappole": "trappole. I tuoi Pokémon si fanno male ogni volta che entrano in campo.",
       "logoramento": "logoramento. Avvelena, si cura e aspetta che tu finisca le forze.",
       "potenziamento": "potenziamenti. Usa mosse come Danzaspada o Congiura: non lasciargli turni liberi."
+    },
+    "novita": {
+      "comodita": "COMODITÀ ATTIVE: {elenco}.",
+      "comoBox": "Come si apre il Box: {testo}",
+      "scambi": "SCAMBI CON I PERSONAGGI",
+      "scambio": "Per {chiesto} ora ricevi {dato} (prima {prima}).",
+      "scambioNuovo": "Per {chiesto} ora ricevi {dato} (prima chiedeva {chiestoPrima} e dava {prima}).",
+      "scambiNomi": "Qualche dialogo potrebbe ancora nominare i Pokémon di prima.",
+      "oggetti": "OGGETTI A TERRA CAMBIATI: {quanti}. Quelli che servono alla storia sono rimasti al loro posto.",
+      "mt": "MT SPOSTATE (dove prima c'era una, ora c'è l'altra)",
+      "sigla": "MT",
+      "identita": "TIPI E ABILITÀ DI OGNI POKÉMON",
+      "soloTipi": "TIPI DI OGNI POKÉMON",
+      "soloAbilita": "ABILITÀ DI OGNI POKÉMON",
+      "numeroAbilita": "abilità n. {id}"
     }
   },
   "aggiunte": "Squadre più numerose",
@@ -519,6 +534,21 @@
           "sinnoh johto": "Bacche, strumenti da lotta e Caramelle Rare, al posto di messaggi e Ball speciali.",
           "unima": "Bacche, pietre, strumenti da lotta e Caramelle Rare.",
           "unima2": "Bacche, pietre, strumenti da lotta e Caramelle Rare. Nei Meandri Nascosti trovi oggetti da rivendere."
+        }
+      },
+      "box": {
+        "titolo": "Box sempre con te",
+        "voci": {
+          "sinnoh": "Premi Y senza strumenti registrati e si apre il Box.",
+          "johto": "Parla al Pokémon che ti segue e ti chiede se aprire il Box.",
+          "unima unima2": "Non ancora: qui il tasto Y funziona in un altro modo e ci stiamo lavorando. 🔧"
+        }
+      },
+      "comodita": {
+        "titolo": "Comodità",
+        "voci": {
+          "sinnoh johto": "Le puoi accendere tutte, comprese MT infinite e barre dei PS veloci.",
+          "unima unima2": "MT infinite e barre dei PS veloci ci sono già. Le altre si accendono, tranne il Box."
         }
       },
       "prove": {
@@ -912,5 +942,77 @@
     "Ghiaccio",
     "Drago",
     "Buio"
-  ]
+  ],
+  "novita": {
+    "comodita": {
+      "titolo": "Comodità",
+      "aiuto": "Meno attese e meno fastidi. La sfida resta la stessa. 🛋️"
+    },
+    "sorprese": {
+      "titolo": "Più sorprese",
+      "aiuto": "Per chi con l'erba alta non ne ha abbastanza. 🎲"
+    },
+    "accese": "Attive: {quante}",
+    "nessuna": "Nessuna",
+    "giaCosi": "In questo gioco è già così, senza toccare niente. 😎",
+    "nonAncora": "Qui non si può ancora: per ora c'è in Diamante, Perla, Platino, HeartGold e SoulSilver.",
+    "mancate": "In questa ROM non è stato possibile aggiungere: {elenco}. Il resto c'è tutto.",
+    "voci": {
+      "mn": {
+        "nome": "MN dimenticabili",
+        "testo": "Le mosse MN si cancellano come tutte le altre. Basta non dimenticare Surf su un'isola. 🏝️"
+      },
+      "mt": {
+        "nome": "MT infinite",
+        "testo": "Ogni MT si usa quante volte vuoi, senza consumarsi. 💿"
+      },
+      "corsa": {
+        "nome": "Corsa dall'inizio",
+        "testo": "Corri da subito, senza aspettare le Scarpe da Corsa. 👟"
+      },
+      "testi": {
+        "nome": "Testi istantanei",
+        "testo": "I dialoghi compaiono tutti insieme, non una lettera alla volta. ⚡"
+      },
+      "barre": {
+        "nome": "Barre dei PS veloci",
+        "testo": "In lotta i PS scendono e risalgono in un attimo. ❤️"
+      },
+      "uova": {
+        "nome": "Uova rapide",
+        "testo": "Si schiudono dopo una breve passeggiata. 🥚"
+      },
+      "box": {
+        "nome": "Box sempre con te",
+        "testo": "Apri il Box anche in mezzo a una grotta. 📦"
+      },
+      "scambi": {
+        "nome": "Scambi a sorpresa",
+        "testo": "Chi ti propone uno scambio ti dà un Pokémon diverso, forte più o meno come quello originale. 🤝"
+      },
+      "oggetti": {
+        "nome": "Oggetti a terra casuali",
+        "testo": "Per terra trovi altro, di valore simile. Quello che serve alla storia resta al suo posto. 🎁"
+      },
+      "abilita": {
+        "nome": "Abilità casuali",
+        "testo": "Ogni famiglia di Pokémon ha abilità nuove. Le trovi tutte nelle istruzioni. 🧠"
+      },
+      "tipi": {
+        "nome": "Tipi casuali",
+        "testo": "Un Magikarp di tipo Fuoco? Può succedere. Studia bene le istruzioni. 🔥"
+      }
+    },
+    "aprireIlBox": {
+      "sinnoh": "Premi Y senza nessuno strumento registrato e si apre il Box, anche in mezzo a una grotta. 📦",
+      "johto": "Parla al Pokémon che ti segue: ti chiede se vuoi aprire il Box. 📦"
+    },
+    "tema": {
+      "titolo": "Sfida: un solo tipo",
+      "nessuno": "Tutti i tipi",
+      "aiuto": "In squadra solo Pokémon di quel tipo: rispettarlo sta a te. Con i selvatici da «A tema» in su ne trovi uno in quasi ogni zona. 🎯",
+      "regola": "Un solo tipo: {tipo}",
+      "testo": "In squadra solo Pokémon di tipo {tipo}. Il primo che ricevi va bene comunque, finché non ne trovi uno giusto. 🎯"
+    }
+  }
 }

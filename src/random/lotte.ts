@@ -2,7 +2,7 @@ import { scriviU16, u16, type Byte } from "../core/binario.ts";
 import type { Narc } from "../core/narc.ts";
 import { CON_MOSSE, CON_STRUMENTO, passo, postiSquadra } from "../dati/allenatori.ts";
 import type { DatiMosse } from "../dati/mosse.ts";
-import { BABY, LEGGENDARI, type Specie } from "../dati/specie.ts";
+import { BABY, LEGGENDARI, tipiVeri, type Specie } from "../dati/specie.ts";
 import { QUINTA, type Generazione } from "../giochi/generazioni.ts";
 import type { LimitiSquadre } from "../giochi/profili.ts";
 import {
@@ -82,7 +82,7 @@ const BACCACEDRO = 158;
 /** Il tipo comune a tutta la squadra, per chi è specializzato (es. i capipalestra). */
 export function tipoDiSquadra(squadra: readonly Specie[]): number | null {
   if (squadra.length < 2) return null;
-  return squadra[0]!.tipi.find((t) => squadra.every((s) => s.tipi.includes(t))) ?? null;
+  return tipiVeri(squadra[0]!).find((t) => squadra.every((s) => tipiVeri(s).includes(t))) ?? null;
 }
 
 interface Memoria extends MemoriaRivale {

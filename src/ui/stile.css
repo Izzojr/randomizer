@@ -405,7 +405,14 @@ select:disabled { opacity: 0.55; cursor: not-allowed; }
 .interruttore strong { margin: 0.2rem 0 0; }
 details { margin-top: 2rem; border-top: 2px solid var(--bordo); }
 summary { padding: 0.9rem 0; font-size: 1.3rem; font-weight: 700; cursor: pointer; }
+details + details { margin-top: 0; }
+summary small { margin-left: 0.4rem; font-size: 1rem; font-weight: 600; color: var(--scelto); }
 details .campi { margin-top: 0.5rem; }
+details > p + .campi { margin-top: 1.2rem; }
+details[open] { padding-bottom: 1.5rem; }
+/* Interruttori che in questo gioco non servono o non si possono ancora usare. */
+.interruttore:has(:disabled) { cursor: default; }
+.interruttore :disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* I passi: sotto il pollice, sempre visibili */
 .barra {

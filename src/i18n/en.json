@@ -289,6 +289,21 @@
       "trappole": "entry hazards. Your Pokémon get hurt every time they enter the battle.",
       "logoramento": "stalling. It poisons you, heals itself and waits for you to run out of strength.",
       "potenziamento": "stat boosts. It uses moves such as Swords Dance or Nasty Plot: don't give it free turns."
+    },
+    "novita": {
+      "comodita": "COMFORTS TURNED ON: {elenco}.",
+      "comoBox": "How to open your Boxes: {testo}",
+      "scambi": "IN-GAME TRADES",
+      "scambio": "For {chiesto} you now get {dato} (it was {prima}).",
+      "scambioNuovo": "For {chiesto} you now get {dato} (it used to ask for {chiestoPrima} and give {prima}).",
+      "scambiNomi": "Some dialogue may still mention the previous Pokémon.",
+      "oggetti": "ITEMS ON THE GROUND CHANGED: {quanti}. The ones the story needs are still in their place.",
+      "mt": "MOVED TMs (where one used to be, now there's the other)",
+      "sigla": "TM",
+      "identita": "TYPES AND ABILITIES OF EVERY POKÉMON",
+      "soloTipi": "TYPES OF EVERY POKÉMON",
+      "soloAbilita": "ABILITIES OF EVERY POKÉMON",
+      "numeroAbilita": "Ability no. {id}"
     }
   },
   "aggiunte": "Bigger teams",
@@ -519,6 +534,21 @@
           "sinnoh johto": "Berries, battle items and Rare Candies, instead of Mail and special Balls.",
           "unima": "Berries, stones, battle items and Rare Candies.",
           "unima2": "Berries, stones, battle items and Rare Candies. Hidden Grottoes hold items you can sell."
+        }
+      },
+      "box": {
+        "titolo": "Boxes always with you",
+        "voci": {
+          "sinnoh": "Press Y with no item registered and your Boxes open.",
+          "johto": "Talk to the Pokémon following you and it asks if you want to open your Boxes.",
+          "unima unima2": "Not yet: the Y button works differently here and we're working on it. 🔧"
+        }
+      },
+      "comodita": {
+        "titolo": "Comforts",
+        "voci": {
+          "sinnoh johto": "You can turn them all on, endless TMs and fast HP bars included.",
+          "unima unima2": "Endless TMs and fast HP bars are already there. You can turn on the others, except for the Boxes."
         }
       },
       "prove": {
@@ -912,5 +942,77 @@
     "Ice",
     "Dragon",
     "Dark"
-  ]
+  ],
+  "novita": {
+    "comodita": {
+      "titolo": "Comforts",
+      "aiuto": "Less waiting and less hassle. The challenge stays the same. 🛋️"
+    },
+    "sorprese": {
+      "titolo": "More surprises",
+      "aiuto": "For those who can't get enough from tall grass alone. 🎲"
+    },
+    "accese": "On: {quante}",
+    "nessuna": "None",
+    "giaCosi": "This game already works like this, no changes needed. 😎",
+    "nonAncora": "Not possible here yet: for now it's in Diamond, Pearl, Platinum, HeartGold and SoulSilver.",
+    "mancate": "In this ROM it wasn't possible to add: {elenco}. Everything else is there.",
+    "voci": {
+      "mn": {
+        "nome": "Forgettable HMs",
+        "testo": "HM moves can be deleted like any other. Just don't forget Surf on an island. 🏝️"
+      },
+      "mt": {
+        "nome": "Endless TMs",
+        "testo": "Use every TM as many times as you like, it never runs out. 💿"
+      },
+      "corsa": {
+        "nome": "Run from the start",
+        "testo": "Run right away, without waiting for the Running Shoes. 👟"
+      },
+      "testi": {
+        "nome": "Instant text",
+        "testo": "Dialogue appears all at once, not one letter at a time. ⚡"
+      },
+      "barre": {
+        "nome": "Fast HP bars",
+        "testo": "In battle, HP drops and refills in a flash. ❤️"
+      },
+      "uova": {
+        "nome": "Quick Eggs",
+        "testo": "They hatch after a short walk. 🥚"
+      },
+      "box": {
+        "nome": "Boxes always with you",
+        "testo": "Open your Boxes even in the middle of a cave. 📦"
+      },
+      "scambi": {
+        "nome": "Surprise trades",
+        "testo": "Whoever offers you a trade gives you a different Pokémon, about as strong as the original one. 🤝"
+      },
+      "oggetti": {
+        "nome": "Random items on the ground",
+        "testo": "You'll find something else on the ground, of similar value. Story items stay where they are. 🎁"
+      },
+      "abilita": {
+        "nome": "Random Abilities",
+        "testo": "Every Pokémon family has new Abilities. They're all in the guide. 🧠"
+      },
+      "tipi": {
+        "nome": "Random types",
+        "testo": "A Fire-type Magikarp? It could happen. Study the guide well. 🔥"
+      }
+    },
+    "aprireIlBox": {
+      "sinnoh": "Press Y with no item registered and your Boxes open, even in the middle of a cave. 📦",
+      "johto": "Talk to the Pokémon following you: it asks if you want to open your Boxes. 📦"
+    },
+    "tema": {
+      "titolo": "Challenge: one type only",
+      "nessuno": "All types",
+      "aiuto": "Only Pokémon of that type in your party: sticking to it is up to you. With wild Pokémon from “Themed” up, you'll find one in almost every area. 🎯",
+      "regola": "One type only: {tipo}",
+      "testo": "Only {tipo}-type Pokémon in your party. The first one you get is fine anyway, until you find the right one. 🎯"
+    }
+  }
 }

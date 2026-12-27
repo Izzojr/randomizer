@@ -1,6 +1,6 @@
 import { u16, u32, type Byte } from "../core/binario.ts";
 import { apriBlz, chiudiBlz } from "../core/compressione.ts";
-import { chiudiCodice, type Codice } from "../core/codice.ts";
+import { chiudiCodice, leggiCodice, type Codice } from "../core/codice.ts";
 import { ErroreRom } from "../core/errori.ts";
 import { ispeziona } from "../core/ispezione.ts";
 import { apriNarc, salvaNarc, type Narc } from "../core/narc.ts";
@@ -25,9 +25,12 @@ import { impara, leggiSpecie, type Specie } from "../dati/specie.ts";
 import {
   cambiaConsegna, cambiaNomeRivale, cambiaPunti, cambiaTipi, cambiaValigetta, cambiaVersi, patratVisto, trovaTipi, type Terna,
 } from "../dati/starter.ts";
-import { nomiDa } from "../dati/nomi.ts";
+import { linguaDeiTesti, nomiDa } from "../dati/nomi.ts";
 import { leggiTesto } from "../dati/testo.ts";
 import { generazioneDi, type Generazione } from "../giochi/generazioni.ts";
+import { mettiComodita, type EsitoComodita } from "./comodita.ts";
+import { mescolaIdentita, STATISTICHE_QUARTA, STATISTICHE_QUINTA, uovaRapide } from "./identita.ts";
+import { cambiaATerra, cambiaScambi, mettiBox, type AltriCambi } from "./altri-cambi.ts";
 import type { DatiStarter, NegoziNelCodice, Profilo, ProfiloQuarta, ProfiloQuinta, Regione } from "../giochi/profili.ts";
 import { componiAtlante, type Atlante } from "./atlante.ts";
 import { velocizzaEsperienza } from "./esperienza.ts";
@@ -35,7 +38,7 @@ import { senzaScambi, strumentiPerEvolvere, type EvoluzioneCambiata } from "./ev
 import { analizzaFamiglie } from "./famiglie.ts";
 import { luoghiPerTappa, preparaSfidanti } from "./giocatore.ts";
 import { generaLotte, tipoDiSquadra, type RiepilogoLotte } from "./lotte.ts";
-import { codiceDa, negoziRiforniti, type Opzioni } from "./opzioni.ts";
+import { codiceDa, negoziRiforniti, NOMI_EXTRA, type Extra, type Opzioni } from "./opzioni.ts";
 import { scegliRegali } from "./regali.ts";
 import { scegliStarter } from "./starter.ts";
 import { apriStoria, cambiaStarterQuarta, codiceEMappe, mettiRegaliQuarta, salvaStoria } from "./storia-quarta.ts";
@@ -87,10 +90,17 @@ export interface Riepilogo {
   nomi: string[] | null;
   strumenti: string[] | null;
   mosse: string[] | null;
+  abilita: string[] | null;
   /** Nome del luogo di ogni zona di incontri. */
   luoghi: Map<number, string>;
   /** Classe e nome di ogni allenatore, per esempio "Capopalestra Komor". */
   allenatori: Map<number, string>;
+  /** Comodità messe nella ROM e quelle che non è stato possibile mettere. */
+  comodita: EsitoComodita;
+  /** Scambi con i personaggi e oggetti a terra. */
+  altri: AltriCambi;
+  /** Tipi e abilità nuovi di ogni specie; vuoto se sono quelli del gioco. */
+  identita: { specie: number; tipi: number[]; abilita: number[] }[];
 }
 /** Le squadre degli allenatori prendono quasi tutto il tempo. */
 const [PRIMA_DELLE_LOTTE, DOPO_LE_LOTTE] = [0.1, 0.95];
@@ -111,11 +121,19 @@ export async function generaRom(
   const quinta = profilo.generazione === 5 ? profilo : null;
   const generazione = generazioneDi(profilo);
   const quarta = profilo.generazione === 4 ? { profilo, ...await codiceEMappe(rom, profilo) } : null;
-  const archivi = await apriArchivi(rom, profilo);
+  const forma = quinta ? STATISTICHE_QUINTA : STATISTICHE_QUARTA;
+  const nuoveIdentita = o.extra.includes("tipi") || o.extra.includes("abilita");
+  const archivi = await apriArchivi(rom, profilo, (statistiche, evoluzioni) => {
+    if (nuoveIdentita) mescolaIdentita(statistiche, evoluzioni, o, forma);
+    if (o.extra.includes("uova")) uovaRapide(statistiche, forma);
+    return nuoveIdentita || o.extra.includes("uova");
+  });
   const { statistiche, evoluzioni, incontri, record, squadre, esperienza, testi, mosseApprese, mosse } = archivi;
 
   // Le specie si leggono prima di toccare le evoluzioni: le scelte partono dai dati originali.
   const specie = leggiSpecie(statistiche, evoluzioni);
+  const vere = nuoveIdentita && archivi.statisticheVere ? leggiSpecie(archivi.statisticheVere, evoluzioni) : null;
+  if (vere && o.extra.includes("tipi")) specie.forEach((s, id) => { s.tipiOriginali = vere[id]!.tipi; });
   const famiglie = analizzaFamiglie(specie);
   const livelloDi = (id: number) => {
     const [scheda, squadra] = [record.file[id], squadre.file[id]];
@@ -250,8 +268,25 @@ export async function generaRom(
     arricchisciMeandri(meandri);
     modifiche.set(idMeandri, salvaNarc(meandri));
   }
-  if (quarta) {
-    const chiusi = chiudiCodice(quarta.codice, nelCodicePrincipale);
+  // Scambi, oggetti a terra e comodità partono da ciò che è già pronto: dividono con il resto script, testi e codice.
+  const contesto = { rom, profilo, o, specie, famiglie, testi, modifiche, codice: toccaCodice ? quarta?.codice ?? null : null };
+  const viaggioIntero = luoghi.flat(2);
+  const scambi = o.extra.includes("scambi")
+    ? await cambiaScambi(contesto, { selvatici: selvaticiIn(incontri), zone, viaggio: viaggioIntero, evitati: terna }) : null;
+  const aTerra = o.extra.includes("oggetti") ? await cambiaATerra(contesto, datiMosse) : null;
+  if (aTerra) nelCodicePrincipale.push(...aTerra.nelCodice);
+  // Il codice principale si apre solo se serve: è grande.
+  const codice = quarta?.codice ?? (o.extra.some((e) => e === "mn" || e === "testi" || e === "corsa") ? await leggiCodice(rom) : null);
+  const comodita = codice ? await mettiComodita(rom, profilo, codice, o.extra, modifiche, altri, toccaCodice)
+    : { fatte: [], mancate: [], nelCodice: [] };
+  if (o.extra.includes("uova")) comodita.fatte.push("uova");
+  if (o.extra.includes("box")) {
+    const box = await mettiBox(contesto, linguaDeiTesti(testi, profilo));
+    (box ? comodita.fatte : comodita.mancate).push("box");
+    comodita.nelCodice.push(...box ?? []);
+  }
+  if (codice) {
+    const chiusi = chiudiCodice(codice, [...nelCodicePrincipale, ...comodita.nelCodice]);
     if (!chiusi) return generaRom(blob, o, avanza, false);
     altri.push(...chiusi);
   }
@@ -305,14 +340,21 @@ export async function generaRom(
       nomi,
       strumenti,
       mosse: nomiMosse,
+      abilita: vere ? nomiDa(testi, profilo, "abilita") : null,
       luoghi: new Map([...numeriDeiLuoghi].flatMap(([zona, numeri]) => {
         const nome = numeri.map((n) => nomiDeiLuoghi?.[n]).filter(Boolean).join(" / ");
         return nome ? [[zona, nome]] : [];
       })),
       allenatori,
+      comodita: { fatte: inOrdine(comodita.fatte), mancate: inOrdine(comodita.mancate) },
+      altri: { scambi: scambi && { elenco: scambi.elenco, nomiVecchi: scambi.nomiVecchi }, oggetti: aTerra && { quanti: aTerra.quanti, mt: aTerra.mt } },
+      identita: vere ? specie.slice(1, generazione.ultimaSpecie + 1).filter((s) => s.forza > 0)
+        .map((s) => ({ specie: s.id, tipi: s.tipi, abilita: s.abilita })) : [],
     },
   };
 }
+
+const inOrdine = (extra: readonly Extra[]) => NOMI_EXTRA.filter((e) => extra.includes(e));
 
 function schierati(scheda: Byte | undefined, squadra: Byte | undefined): Schierato[] {
   if (!scheda || !squadra) return [];

@@ -97,7 +97,7 @@ interface ProfiloComune {
   /** "supportato" solo dopo una prova completa in emulatore con la ROM reale. */
   stato: "sperimentale" | "supportato";
   /** Numeri dei file con i nomi, dentro l'archivio dei testi. */
-  testi: { specie: number; strumenti: number; mosse: number; luoghi: number; allenatori: number; classi: number };
+  testi: { specie: number; strumenti: number; mosse: number; luoghi: number; allenatori: number; classi: number; abilita: number };
   limiti: LimitiSquadre;
   /** I boss della storia, in ordine di viaggio. */
   tappe: readonly Tappa[];
@@ -215,7 +215,7 @@ const SEGUITI = {
   archivi: {
     ...COMUNI, script: "a/0/5/6", allenatori: "a/0/9/1", squadre: "a/0/9/2", selvatici: "a/1/2/7",
   },
-  testi: { specie: 90, strumenti: 64, mosse: 403, luoghi: 109, allenatori: 382, classi: 383 },
+  testi: { specie: 90, strumenti: 64, mosse: 403, luoghi: 109, allenatori: 382, classi: 383, abilita: 374 },
   mappe: { percorso: "a/0/1/2", bit: 13 },
   limiti: LIMITI_SEGUITI,
   starter: {
@@ -260,7 +260,7 @@ const PRIMI = {
   archivi: {
     ...COMUNI, script: "a/0/5/7", allenatori: "a/0/9/2", squadre: "a/0/9/3", selvatici: "a/1/2/6",
   },
-  testi: { specie: 70, strumenti: 54, mosse: 203, luoghi: 89, allenatori: 190, classi: 191 },
+  testi: { specie: 70, strumenti: 54, mosse: 203, luoghi: 89, allenatori: 190, classi: 191, abilita: 182 },
   mappe: { percorso: "a/0/1/2", bit: 16 },
   limiti: LIMITI_PRIMI,
   starter: {

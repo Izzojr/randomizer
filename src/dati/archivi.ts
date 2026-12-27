@@ -23,6 +23,8 @@ export interface Archivi {
   incontri: Narc;
   /** Falso se le zone non sono nell'ordine che conosciamo: allora il viaggio si ricava dai livelli. */
   zoneNote: boolean;
+  /** Le statistiche del gioco originale, se `prepara` le ha cambiate. */
+  statisticheVere: Narc | null;
   /** File da scrivere nella ROM, di nuovo nella forma del gioco. */
   salva(): Map<number, Byte>;
 }
@@ -32,10 +34,16 @@ export async function apriArchivio(rom: Rom, percorso: string): Promise<[number,
   return [id, apriNarc(await leggiFile(rom, id))];
 }
 
-export async function apriArchivi(rom: Rom, profilo: Profilo): Promise<Archivi> {
+/**
+ * `prepara` può cambiare le statistiche (tipi, abilità, uova) nella forma del gioco, prima che tutto il resto le legga;
+ * restituisce vero se lo ha fatto.
+ */
+export async function apriArchivi(
+  rom: Rom, profilo: Profilo, prepara: (statistiche: Narc, evoluzioni: Narc) => boolean = () => false,
+): Promise<Archivi> {
   const apri = (nome: Exclude<NomeArchivio, "script">) => apriArchivio(rom, profilo.archivi[nome]);
   const [, testi] = await apri("testi");
-  const [, statistiche] = await apri("statistiche");
+  const [idStatistiche, statistiche] = await apri("statistiche");
   const [idEsperienza, esperienza] = await apri("esperienza");
   const [, mosseApprese] = await apri("mosseApprese");
   const [idEvoluzioni, evoluzioni] = await apri("evoluzioni");
@@ -43,12 +51,15 @@ export async function apriArchivi(rom: Rom, profilo: Profilo): Promise<Archivi> 
   const [idRecord, record] = await apri("allenatori");
   const [idSquadre, squadre] = await apri("squadre");
   const [idIncontri, incontri] = await apri("selvatici");
-  const daSalvare = (elenco: readonly (readonly [number, Narc])[]) => new Map(elenco.map(([id, narc]) => [id, salvaNarc(narc)]));
+  const vere: Narc = { ...statistiche, file: [...statistiche.file] };
+  const cambiate = prepara(statistiche, evoluzioni);
+  const daSalvare = (elenco: readonly (readonly [number, Narc])[]) => (
+    new Map([...elenco, ...(cambiate ? [[idStatistiche, statistiche] as const] : [])].map(([id, narc]) => [id, salvaNarc(narc)])));
 
   if (profilo.generazione === 5) {
     const dati = { testi, statistiche, esperienza, mosseApprese, evoluzioni, mosse, record, squadre, incontri };
     return {
-      ...dati, zoneNote: true,
+      ...dati, zoneNote: true, statisticheVere: cambiate ? vere : null,
       salva: () => daSalvare([
         [idEvoluzioni, dati.evoluzioni], [idIncontri, dati.incontri], [idRecord, dati.record], [idSquadre, dati.squadre], [idEsperienza, dati.esperienza],
       ]),
@@ -64,7 +75,7 @@ export async function apriArchivi(rom: Rom, profilo: Profilo): Promise<Archivi> 
     incontri: traduciIncontri(incontri, inutili, forma),
   };
   return {
-    ...dati, zoneNote,
+    ...dati, zoneNote, statisticheVere: cambiate ? traduciStatistiche(vere) : null,
     salva: () => daSalvare([
       [idEvoluzioni, riportaEvoluzioni(evoluzioni, dati.evoluzioni)],
       [idIncontri, riportaIncontri(incontri, dati.incontri, inutili, forma)],

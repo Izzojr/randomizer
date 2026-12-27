@@ -5,8 +5,8 @@ import { leggiIcone, type Icone } from "../dati/icone.ts";
 import type { Atlante } from "./atlante.ts";
 import { generaRom } from "./genera.ts";
 import { linkPartita, SITO } from "./invito.ts";
-import type { Opzioni } from "./opzioni.ts";
-import { testoBoss, testoRiepilogo } from "./riepilogo.ts";
+import type { Extra, Opzioni } from "./opzioni.ts";
+import { mancate, testoBoss, testoRiepilogo } from "./riepilogo.ts";
 
 export interface Richiesta {
   file: Blob;
@@ -15,7 +15,7 @@ export interface Richiesta {
 export interface Istruzioni { riepilogo: string; boss: string }
 export type Risposta =
   | { percento: number }
-  | { ok: true; rom: Blob; istruzioni: Record<Lingua, Istruzioni>; codice: string; gioco: string; atlante: Atlante; icone: Icone | null }
+  | { ok: true; rom: Blob; istruzioni: Record<Lingua, Istruzioni>; codice: string; gioco: string; atlante: Atlante; icone: Icone | null; mancate: Extra[] }
   | { ok: false; errore: string };
 
 self.onmessage = async ({ data }: MessageEvent<Richiesta>) => {
@@ -32,7 +32,7 @@ self.onmessage = async ({ data }: MessageEvent<Richiesta>) => {
     const link = linkPartita(SITO, profilo.codice, riepilogo.codice);
     const scrivi = (lingua: Lingua) => ({ riepilogo: testoRiepilogo(riepilogo, lingua, link), boss: testoBoss(riepilogo, lingua) });
     risposta = {
-      ok: true, rom, codice: riepilogo.codice, gioco: profilo.codice, istruzioni: { it: scrivi("it"), en: scrivi("en") }, atlante, icone,
+      ok: true, rom, codice: riepilogo.codice, gioco: profilo.codice, istruzioni: { it: scrivi("it"), en: scrivi("en") }, atlante, icone, mancate: mancate(riepilogo),
     };
   } catch (errore) {
     console.error(errore);

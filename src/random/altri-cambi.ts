@@ -1,0 +1,128 @@
+// Scambi con i personaggi e oggetti a terra: apre gli archivi (già cambiati dal resto della creazione), usa i generatori e
+// rimette tutto al suo posto. Se qualcosa non è come previsto, quella parte del gioco resta originale.
+import { scriviU16, u32, type Byte } from "../core/binario.ts";
+import type { Codice } from "../core/codice.ts";
+import { ErroreRom } from "../core/errori.ts";
+import { apriNarc, salvaNarc, type Narc } from "../core/narc.ts";
+import { leggiFile, type Rom } from "../core/nds.ts";
+import { puoCrescere, type Pezzo } from "../core/patch.ts";
+import { cercasfideConBox, compagnoConBox, tastoConBox } from "../dati/box-ovunque.ts";
+import type { DatiMosse } from "../dati/mosse.ts";
+import { leggiOggetti, scriviOggetti } from "../dati/oggetti.ts";
+import { cambiaDialoghi, leggiScambi, scriviScambio, siPuoCambiare, type Scambio } from "../dati/scambi.ts";
+import type { Specie } from "../dati/specie.ts";
+import { leggiTesto } from "../dati/testo.ts";
+import { righeQuarta, senzaFine } from "../dati/testo-quarta.ts";
+import { generazioneDi } from "../giochi/generazioni.ts";
+import { oggettiDi, scambiDi } from "../giochi/luoghi-nascosti.ts";
+import type { Profilo } from "../giochi/profili.ts";
+import type { Famiglie } from "./famiglie.ts";
+import { mescolaOggetti, type MtSpostata } from "./oggetti.ts";
+import type { Opzioni } from "./opzioni.ts";
+import { mescolaScambi } from "./scambi.ts";
+
+export interface AltriCambi {
+  /** Null se spenti, vuoto se in questa ROM non è stato possibile. */
+  scambi: { elenco: { prima: Scambio; dopo: Scambio }[]; nomiVecchi: boolean } | null;
+  oggetti: { quanti: number; mt: MtSpostata[] } | null;
+}
+export interface Banco {
+  rom: Rom; profilo: Profilo; o: Opzioni; specie: readonly Specie[]; famiglie: Famiglie; testi: Narc;
+  /** File già pronti per la ROM: si aggiorna qui. */
+  modifiche: Map<number, Byte>;
+  /** Codice principale; serve solo nella quarta generazione. */
+  codice: Codice | null;
+}
+
+/** Un archivio com'è adesso, con le modifiche già fatte; null se manca o se ha un'altra forma. */
+async function apriAdesso({ rom, modifiche }: Pick<Banco, "rom" | "modifiche">, percorso: string): Promise<[number, Narc] | null> {
+  const id = rom.percorsi.get(percorso);
+  if (id === undefined) return null;
+  try {
+    return [id, apriNarc(modifiche.get(id) ?? await leggiFile(rom, id))];
+  } catch (e) {
+    if (e instanceof ErroreRom) return null;
+    throw e;
+  }
+}
+const scriptDi = (profilo: Profilo) => (profilo.generazione === 5 ? profilo.archivi.script : profilo.script);
+/** Attacco che all'inizio del gioco sarebbe troppo. */
+const POTENZA_FORTE = 80;
+
+export async function cambiaATerra(banco: Banco, mosse: DatiMosse): Promise<NonNullable<AltriCambi["oggetti"]> & { nelCodice: Pezzo[] }> {
+  const niente = { quanti: 0, mt: [], nelCodice: [] };
+  const { profilo, codice, o, modifiche } = banco;
+  const aperto = await apriAdesso(banco, scriptDi(profilo));
+  const posti = aperto && leggiOggetti(aperto[1], codice?.dati ?? null, oggettiDi(profilo.codice));
+  if (!posti) return niente;
+  const [id, script] = aperto;
+  const forte = (mt: number) => mosse.mossa(mosse.mt[mt] ?? 0).potenza >= POTENZA_FORTE;
+  const cambiati = mescolaOggetti(posti, profilo.generazione, o.seme, forte);
+  const nascosti = scriviOggetti(script, posti);
+  modifiche.set(id, salvaNarc(script));
+  return {
+    quanti: cambiati.quanti, mt: cambiati.mt.map((x) => ({ ...x, mossa: mosse.mt[x.a] ?? 0 })),
+    nelCodice: codice ? nascosti.map((p) => {
+      const dati = new Uint8Array(2);
+      scriviU16(dati, 0, p.id);
+      return { inizio: codice.inizio + p.pos, dati };
+    }) : [],
+  };
+}
+
+/**
+ * Il Box sempre a portata di mano. Restituisce le modifiche al codice principale, oppure null se in questa ROM non si può:
+ * nella quinta generazione non è ancora possibile.
+ */
+export async function mettiBox(banco: Banco, lingua: string): Promise<Pezzo[] | null> {
+  const { rom, profilo, codice, modifiche } = banco;
+  if (profilo.generazione === 5 || !codice) return null;
+  const script = await apriAdesso(banco, profilo.script);
+  if (!script) return null;
+  if (profilo.regione === "sinnoh") {
+    const ritocchi = tastoConBox(codice.dati, u32(rom.intestazione, 0x28));
+    if (!ritocchi || !cercasfideConBox(script[1])) return null;
+    modifiche.set(script[0], salvaNarc(script[1]));
+    return ritocchi.map(([pos, dati]) => ({ inizio: codice.inizio + pos, dati: dati as Byte }));
+  }
+  const testi = await apriAdesso(banco, profilo.archivi.testi);
+  if (!testi || !compagnoConBox(codice.dati, script[1], testi[1], lingua)) return null;
+  const pronti = salvaNarc(testi[1]);
+  if (!await puoCrescere(rom, testi[0], pronti.length)) return null;
+  modifiche.set(script[0], salvaNarc(script[1]));
+  modifiche.set(testi[0], pronti);
+  return [];
+}
+
+export async function cambiaScambi(
+  banco: Banco, contorno: Omit<Parameters<typeof mescolaScambi>[4], "tema">,
+): Promise<NonNullable<AltriCambi["scambi"]>> {
+  const niente = { elenco: [], nomiVecchi: false };
+  const { rom, profilo, o, specie, famiglie, testi, modifiche } = banco;
+  const dove = scambiDi(profilo.codice);
+  const aperto = await apriAdesso(banco, dove.archivio);
+  if (!aperto) return niente;
+  const [id, archivio] = aperto;
+  const conScript = dove.script.length > 0 ? await apriAdesso(banco, scriptDi(profilo)) : null;
+  const script = conScript?.[1] ?? null;
+  const scambi = leggiScambi(archivio, dove, generazioneDi(profilo).ultimaSpecie)?.filter((s) => siPuoCambiare(script, dove, s));
+  if (!scambi?.length) return niente;
+  const cambi = mescolaScambi(scambi, specie, famiglie, o.seme, { ...contorno, tema: o.tema });
+  for (const { prima, dopo } of cambi) scriviScambio(archivio, script, dove, prima, dopo);
+  modifiche.set(id, salvaNarc(archivio));
+  if (conScript) modifiche.set(conScript[0], salvaNarc(conScript[1]));
+  // Nero e Bianco prendono i nomi dal numero del Pokémon, che negli script è già cambiato.
+  if (dove.dialoghi.length === 0) return { elenco: cambi, nomiVecchi: false };
+
+  const quinta = profilo.generazione === 5;
+  const elencoNomi = testi.file[profilo.testi.specie];
+  const nomi = !elencoNomi ? null : quinta ? leggiTesto(elencoNomi).map((r) => [...r].map((c) => c.charCodeAt(0))) : righeQuarta(elencoNomi)?.map(senzaFine);
+  const storia = await apriAdesso(banco, quinta ? profilo.regali.storia : profilo.archivi.testi);
+  if (!nomi || !storia) return { elenco: cambi, nomiVecchi: true };
+  const { file, trovati } = cambiaDialoghi(storia[1], nomi, cambi, dove, profilo.generazione);
+  file.forEach((dati, numero) => { storia[1].file[numero] = dati; });
+  const pronto = salvaNarc(storia[1]);
+  const entra = file.size === 0 || await puoCrescere(rom, storia[0], pronto.length);
+  if (entra && file.size > 0) modifiche.set(storia[0], pronto);
+  return { elenco: cambi, nomiVecchi: !entra || cambi.some((c) => !trovati.has(c.prima.voce)) };
+}

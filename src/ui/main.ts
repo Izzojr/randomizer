@@ -3,9 +3,9 @@ import { ispeziona } from "../core/ispezione.ts";
 import { LINGUE, riempi, TESTI, type Lingua, type Testi } from "../i18n/lingua.ts";
 import { livelloAllenatore } from "../random/livelli.ts";
 import {
-  AGGIUNTE_SCELTE, DIFFICOLTA, difficoltaDi, ESPERIENZA_SCELTE, LEGGENDARI_SCELTE, LIVELLI, LIVELLI_LOTTE, negoziDa, negoziRiforniti,
-  MOTORE, motoreDi, nuovoSeme, opzioniDa, PREDEFINITE, STARTER_SCELTE, VARIAZIONI_LIVELLI,
-  type Difficolta, type Livello, type LivelloLotte, type Opzioni,
+  AGGIUNTE_SCELTE, CAOS, COMODITA, DIFFICOLTA, ESPERIENZA_SCELTE, LEGGENDARI_SCELTE, LIVELLI, LIVELLI_LOTTE, MOTORE, NOMI_EXTRA,
+  PREDEFINITE, QUANTI_TIPI, STARTER_SCELTE, VARIAZIONI_LIVELLI, difficoltaDi, giaCosi, motoreDi, negoziDa, negoziRiforniti,
+  nuovoSeme, opzioniDa, type Difficolta, type Extra, type Livello, type LivelloLotte, type Opzioni,
 } from "../random/opzioni.ts";
 import { apriNarc } from "../core/narc.ts";
 import { idDi, leggiFile, type Rom } from "../core/nds.ts";
@@ -84,6 +84,21 @@ const livelli = trova<HTMLSelectElement>("#livelli");
 const aiutoLivelli = trova("#livelli-aiuto");
 const esperienza = trova<HTMLSelectElement>("#esperienza");
 const codice = trova<HTMLInputElement>("#codice");
+const tema = trova<HTMLSelectElement>("#tema");
+/** Le novità: un interruttore ciascuna, con la spiegazione che dipende dal gioco. */
+const novita = Object.fromEntries(NOMI_EXTRA.map((nome) => {
+  const interruttore = document.createElement("input");
+  interruttore.type = "checkbox";
+  interruttore.setAttribute("role", "switch");
+  const scheda = crea("label", "", "campo interruttore");
+  const aiuto = crea("small", () => testi.novita.voci[nome].testo);
+  const contenuto = crea("span", "");
+  contenuto.append(crea("strong", () => testi.novita.voci[nome].nome), aiuto);
+  scheda.append(interruttore, contenuto);
+  if ((COMODITA as readonly Extra[]).includes(nome)) trova("#comodita").append(scheda);
+  else trova("#sorprese").insertBefore(scheda, trova("#sorprese").lastElementChild);
+  return [nome, { interruttore, aiuto }];
+})) as Record<Extra, { interruttore: HTMLInputElement; aiuto: HTMLElement }>;
 
 /** Disegni delle carte: chi compare ("-" davanti se resta quello originale) e quanto è grande. */
 const IN_VOLO = new Set(["aquilone", "sonnivolo", "ombrellino", "falena"]);
@@ -116,6 +131,8 @@ scala("lotte", (l) => testi.livelliLotte[`${l as LivelloLotte}`], LIVELLI_LOTTE,
 for (const v of AGGIUNTE_SCELTE) aggiunte.add(opzione(() => testi.aggiunteScelte[v], v));
 for (const v of STARTER_SCELTE) starter.add(opzione(() => testi.starterScelte[v], v));
 for (const v of LEGGENDARI_SCELTE) leggendari.add(opzione(() => testi.leggendariScelte[v], v));
+tema.add(opzione(() => testi.novita.tema.nessuno, ""));
+for (let tipo = 0; tipo < QUANTI_TIPI; tipo++) tema.add(opzione(() => testi.tipi[tipo]!, String(tipo)));
 for (const v of VARIAZIONI_LIVELLI) {
   livelli.add(opzione(() => nomeLivelli(v, 0), String(v), v === 0));
 }
@@ -193,6 +210,15 @@ async function preparaStarter(rom: Rom, profilo: Profilo) {
   scrivi(trova("#starter-aiuto"), () => testi.starterAiuto);
   scrivi(trova("#negozi-aiuto"), () => (profilo.generazione === 4 ? testi.negoziAiutoQuarta
     : "overlay" in profilo.negozi ? testi.negoziAiutoPrimi : testi.negoziAiuto));
+  for (const nome of NOMI_EXTRA) {
+    const { interruttore, aiuto } = novita[nome];
+    const gia = giaCosi(nome, profilo.generazione);
+    const nonAncora = nome === "box" && profilo.generazione === 5;
+    interruttore.disabled = gia || nonAncora;
+    if (interruttore.disabled) interruttore.checked = gia;
+    scrivi(aiuto, () => (gia ? testi.novita.giaCosi : nonAncora ? testi.novita.nonAncora
+      : nome === "box" && profilo.generazione === 4 ? testi.novita.aprireIlBox[profilo.regione] : testi.novita.voci[nome].testo));
+  }
   scrivi(trova("#regali-aiuto"), () => (profilo.generazione === 4 ? testi.regaliAiutoQuarta : testi.regaliAiuto));
   const elenco = (nomi ?? []).slice(0, generazione.ultimaSpecie + 1).map((nome, id) => ({ nome, id })).slice(1)
     .sort((a, b) => a.nome.localeCompare(b.nome));
@@ -233,6 +259,8 @@ function imposta(o: Opzioni) {
   regali.checked = o.regali;
   negozi.checked = negoziRiforniti(o);
   negoziScelti = o.negozi !== "auto";
+  for (const nome of NOMI_EXTRA) if (!novita[nome].interruttore.disabled) novita[nome].interruttore.checked = o.extra.includes(nome);
+  tema.value = o.tema === null ? "" : String(o.tema);
   if (starter.disabled) inAttesa = o;
   else impostaSullaRom(o);
 }
@@ -371,6 +399,12 @@ function aggiorna() {
   // Con le squadre originali non si aggiunge nessuno.
   aggiunte.disabled = attuali.lotte === 0;
   aiutoLivelli.textContent = aiutoSuiLivelli(attuali);
+  const accese = (quali: readonly Extra[], altre = 0) => {
+    const quante = attuali.extra.filter((e) => quali.includes(e)).length + altre;
+    return quante > 0 ? riempi(testi.novita.accese, { quante }) : "";
+  };
+  trova("#comodita-quante").textContent = accese(COMODITA);
+  trova("#sorprese-quante").textContent = accese(CAOS, attuali.tema === null ? 0 : 1);
   const attuale = difficoltaDi(attuali);
   for (const [tasto, nome] of tasti) tasto.setAttribute("aria-pressed", String(nome === attuale));
   mostraRiepilogo(attuali);
@@ -410,6 +444,11 @@ function mostraRiepilogo(attuali: Opzioni) {
       `${testi.livelli}: ${nomeLivelli(o.livelli, o.lotte)}`, `${testi.starter}: ${testi.starterScelte[o.starter]}`,
       `${testi.negozi}: ${negoziRiforniti(o) ? g.si : g.no}`, `${testi.evoluzioni}: ${o.evoluzioniSenzaScambi ? g.si : g.no}`,
       `${testi.regali}: ${o.regali ? g.si : g.no}`,
+      ...([[testi.novita.comodita.titolo, COMODITA, []], [testi.novita.sorprese.titolo, CAOS, o.tema === null ? [] : [tipoSolo(o.tema)]]] as const)
+        .map(([titolo, quali, altre]) => {
+          const accese = [...o.extra.filter((e) => (quali as readonly Extra[]).includes(e)).map((e) => testi.novita.voci[e].nome), ...altre];
+          return `${titolo}: ${accese.join(", ") || testi.novita.nessuna}`;
+        }),
     ),
   );
   const figura = crea("div", "", "figura");
@@ -421,6 +460,8 @@ function mostraRiepilogo(attuali: Opzioni) {
       : testo ? [crea("p", daDove(testo), "nota")] : []), figura, voci,
   );
 }
+
+const tipoSolo = (tipo: number) => riempi(testi.novita.tema.regola, { tipo: testi.tipi[tipo]! });
 
 function daDove(testo: string): string {
   const numero = settimanaDelCodice(testo);
@@ -684,7 +725,9 @@ modulo.addEventListener("submit", (evento) => {
     });
     const ancora = crea("p", "", "codice");
     ancora.append(altra, crea("span", () => testi.guida.unAltraAiuto));
-    mostra(titolo, crea("p", () => testi.leggiIstruzioni), azioni, crea("p", () => testi.provaPrima), condividi(data.gioco, data.codice), riga, ancora, crea("p", () => testi.diario.segnata));
+    const senza = data.mancate.length === 0 ? [] : [crea("p", () => riempi(testi.novita.mancate, {
+      elenco: data.mancate.map((e) => testi.novita.voci[e].nome).join(", ") }), "nota")];
+    mostra(titolo, crea("p", () => testi.leggiIstruzioni), ...senza, azioni, crea("p", () => testi.provaPrima), condividi(data.gioco, data.codice), riga, ancora, crea("p", () => testi.diario.segnata));
     titolo.focus({ preventScroll: true });
   };
   lavoro.onerror = () => {
@@ -709,6 +752,8 @@ function scelte(): Opzioni {
     starter: starter.value as Opzioni["starter"],
     starterScelti: starter.value === "scelti"
       ? [...scelti.querySelectorAll("select")].map((s) => Number(s.value)) : [],
+    extra: NOMI_EXTRA.filter((nome) => novita[nome].interruttore.checked && !novita[nome].interruttore.disabled),
+    tema: tema.value === "" ? null : Number(tema.value),
     seme: nuovoSeme(),
   };
 }

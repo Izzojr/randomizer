@@ -32,7 +32,9 @@ export const SOLO_ACQUA: ReadonlySet<number> = new Set([
 const TIPO_ACQUA = 10;
 /** Nuotano anche senza essere di tipo Acqua: la linea di Dratini e Stunfisk, come nel gioco originale. */
 const NUOTATORI: ReadonlySet<number> = new Set([147, 148, 149, 618]);
-export const nuota = (s: Pick<Specie, "id" | "tipi">) => s.tipi.includes(TIPO_ACQUA) || NUOTATORI.has(s.id);
+/** I tipi che la specie ha nel gioco originale, anche quando quelli casuali li hanno cambiati. */
+export const tipiVeri = (s: Pick<Specie, "tipi" | "tipiOriginali">) => s.tipiOriginali ?? s.tipi;
+export const nuota = (s: Pick<Specie, "id" | "tipi" | "tipiOriginali">) => tipiVeri(s).includes(TIPO_ACQUA) || NUOTATORI.has(s.id);
 
 export interface Evoluzione {
   metodo: number;
@@ -53,6 +55,8 @@ export interface Specie {
   attaccoSpeciale: number;
   difesaSpeciale: number;
   tipi: number[];
+  /** Solo con i tipi casuali. Servono dove conta il gioco vero: tema delle zone, tipo delle palestre, chi sa nuotare. */
+  tipiOriginali?: number[];
   /** Le due abilità normali e quella nascosta; 0 se manca. */
   abilita: number[];
   evoluzioni: Evoluzione[];

@@ -8,6 +8,7 @@ import { idDi, leggiFile } from "../core/nds.ts";
 import { generaRom } from "../random/genera.ts";
 import { codiceDa, DIFFICOLTA, PREDEFINITE, type Difficolta, type Opzioni } from "../random/opzioni.ts";
 import { controllaFormati } from "./formati.ts";
+import { controllaNovita } from "./novita.ts";
 import { studiaPalestre } from "./palestre.ts";
 
 export interface Rapporto { gioco: string; testo: string; errori: number; avvisi: number }
@@ -60,6 +61,7 @@ export async function scriviRapporto(file: Blob, passo: (testo: string) => Promi
       verifica("Regali dopo le palestre", regali === 4, `${regali} su 4`, true);
     });
   }
+  await parte("Novità", () => controllaNovita(file, verifica, nota));
   // Se i regali non entrano, serve vedere come sono fatte le palestre di quella versione.
   if (profilo.generazione === 5 && regali < 4) {
     await parte("Palestre e regali", async () => { for (const riga of await studiaPalestre(rom, profilo)) nota(riga); });

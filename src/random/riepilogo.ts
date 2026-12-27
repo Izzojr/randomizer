@@ -1,10 +1,16 @@
-import { nomeTappa, riempi, TESTI, type Lingua } from "../i18n/lingua.ts";
+import { nomeTappa, riempi, TESTI, type Lingua, type Testi } from "../i18n/lingua.ts";
 import type { Riepilogo } from "./genera.ts";
 import { PREZZO_EVOLUZIONI } from "../dati/negozi.ts";
 import { strumentiPerEvolvere } from "./evoluzioni.ts";
-import { difficoltaDi } from "./opzioni.ts";
+import { COMODITA, difficoltaDi, type Extra } from "./opzioni.ts";
 import { regoleDi, settimanaDelCodice, sfidaDi } from "./settimana.ts";
 import type { ZonaCambiata } from "./percorsi.ts";
+
+/** Novità scelte che in quella ROM non è stato possibile mettere. */
+export const mancate = ({ comodita, altri }: Pick<Riepilogo, "comodita" | "altri">): Extra[] => [
+  ...comodita.mancate,
+  ...(altri.scambi?.elenco.length === 0 ? ["scambi"] as const : []), ...(altri.oggetti?.quanti === 0 ? ["oggetti"] as const : []),
+];
 
 /**
  * File di testo per chi gioca. Prima le evoluzioni, che servono di più;
@@ -49,6 +55,7 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it", link = ""): 
     "",
   ];
 
+  righe.push(...novita(r, testi, nome));
   if (r.starter) {
     righe.push(riempi(t.starter, { elenco: r.starter.map(nome).join(", ") }), ...(r.nomiVecchi ? [t.nomiVecchi] : []), "");
   } else if (r.starterAssenti) {
@@ -146,7 +153,59 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it", link = ""): 
       righe.push(`${r.allenatori.get(s.allenatore) ?? `${t.allenatore} ${s.allenatore}`}: ${pokemon}`);
     }
   }
+  righe.push(...identita(r, testi, nome));
   return righe.join("\n") + "\n";
+}
+
+/** Comodità, scambi e oggetti a terra: ognuno col suo paragrafo, seguito da una riga vuota. */
+function novita(r: Riepilogo, testi: Testi, nome: (id: number) => string): string[] {
+  const { voci, mancate: nonMesse, aprireIlBox, tema } = testi.novita;
+  const t = testi.riepilogo.novita;
+  const elenco = (quali: readonly Extra[]) => quali.map((e) => voci[e].nome).join(", ");
+  const righe: string[] = [];
+  const { fatte } = r.comodita;
+  if (r.opzioni.tema !== null) {
+    const tipo = { tipo: testi.tipi[r.opzioni.tema]! };
+    righe.push(`${riempi(tema.regola, tipo)}. ${riempi(tema.testo, tipo)}`, "");
+  }
+  if (fatte.length > 0) {
+    righe.push(riempi(t.comodita, { elenco: elenco(COMODITA.filter((e) => fatte.includes(e))) }));
+    if (fatte.includes("box") && r.regione) righe.push(riempi(t.comoBox, { testo: aprireIlBox[r.regione] }));
+    righe.push("");
+  }
+  const no = mancate(r);
+  if (no.length > 0) righe.push(riempi(nonMesse, { elenco: elenco(no) }), "");
+  const { scambi, oggetti } = r.altri;
+  if (scambi && scambi.elenco.length > 0) {
+    righe.push(t.scambi, ...scambi.elenco.map(({ prima, dopo }) => riempi(prima.chiesto === dopo.chiesto ? t.scambio : t.scambioNuovo, {
+      chiesto: nome(dopo.chiesto), dato: nome(dopo.dato), prima: nome(prima.dato), chiestoPrima: nome(prima.chiesto),
+    })), ...(scambi.nomiVecchi ? [t.scambiNomi] : []), "");
+  }
+  if (oggetti && oggetti.quanti > 0) {
+    righe.push(riempi(t.oggetti, { quanti: oggetti.quanti }));
+    const sigla = (n: number) => `${t.sigla}${String(n + 1).padStart(2, "0")}`;
+    if (oggetti.mt.length > 0) {
+      righe.push(t.mt, ...[...oggetti.mt].sort((a, b) => a.da - b.da)
+        .map((x) => `${sigla(x.da)} -> ${sigla(x.a)}${r.mosse?.[x.mossa] ? ` (${r.mosse[x.mossa]})` : ""}`));
+    }
+    righe.push("");
+  }
+  return righe;
+}
+
+/** L'elenco più lungo di tutti, quindi in fondo: tipi e abilità di ogni specie, nell'ordine del Pokédex. */
+function identita(r: Riepilogo, testi: Testi, nome: (id: number) => string): string[] {
+  const [conTipi, conAbilita] = [r.opzioni.extra.includes("tipi"), r.opzioni.extra.includes("abilita")];
+  if (r.identita.length === 0) return [];
+  const t = testi.riepilogo.novita;
+  const abilita = (id: number) => r.abilita?.[id] || riempi(t.numeroAbilita, { id });
+  return ["", conTipi && conAbilita ? t.identita : conTipi ? t.soloTipi : t.soloAbilita, ...r.identita.map((s) => {
+    const parti = [
+      ...(conTipi ? [[...new Set(s.tipi)].map((x) => testi.tipi[x]).join("/")] : []),
+      ...(conAbilita ? [[...new Set(s.abilita.filter((a) => a > 0))].map(abilita).join(", ")] : []),
+    ];
+    return `${nome(s.specie)}: ${parti.join("; ")}`;
+  })];
 }
 
 type Cambio = ZonaCambiata["cambi"][number];

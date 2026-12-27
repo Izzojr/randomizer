@@ -23,6 +23,24 @@ export const negoziDa = (accesi: boolean, lotte: number): Opzioni["negozi"] => (
   accesi === (lotte === 4) ? "auto" : accesi ? "riforniti" : "originali");
 export const ESPERIENZA_SCELTE = ["normale", "veloce", "velocissima"] as const;
 
+/**
+ * Novità da accendere una per una, tutte spente in partenza, con la lettera che hanno nel codice.
+ * L'ordine e le lettere non devono cambiare mai: si può solo aggiungere in fondo.
+ */
+export const EXTRA = {
+  mn: "M", mt: "T", corsa: "C", testi: "I", barre: "B", uova: "U", box: "X", scambi: "S", oggetti: "O", abilita: "A", tipi: "P",
+} as const;
+export type Extra = keyof typeof EXTRA;
+export const NOMI_EXTRA = Object.keys(EXTRA) as Extra[];
+/** Quelle che rendono il gioco più comodo; le altre lo rendono più imprevedibile. */
+export const COMODITA = ["mn", "mt", "corsa", "testi", "barre", "uova", "box"] as const satisfies readonly Extra[];
+export const CAOS = ["scambi", "oggetti", "abilita", "tipi"] as const satisfies readonly Extra[];
+/** Da Nero in poi le MT durano già per sempre e le barre sono già veloci. */
+const GIA_COSI: Record<4 | 5, readonly Extra[]> = { 4: [], 5: ["mt", "barre"] };
+export const giaCosi = (extra: Extra, generazione: 4 | 5) => GIA_COSI[generazione].includes(extra);
+/** Quanti tipi esistono in questi giochi. */
+export const QUANTI_TIPI = 17;
+
 export interface Opzioni {
   percorsi: Livello;
   lotte: LivelloLotte;
@@ -40,6 +58,10 @@ export interface Opzioni {
   starter: (typeof STARTER_SCELTE)[number];
   /** Vuoto, oppure tre specie diverse. */
   starterScelti: readonly number[];
+  /** Novità accese, nell'ordine di `EXTRA`. */
+  extra: readonly Extra[];
+  /** Sfida "un solo tipo": numero del tipo, null se spenta. */
+  tema: number | null;
   seme: string;
 }
 
@@ -55,6 +77,8 @@ export const PREDEFINITE: Omit<Opzioni, "seme"> = {
   regali: false,
   starter: "originali",
   starterScelti: [],
+  extra: [],
+  tema: null,
 };
 
 /** Le quattro difficoltà: ognuna imposta queste scelte, modificabili una per una. I negozi sono a parte: accesi o spenti, il nome resta. */
@@ -100,6 +124,9 @@ export function codiceDa(o: Opzioni): string {
     `N${NEGOZI_SCELTE.indexOf(o.negozi)}`,
     `R${Number(o.regali)}`,
     [`S${STARTER_SCELTE.indexOf(o.starter)}`, ...o.starterScelti].join("-"),
+    // Senza novità il codice resta quello di sempre.
+    ...(o.extra.length > 0 ? [`C${NOMI_EXTRA.filter((e) => o.extra.includes(e)).map((e) => EXTRA[e]).join("")}`] : []),
+    ...(o.tema !== null ? [`T${o.tema}`] : []),
     ...(MOTORE > 1 ? [`V${MOTORE}`] : []),
     o.seme,
   ].join(".");
@@ -107,11 +134,15 @@ export function codiceDa(o: Opzioni): string {
 
 /** Nei codici più vecchi mancano "A", "N", "R" e "S": valgono come automatico, automatico, nessuno e originali. */
 export function opzioniDa(codice: string): Opzioni | null {
-  const m = /^P([1-6])\.L([0-4])\.E([01])\.G([0-2])\.W(-10|0|10|20|30|40|50)\.X([0-2])(?:\.A([0-4]))?(?:\.N([0-2]))?(?:\.R([01]))?(?:\.S([0-2]|3-\d{1,3}-\d{1,3}-\d{1,3}))?(?:\.V\d{1,3})?\.([A-Za-z0-9]{1,20})$/
+  const m = /^P([1-6])\.L([0-4])\.E([01])\.G([0-2])\.W(-10|0|10|20|30|40|50)\.X([0-2])(?:\.A([0-4]))?(?:\.N([0-2]))?(?:\.R([01]))?(?:\.S([0-2]|3-\d{1,3}-\d{1,3}-\d{1,3}))?(?:\.C([A-Z]{1,26}))?(?:\.T(\d{1,2}))?(?:\.V\d{1,3})?\.([A-Za-z0-9]{1,20})$/
     .exec(codice.trim());
   if (!m) return null;
   const [starter, ...scelti] = (m[10] ?? "0").split("-").map(Number);
   if (scelti.some((id) => id < 1 || id > ULTIMA_SPECIE) || new Set(scelti).size !== scelti.length) return null;
+  const extra = NOMI_EXTRA.filter((e) => m[11]?.includes(EXTRA[e]));
+  const tema = m[12] === undefined ? null : Number(m[12]);
+  // Una lettera sconosciuta viene da una versione più nuova della pagina.
+  if (extra.length !== (m[11] ?? "").length || (tema !== null && tema >= QUANTI_TIPI)) return null;
   return {
     percorsi: Number(m[1]) as Livello,
     lotte: Number(m[2]) as LivelloLotte,
@@ -124,6 +155,8 @@ export function opzioniDa(codice: string): Opzioni | null {
     regali: m[9] === "1",
     starter: STARTER_SCELTE[starter!]!,
     starterScelti: scelti,
-    seme: m[11]!,
+    extra,
+    tema,
+    seme: m[13]!,
   };
 }

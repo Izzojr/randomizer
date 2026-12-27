@@ -34,6 +34,11 @@ export function scegliStarter(specie: readonly Specie[], o: Opzioni, potenza: Po
     adatti = adatti.filter((s) => s.evoluzioni.some((e) => specie[e.specie]?.evoluzioni.length) &&
       finale(s).forza >= 470 && finale(s).forza <= 545);
   }
+  if (o.tema !== null) {
+    // Sfida "un solo tipo": almeno tre famiglie diverse, altrimenti si sceglie tra tutti.
+    const giusti = adatti.filter((s) => s.tipi.includes(o.tema!));
+    if (new Set(giusti.map((s) => famiglie.famiglia[s.id])).size >= 3) adatti = giusti;
+  }
   const scelti: Specie[] = [];
   while (scelti.length < 3) {
     const altri = adatti.filter((s) => scelti.every((x) => famiglie.famiglia[x.id] !== famiglie.famiglia[s.id]));
