@@ -6,7 +6,7 @@ import type { Narc } from "../core/narc.ts";
 import type { Pezzo } from "../core/patch.ts";
 import type { ProfiloQuarta } from "../giochi/profili.ts";
 import type { Terna } from "./starter.ts";
-import { componiQuarta, righeQuarta, semeQuarta, senzaFine } from "./testo-quarta.ts";
+import { codificaQuarta, componiQuarta, letteraBase, righeQuarta, semeQuarta, senzaFine, spazioDi } from "./testo-quarta.ts";
 
 export const STARTER_QUARTA = [387, 390, 393] as const;
 const quale = (specie: number) => STARTER_QUARTA.indexOf(specie as 387);
@@ -136,23 +136,35 @@ export function cambiaConfronti(script: Narc, nuovi: Terna): boolean {
   return true;
 }
 
-/** Sostituisce la prima volta che `vecchi` compare; null se non c'è. */
+/** Sostituisce la prima volta che `vecchi` compare, scritto in maiuscolo o in minuscolo; null se non c'è. */
 function sostituisci(riga: readonly number[], vecchi: readonly number[], nuovi: readonly number[]): number[] | null {
   if (vecchi.length === 0) return null;
-  const pos = riga.findIndex((_, i) => vecchi.every((c, j) => riga[i + j] === c));
+  const [dove, cerco] = [riga.map(letteraBase), vecchi.map(letteraBase)];
+  const pos = dove.findIndex((_, i) => cerco.every((c, j) => dove[i + j] === c));
   return pos < 0 ? null : [...riga.slice(0, pos), ...nuovi, ...riga.slice(pos + vecchi.length)];
 }
 
+/** Frase nostra, per quando nella riga del gioco non si riconoscono il nome o la categoria. {0}: il Pokémon. */
+export const VUOI_QUESTO: Record<string, string> = {
+  italiano: "{0}!\nVuoi questo Pokémon?", inglese: "{0}!\nDo you want this Pokémon?", francese: "{0}!\nTu veux ce Pokémon?",
+  tedesco: "{0}!\nMöchtest du dieses Pokémon?", spagnolo: "¡{0}!\n¿Quieres este Pokémon?",
+  giapponese: "{0}！\nこのポケモンに しますか？", coreano: "{0}!\n이 포켓몬으로 하시겠습니까?",
+};
+
 /** Testo della scelta, per esempio "Pokémon Fogliolina TURTWIG", con i nomi nuovi; null se non è quello previsto. */
-export function cambiaTestoScelta(testi: Narc, { starter, testi: { specie } }: Pick<ProfiloQuarta, "starter" | "testi">, nuovi: Terna): Byte | null {
+export function cambiaTestoScelta(
+  testi: Narc, { starter, testi: { specie }, lingua }: Pick<ProfiloQuarta, "starter" | "testi" | "lingua">, nuovi: Terna,
+): Byte | null {
   const file = testi.file[starter.testo];
   const [righe, nomi, categorie] = [starter.testo, specie, starter.categorie].map((n) => testi.file[n] && righeQuarta(testi.file[n]!));
-  if (!file || !righe || !nomi || !categorie) return null;
+  const nostra = VUOI_QUESTO[lingua];
+  if (!file || !righe || righe.length <= STARTER_QUARTA.length || !nomi || !categorie || !nostra) return null;
+  const spazio = spazioDi(righe);
   for (const [i, s] of STARTER_QUARTA.entries()) {
     const [nome, nuovo, categoria, nuova] = [nomi[s], nomi[nuovi[i]!], categorie[s], categorie[nuovi[i]!]].map((r) => senzaFine(r ?? []));
-    const riga = sostituisci(righe[i + 1] ?? [], nome!, nuovo!);
-    if (!riga) return null;
-    righe[i + 1] = sostituisci(riga, categoria!, nuova!) ?? riga;
+    if (nuovo!.length === 0) return null;
+    const riga = sostituisci(righe[i + 1]!, nome!, nuovo!);
+    righe[i + 1] = riga && sostituisci(riga, categoria!, nuova!) || codificaQuarta(nostra, [nuovo!], spazio);
   }
   return componiQuarta(righe, semeQuarta(file));
 }

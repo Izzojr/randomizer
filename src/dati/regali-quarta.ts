@@ -5,7 +5,7 @@ import type { Narc } from "../core/narc.ts";
 import type { ProfiloQuarta } from "../giochi/profili.ts";
 import type { Regalo } from "./regali.ts";
 import { Script } from "./script.ts";
-import { codificaQuarta, componiQuarta, righeQuarta, semeQuarta, SPAZI } from "./testo-quarta.ts";
+import { codificaQuarta, componiQuarta, righeQuarta, semeQuarta, spazioDi } from "./testo-quarta.ts";
 
 const C = {
   confronta: 0x11, chiama: 0x14, salta: 0x16, saltaSe: 0x1c, metti: 0x28, messaggio: 0x2c, attendiTasto: 0x31, chiudiMessaggio: 0x34,
@@ -160,9 +160,7 @@ export function aggiungiMessaggi(
   const giocatore = medaglia.slice(inizio, inizio + 3 + medaglia[inizio + 2]!);
   if (giocatore[3] !== 0) return null;
   const specie = giocatore.map((c, i) => (i === 1 ? NOME_SPECIE : i === 3 ? 1 : c));
-  const quanti = SPAZI.map((s) => righe.reduce((t, r) => t + r.filter((c) => c === s).length, 0));
-  const spazio = quanti[0]! > quanti[1]! ? SPAZI[0] : SPAZI[1];
-  const nuove = [messaggi.ricevuto, messaggi.pieno].map((m) => codificaQuarta(m, [giocatore, specie], spazio));
+  const nuove = [messaggi.ricevuto, messaggi.pieno].map((m) => codificaQuarta(m, [giocatore, specie], spazioDi(righe)));
   return { testo: componiQuarta([...righe, ...nuove], semeQuarta(testo)), righe: { ricevuto: righe.length, pieno: righe.length + 1 } };
 }
 

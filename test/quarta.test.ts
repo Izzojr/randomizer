@@ -9,7 +9,7 @@ import { apriArchivi } from "../src/dati/archivi.ts";
 import { leggiMosse } from "../src/dati/mosse.ts";
 import { riportaIncontri, riportaSquadre, traduciIncontri, traduciSquadre } from "../src/dati/quarta.ts";
 import { leggiSpecie } from "../src/dati/specie.ts";
-import { comeNome, leggiTestoQuarta } from "../src/dati/testo-quarta.ts";
+import { codificaQuarta, comeNome, leggiTestoQuarta } from "../src/dati/testo-quarta.ts";
 import { QUARTA } from "../src/giochi/generazioni.ts";
 import { riconosci, type ProfiloQuarta } from "../src/giochi/profili.ts";
 import { PROFILI_QUARTA } from "../src/giochi/quarta.ts";
@@ -17,7 +17,7 @@ import { generaRom } from "../src/random/genera.ts";
 import { opzioniDa } from "../src/random/opzioni.ts";
 import { naturaQuarta } from "../src/random/natura.ts";
 import { testoBoss, testoRiepilogo } from "../src/random/riepilogo.ts";
-import { cambiaConfronti, cambiaNomi, cambiaScelta } from "../src/dati/starter-quarta.ts";
+import { cambiaConfronti, cambiaNomi, cambiaScelta, cambiaTestoScelta, VUOI_QUESTO } from "../src/dati/starter-quarta.ts";
 import { aggiungiMessaggi, leggiPalestra, regalaConMt, testoDelloScript } from "../src/dati/regali-quarta.ts";
 import { idFile, voceOverlay } from "../src/core/overlay.ts";
 import { LEGGENDARI, nuota, SOLO_ACQUA } from "../src/dati/specie.ts";
@@ -353,6 +353,30 @@ describe("starter della quarta generazione", () => {
     expect(numeri(script.file[2]!, 4, 2)).toEqual([22, 11]);
     expect(numeri(script.file[6]!, 6, 3)).toEqual([11, 22, 33]); // il professore
     expect(script.file[7]).toBe(prima[7]);
+  });
+  it("la schermata nomina sempre i nuovi, comunque sia scritta la frase del gioco", () => {
+    const nomi = Array.from({ length: 494 }, (_, i) => ({ 387: "TURTWIG", 390: "CHIMCHAR", 393: "PIPLUP", 1: "BULBASAUR", 25: "PIKACHU", 133: "EEVEE" })[i] ?? `SPECIE ${i}`);
+    const categorie = Array.from({ length: 494 }, (_, i) => ({ 387: "Fogliolina", 390: "Scimpanzé", 393: "Pinguino", 1: "Seme", 25: "Topo", 133: "Evoluzione" })[i] ?? `Tipo ${i}`);
+    const scelta = (righe: string[], p = PLATINO) => {
+      const file: Byte[] = Array.from({ length: 720 }, () => new Uint8Array(4));
+      file[p.testi.specie] = cifraQuarta(nomi);
+      file[p.starter.categorie] = cifraQuarta(categorie);
+      file[p.starter.testo] = cifraQuarta(["Ecco", ...righe, "Quale vuoi?"].map((r) => codificaQuarta(r, [], 0x1de).slice(0, -1)));
+      const nuovo = cambiaTestoScelta(narc(file), p, [1, 25, 133]);
+      return nuovo && leggiTestoQuarta(nuovo);
+    };
+    // Maiuscole diverse, ordine diverso, e una riga in cui il nome o la categoria non si riconoscono.
+    expect(scelta(["Il Pokémon Fogliolina Turtwig!", "CHIMCHAR, il Pokémon scimpanzé!", "PIPLUP, un pinguino"])).toEqual(
+      ["Ecco", "Il Pokémon Seme BULBASAUR!", "PIKACHU, il Pokémon Topo!", "EEVEE, un Evoluzione", "Quale vuoi?"]);
+    expect(scelta(["TURTWIG, il Pokémon Foglia!", "Fuoco!", "PIPLUP, Pokémon Pinguino"])).toEqual(
+      ["Ecco", "BULBASAUR!Vuoi questo Pokémon?", "PIKACHU!Vuoi questo Pokémon?", "EEVEE, Pokémon Evoluzione", "Quale vuoi?"]);
+    // La nostra frase si può scrivere in tutte le lingue; un file troppo corto non si tocca.
+    for (const p of PROFILI_QUARTA) {
+      const righe = scelta(["?", "?", "?"], p)!;
+      expect(righe.slice(1, 4)).toEqual(["BULBASAUR", "PIKACHU", "EEVEE"].map((n) => expect.stringContaining(n)));
+      expect(righe[1]!.normalize("NFKC").replaceAll(/\s/g, "").length).toBe(VUOI_QUESTO[p.lingua]!.normalize("NFKC").replace("{0}", "BULBASAUR").replaceAll(/\s/g, "").length);
+    }
+    expect(scelta(["TURTWIG"].slice(1))).toBeNull();
   });
   it("nella ROM: codice, script, testi e rivale vanno d'accordo", async () => {
     for (const p of [PLATINO, DIAMANTE]) {

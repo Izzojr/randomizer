@@ -27,6 +27,9 @@ function carattere(codice: number): string {
   return c === undefined || c === "¤" ? "" : c;
 }
 
+/** Lettera uguale per maiuscole e minuscole, larghe e strette: serve ai confronti. Ciò che non è una lettera vale solo sé stesso. */
+export const letteraBase = (codice: number) => carattere(codice).normalize("NFKC").toUpperCase() || `#${codice}`;
+
 const FINE = 0xffff;
 /** Primo codice delle righe compresse, per esempio i nomi degli allenatori. */
 const COMPRESSA = 0xf100;
@@ -109,7 +112,12 @@ export const leggiTestoQuarta = (dati: Uint8Array): string[] => (
 /** A capo; nuova finestra dopo aver premuto un tasto. */
 const [A_CAPO, CONTINUA] = [0xe000, 0x25bc];
 /** Spazio giapponese e spazio occidentale. */
-export const SPAZI = [1, 0x1de] as const;
+const SPAZI = [1, 0x1de] as const;
+/** Lo spazio usato di più in queste righe. */
+export function spazioDi(righe: readonly (readonly number[])[]): number {
+  const quanti = SPAZI.map((s) => righe.reduce((t, r) => t + r.filter((c) => c === s).length, 0));
+  return quanti[0]! > quanti[1]! ? SPAZI[0] : SPAZI[1];
+}
 let coreani: Map<string, number> | undefined;
 
 /** Codici di un testo nostro, chiusura compresa; `{0}` e simili sono `variabili`. */
