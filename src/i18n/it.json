@@ -36,6 +36,8 @@
     "spazio_esaurito": "Nella ROM non c'è abbastanza spazio per queste modifiche. Prova con meno Pokémon in più.",
     "modifica_non_valida": "Non sono riuscito ad applicare le modifiche. Prova a creare di nuovo la ROM.",
     "starter_inesistente": "Questo codice usa Pokémon iniziali che in questo gioco non esistono. Sceglili dal menu, oppure usa un altro codice.",
+    "file_perso": "Non riesco più a leggere il file della ROM. Sceglilo di nuovo e riprova.",
+    "memoria": "Memoria insufficiente. Chiudi le altre app e le altre schede, poi riprova.",
     "sconosciuto": "Qualcosa è andato storto. Ricarica la pagina e riprova."
   },
   "percorsi": "I Pokémon che incontri",
@@ -62,11 +64,12 @@
   "codice": "Hai un codice?",
   "codiceErrato": "Questo codice non è valido. Controlla di averlo copiato per intero.",
   "crea": "Crea la mia ROM",
-  "creazione": "Creazione in corso…",
+  "creazione": "Creazione in corso… {percento}%",
   "pronta": "La tua ROM è pronta",
   "scaricaRom": "Scarica la ROM",
   "scaricaRiepilogo": "Scarica le istruzioni",
   "tuoCodice": "Il tuo codice: {codice}",
+  "tuoLink": "Il link di questa partita, da riaprire o mandare a un amico: {link}",
   "provaPrima": "Conserva la ROM originale e, prima di una partita lunga, controlla che quella nuova si avvii.",
   "livelliPercorsi": {
     "1": {
@@ -266,6 +269,7 @@
     "difficolta": "Difficoltà: {nome}",
     "regalo": "REGALI: ricevi un Pokémon subito dopo la medaglia di {elenco}. Con la squadra piena lo trovi nel Box.",
     "regaloConMt": "REGALI: ricevi un Pokémon insieme alla MT che ti danno {elenco}. Se hai già sei Pokémon, fai posto in squadra e parla di nuovo con il capopalestra: ti darà il Pokémon e la MT.",
+    "regaloConBox": "REGALI: ricevi un Pokémon insieme alla MT che ti danno {elenco}. Se hai già sei Pokémon, il capopalestra ti apre il Box: deposita chi vuoi e il regalo entra in squadra.",
     "regaliSegreti": "I POKÉMON IN REGALO",
     "daChi": "- Da {tappa}: {pokemon}",
     "negoziAssenti": "NEGOZI: in questa ROM non è stato possibile rifornirli, quindi sono quelli originali. Il resto funziona lo stesso.",
@@ -331,12 +335,30 @@
   "lotteAiuto": "Le squadre che dovrai battere, dai primi allenatori alla Lega.",
   "altreScelte": "Il resto dell'avventura",
   "altreScelteAiuto": "Tutto facoltativo: se non sai cosa scegliere, lascia così.",
-  "codiceAiuto": "Incolla il codice di una partita per rifarla uguale, con lo stesso gioco. Il codice sostituisce tutte le scelte qui sopra.",
+  "codiceAiuto": "Incolla il codice di una partita per rifarla uguale, con lo stesso gioco. Se poi cambi una scelta, il codice si cancella.",
   "daCodice": "Dal codice",
+  "daCodiceVecchio": "Dal codice, creato con un'altra versione del sito: la partita non sarà identica",
   "riassunto": "Incontri: {percorsi}. Allenatori: {lotte}. Livelli: {livelli}.",
   "copia": "Copia il codice",
   "copiato": "Copiato",
   "codiceDaCondividere": "Codice per rifare questa partita:",
+  "invito": {
+    "titolo": "Hai ricevuto una partita!",
+    "cosaFare": "Scegli qui sotto la tua ROM e premi “Crea la mia ROM”: le impostazioni sono già pronte.",
+    "stessa": "La stessa partita",
+    "stessaAiuto": "Gli stessi Pokémon, negli stessi posti.",
+    "diversa": "Una partita nuova",
+    "diversaAiuto": "Le stesse impostazioni, ma altri Pokémon.",
+    "altroGioco": "Questa partita è per {gioco}. Con la tua ROM valgono le impostazioni, ma i Pokémon saranno diversi.",
+    "altraVersione": "È stata creata con un'altra versione del sito: qualche Pokémon può essere diverso."
+  },
+  "condividi": {
+    "titolo": "Falla giocare a un amico",
+    "testo": "Mandagli questo link: trova la stessa partita già pronta. Gli serve solo la sua ROM di {gioco}.",
+    "copia": "Copia il link",
+    "manda": "Manda il link",
+    "messaggio": "Gioca la mia stessa partita su Poké-Forge!"
+  },
   "scaricaBoss": "Scarica squadre dei boss e regali (spoiler!)",
   "difficolta": {
     "facile": {
@@ -376,7 +398,78 @@
   "personalizzata": "Personalizzata",
   "regali": "Regalo ogni due palestre",
   "regaliAiuto": "Dopo la seconda, la quarta, la sesta e l'ottava medaglia il capopalestra ti regala un Pokémon raro. È una novità: salva prima della palestra.",
-  "regaliAiutoQuarta": "Dopo la seconda, la quarta, la sesta e l'ottava medaglia il capopalestra ti regala un Pokémon raro. Se hai già sei Pokémon, fai posto e parlagli di nuovo. È una novità: salva prima della palestra.",
+  "regaliAiutoQuarta": "Dopo la seconda, la quarta, la sesta e l'ottava medaglia il capopalestra ti regala un Pokémon raro. Se hai già sei Pokémon, ti apre il Box per fare posto. È una novità: salva prima della palestra.",
+  "differenze": {
+    "titolo": "Cosa cambia da un gioco all'altro",
+    "aiuto": "Difficoltà, incontri, allenatori e livelli funzionano ovunque allo stesso modo. Qui trovi tutto il resto: tocca il tuo gioco.",
+    "tutti": "Tutti i giochi",
+    "vai": "Guarda cosa cambia in questo gioco",
+    "schede": {
+      "regalo": {
+        "titolo": "Chi ti fa i regali",
+        "voci": {
+          "sinnoh": "Gardenia, Marzia (Omar in Diamante e Perla), Ferruccio e Corrado, insieme alla loro MT.",
+          "johto": "Raffaello, Angelo, Jasmine e Sandra, insieme alla loro MT.",
+          "unima": "Aloé, Camelia, Anemone e Aristide (Iris in Bianco), subito dopo la medaglia.",
+          "unima2": "Velia, Camelia, Anemone e Ciprian, subito dopo la medaglia."
+        }
+      },
+      "squadraPiena": {
+        "titolo": "Regalo con la squadra piena",
+        "voci": {
+          "sinnoh johto": "Il capopalestra ti apre il Box: depositi un Pokémon e il regalo entra in squadra.",
+          "unima unima2": "Il regalo va da solo nel Box. Lo ritiri dal PC quando vuoi."
+        }
+      },
+      "strumenti": {
+        "titolo": "Dove compri gli strumenti per evolvere",
+        "voci": {
+          "sinnoh": "A Rupepoli, nel grande magazzino, ai piani 1 e 2.",
+          "johto": "A Fiordoropoli, nel Centro Commerciale, ai piani 2 e 3.",
+          "unima unima2": "A Libecciopoli, al mercato, da chi vende aromi."
+        }
+      },
+      "evoluzioni": {
+        "titolo": "Evoluzioni particolari",
+        "voci": {
+          "sinnoh": "Magneton, Nosepass ed Eevee (per Leafeon e Glaceon) chiedono ancora il loro luogo speciale.",
+          "johto": "Magneton, Nosepass ed Eevee (per Leafeon e Glaceon) usano una pietra, perché qui mancano i luoghi speciali.",
+          "unima unima2": "Karrablast e Shelmet si evolvono salendo di livello con l'altro in squadra."
+        }
+      },
+      "speciali": {
+        "titolo": "Incontri speciali",
+        "voci": {
+          "sinnoh": "Cambiano anche alberi di miele, Giardino Trofeo, Gran Palude e le caselle di Feebas.",
+          "johto": "Cambiano anche alberi da Bottintesta, Zona Safari e gara di cattura.",
+          "unima": "Cambiano anche erba scura, erba che si muove e acqua increspata.",
+          "unima2": "Cambiano anche erba scura, erba che si muove e acqua increspata. Nei Meandri Nascosti i Pokémon restano quelli originali."
+        }
+      },
+      "iniziali": {
+        "titolo": "Pokémon iniziali",
+        "voci": {
+          "sinnoh johto": "Puoi sceglierne tre fra 493.",
+          "unima unima2": "Puoi sceglierne tre fra 649."
+        }
+      },
+      "negozi": {
+        "titolo": "Negozi riforniti",
+        "voci": {
+          "sinnoh johto": "Bacche, strumenti da lotta e Caramelle Rare, al posto di messaggi e Ball speciali.",
+          "unima": "Bacche, pietre, strumenti da lotta e Caramelle Rare.",
+          "unima2": "Bacche, pietre, strumenti da lotta e Caramelle Rare. Nei Meandri Nascosti trovi oggetti da rivendere."
+        }
+      },
+      "prove": {
+        "titolo": "L'abbiamo già giocato?",
+        "voci": {
+          "sinnoh johto unima": "Non ancora: sarai tra i primi. Salva spesso e raccontaci com'è andata.",
+          "unima2": "Nero 2 in italiano sì, fino alla prima palestra, ma senza le ultime novità. Bianco 2 non ancora."
+        }
+      }
+    }
+  },
   "versioni": {
     "IRE": "Pokémon Versione Nera 2",
     "IRD": "Pokémon Versione Bianca 2",

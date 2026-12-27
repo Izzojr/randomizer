@@ -72,6 +72,8 @@ export interface Riepilogo {
   regali: (Regalo & { tappa: string })[];
   /** Vero se il regalo arriva con la MT e, con la squadra piena, bisogna fare posto e tornare. */
   regaliConMt: boolean;
+  /** Vero se con la squadra piena è il capopalestra ad aprire il Box. */
+  regaliConBox: boolean;
   /** Livello del Pokémon più forte di ogni capopalestra; vuoto se le lotte sono originali. */
   limiti: { nome: string; livello: number }[];
   /** Specie selvatiche che possono imparare le mosse per avanzare. */
@@ -89,6 +91,9 @@ export interface Riepilogo {
   /** Classe e nome di ogni allenatore, per esempio "Capopalestra Komor". */
   allenatori: Map<number, string>;
 }
+/** Le squadre degli allenatori prendono quasi tutto il tempo. */
+const [PRIMA_DELLE_LOTTE, DOPO_LE_LOTTE] = [0.1, 0.95];
+
 export interface Schierato { specie: number; livello: number; strumento: number; mosse: number[] }
 
 /**
@@ -96,7 +101,9 @@ export interface Schierato { specie: number; livello: number; strumento: number;
  * alla lunghezza di prima; starter e negozi restano allora quelli originali.
  */
 export async function generaRom(
-  blob: Blob, o: Opzioni, toccaCodice = true,
+  blob: Blob, o: Opzioni,
+  /** Riceve a che punto è la creazione, da 0 a 1. */
+  avanza: (parte: number) => void = () => {}, toccaCodice = true,
 ): Promise<{ rom: Blob; profilo: Profilo; riepilogo: Riepilogo }> {
   const { rom, profilo } = await ispeziona(blob);
   // I Meandri Nascosti esistono solo nella quinta generazione.
@@ -130,6 +137,7 @@ export async function generaRom(
     incontri, specie, o, luoghi.map((tratto, i) => ({ zone: tratto.flat(), tipo: tipi[i]! })),
     new Set([...zoneSpeciali].flatMap(([zona, { premio }]) => (premio ? [zona] : []))),
   );
+  avanza(PRIMA_DELLE_LOTTE);
   const datiMosse = leggiMosse(mosseApprese, mosse, generazione);
   const scelti = scegliStarter(specie, o, datiMosse.potenza, generazione.ultimaSpecie);
   // Nella quarta generazione gli starter si possono cambiare solo se il codice è quello previsto: va saputo subito.
@@ -149,6 +157,7 @@ export async function generaRom(
     sfidanti: luoghi.length === 0 ? null
       : preparaSfidanti(incontri, luoghi, specie, famiglie, datiMosse, terna, o.seme),
     appuntamenti: appuntamentiDi(profilo), aperture: intelligenza.aperture, generazione,
+    avanza: (parte) => avanza(PRIMA_DELLE_LOTTE + parte * (DOPO_LE_LOTTE - PRIMA_DELLE_LOTTE)),
   });
   const rivaleDopo = primi();
   velocizzaEsperienza(esperienza, o.esperienza);
@@ -162,6 +171,7 @@ export async function generaRom(
   /** Modifiche al codice principale della quarta generazione. */
   const nelCodicePrincipale: Pezzo[] = [];
   const regali: (Regalo & { medaglia: number })[] = [];
+  let regaliConBox = false;
   const voluti = !o.regali ? [] : scegliRegali(
     generazione.tappeConRegalo.map((medaglia) => ({
       medaglia, livello: Math.max(1, livelloDi(profilo.tappe[medaglia]!.boss[0]![0]!) - 2),
@@ -174,7 +184,9 @@ export async function generaRom(
       altri.push(sceltaQuarta.voce);
       nelCodicePrincipale.push(...sceltaQuarta.nelCodice);
     }
-    regali.push(...await mettiRegaliQuarta(rom, quarta.profilo, quarta.mappe, storia, voluti));
+    const { messi, conBox } = await mettiRegaliQuarta(rom, quarta.profilo, quarta.mappe, storia, voluti);
+    regali.push(...messi);
+    regaliConBox = conBox;
     for (const [id, dati] of salvaStoria(storia)) modifiche.set(id, dati);
   }
   if (quinta) {
@@ -239,7 +251,7 @@ export async function generaRom(
   }
   if (quarta) {
     const chiusi = chiudiCodice(quarta.codice, nelCodicePrincipale);
-    if (!chiusi) return generaRom(blob, o, false);
+    if (!chiusi) return generaRom(blob, o, avanza, false);
     altri.push(...chiusi);
   }
   const limiti = o.lotte === 0 && o.livelli === 0 ? [] : profilo.tappe.flatMap((t) => {
@@ -271,6 +283,7 @@ export async function generaRom(
       aperture: intelligenza.aperture,
       regali: regali.map(({ medaglia, specie: s, livello }) => ({ tappa: profilo.tappe[medaglia]!.nome, specie: s, livello })),
       regaliConMt: !quinta,
+      regaliConBox,
       limiti,
       mn: contaMn(incontri, specie, generazione.mn),
       boss: o.lotte === 0 ? [] : profilo.tappe.flatMap((t) => t.boss.flatMap(([id]) => {

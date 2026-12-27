@@ -144,8 +144,9 @@ async function controllaQuarta(
   }
   // A Kanto le palestre non danno regali.
   const palestre = profilo.tappe.flatMap((t, medaglia) => (t.lega || t.finale || t.comeTappa !== undefined ? [] : [{ medaglia, specie: 64, livello: 30 }]));
-  const regali = storia ? await mettiRegaliQuarta(rom, profilo, mappe, storia, palestre) : [];
+  const { messi: regali, conBox } = storia ? await mettiRegaliQuarta(rom, profilo, mappe, storia, palestre) : { messi: [], conBox: false };
   verifica("Regali dei capipalestra", regali.length === palestre.length, `${regali.length} palestre su ${palestre.length}`, true);
+  verifica("Regali con la squadra piena", conBox, conBox ? "il capopalestra apre il Box" : "bisogna fare posto e tornare", true);
 }
 
 async function controllaQuinta(

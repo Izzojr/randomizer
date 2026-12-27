@@ -93,6 +93,19 @@ export function palestra(capo: number, medaglia: number, doppia = false): Byte {
   return Uint8Array.from(s.byte);
 }
 
+/** Il PC del Centro Pokémon, ridotto a "Deposita": schermo al nero, Box, ritorno nel gioco. */
+export function pcFinto(johto = false): Byte {
+  const [chiudi, dissolvi, attendi, box, torna] = johto ? [0x35, 0xae, 0xaf, 0x9e, 0x96] : [0x34, 0xbc, 0xbd, 0xab, 0xa1];
+  const s = new Script(0);
+  s.comando(chiudi!, dissolvi!, 6, 1, 0, 0, attendi!, box!);
+  s.ottetto(0);
+  s.comando(torna!, 0x16);
+  const fine = s.salto();
+  fine(s.qui);
+  s.comando(dissolvi!, 6, 1, 1, 0, attendi!, 2);
+  return Uint8Array.from(s.byte);
+}
+
 /** Script finti: i primi scelgono la squadra del rivale, poi c'è il professore, poi le palestre dal numero 20. */
 export const PRIMA_PALESTRA = 20;
 export function scriptQuarta(capi: readonly number[]): Byte[] {
@@ -100,29 +113,39 @@ export function scriptQuarta(capi: readonly number[]): Byte[] {
   const file = Array.from({ length: 40 }, vuoto);
   for (let i = 1; i <= 5; i++) file[i] = sceltaRivale(i % 2 ? [387, 390] : [390, 387]);
   file[6] = professore();
+  file[8] = pcFinto();
   // Un numero uguale a uno starter, ma che non c'entra: deve restare.
   file[7] = parole(0x11, ESITO, 390, 0x1c, 2);
   capi.forEach((capo, i) => { file[PRIMA_PALESTRA + i] = palestra(capo, i, i === 1); });
   return file;
 }
 
-export interface Partita { squadra: number[]; borsaPiena: boolean; mt: number[]; bandiera: boolean; registro: string[] }
+export interface Partita {
+  squadra: number[]; borsaPiena: boolean; mt: number[]; bandiera: boolean; registro: string[];
+  /** Quanti Pokémon lascia chi gioca quando si apre il Box. */
+  deposita?: number;
+}
 /** Comandi che in HeartGold e SoulSilver hanno un altro numero, con quello di Sinnoh. */
 const DA_JOHTO: Record<number, number> = {
   0x29: 0x28, 0x2d: 0x2c, 0x32: 0x31, 0x35: 0x34, 0x7f: 0x7d, 0x89: 0x96, 0xbe: 0xcd, 0xca: 0xda, 0x14c: 0x177,
+  0x9e: 0xab, 0x96: 0xa1, 0xae: 0xbc, 0xaf: 0xbd,
 };
 /** Esegue uno script dalla posizione indicata fino alla fine, come farebbe il gioco. Accetta anche quelli veri. */
 export function esegui(script: Uint8Array, inizio: number, stato: Partita, johto = false): Partita {
   const memoria = new Map<number, number>();
   const vale = (n: number) => (n >= 0x4000 ? memoria.get(n) ?? 0 : n);
-  let [pos, uguali] = [inizio, false];
+  let [pos, uguali, buio] = [inizio, false, false];
   const parola = () => { pos += 2; return u16(script, pos - 2); };
   const ottetto = () => script[pos++]!;
   const arrivo = () => { pos += 4; return pos + (u32(script, pos - 4) | 0); };
   for (let passi = 0; passi < 200; passi++) {
     const letto = parola();
     const comando = johto ? DA_JOHTO[letto] ?? letto : letto;
-    if (comando === 2) return stato;
+    if (comando === 2) {
+      if (buio) throw new Error("lo schermo resta nero");
+      return stato;
+    }
+    if (buio && ![0xab, 0xa1, 0xbc, 0xbd].includes(comando)) throw new Error(`comando ${comando.toString(16)} con lo schermo nero`);
     if (comando === 0x11) uguali = vale(parola()) === parola();
     else if (comando === 0x14) {
       const comune = parola();
@@ -149,9 +172,17 @@ export function esegui(script: Uint8Array, inizio: number, stato: Partita, johto
     else if (comando === 0xda) { if (ottetto() !== 1) throw new Error("posto della specie"); stato.registro.push(`specie ${parola()}`); pos += 3; }
     else if (comando === 0xd1 || comando === 0xd3) pos += 3;
     else if (comando === 0x177) memoria.set(parola(), stato.squadra.length);
-    else if (comando === 0x34) stato.registro.push("chiude");
+    else if (comando === 0xbc) {
+      const [modo, velocita, verso, colore] = [parola(), parola(), parola(), parola()];
+      if (modo !== 6 || velocita !== 1 || colore !== 0) throw new Error("dissolvenza inattesa");
+      buio = verso === 0;
+    } else if (comando === 0xab) {
+      if (!buio || ottetto() !== 0) throw new Error("il Box si apre a schermo nero, per depositare");
+      stato.squadra.splice(0, stato.deposita ?? 0);
+      stato.registro.push("box");
+    } else if (comando === 0x34) stato.registro.push("chiude");
     else if (comando === 0x61) stato.registro.push("libera");
-    else if (![0x31, 0x4f, 0x2ca].includes(comando)) throw new Error(`comando ${comando.toString(16)} in ${pos - 2}`);
+    else if (![0x31, 0x4f, 0x2ca, 0xa1, 0xbd].includes(comando)) throw new Error(`comando ${comando.toString(16)} in ${pos - 2}`);
   }
   throw new Error("lo script non finisce");
 }

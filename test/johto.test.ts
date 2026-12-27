@@ -207,17 +207,19 @@ describe("starter e regali di Johto", () => {
       const bene = avvia(partita(2));
       expect([bene.squadra.at(-1), bene.mt, bene.bandiera]).toEqual([specie * 1000 + livello, [mtDi(palestra)], true]);
       const righe = leggiTestoQuarta(testi.file[TESTI_PALESTRA + testo]!);
-      expect(righe).toHaveLength(4);
+      expect(righe).toHaveLength(5);
       expect(righe[2]).toContain("riceve in regalo");
       expect(bene.registro).toEqual(["musica 4a3", `specie ${specie}`, "riga 2", "mt", "riga 1", "chiude", "libera"]);
-      expect(avvia(partita(6))).toMatchObject({ mt: [], bandiera: false, registro: ["riga 3", "chiude", "libera"] });
+      expect(avvia(partita(6))).toMatchObject({ mt: [], bandiera: false, registro: ["riga 3", "chiude", "box", "riga 4", "chiude", "libera"] });
+      const conBox = avvia({ ...partita(6), deposita: 1 });
+      expect([conBox.squadra.length, conBox.squadra.at(-1), conBox.registro.slice(0, 3)]).toEqual([6, specie * 1000 + livello, ["riga 3", "chiude", "box"]]);
       expect(avvia(partita(2, true))).toMatchObject({ squadra: [0, 0], mt: [], registro: ["borsa piena", "chiude", "libera"] });
     }
   });
 });
 
 describe("ROM inglesi con i testi tradotti", () => {
-  it.each([["", "in this Poké Ball", "Make room"], ["Pietraidrica", "In questa Poké Ball", "Fai posto"]])(
+  it.each([["", "in this Poké Ball", "make room"], ["Pietraidrica", "In questa Poké Ball", "fai posto"]])(
     "le frasi aggiunte seguono la lingua dei testi (%s)", async (pietra, scelta, regalo) => {
       const { rom } = await genera(ARGENTO, "P1.L0.E0.G0.W0.X0.R1.S3-1-133-390.SEME", romJohto(ARGENTO, { pietra }));
       const testi = await archivio(rom, ARGENTO.archivi.testi);

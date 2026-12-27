@@ -19,14 +19,14 @@ import { naturaQuarta } from "../src/random/natura.ts";
 import { testoBoss, testoRiepilogo } from "../src/random/riepilogo.ts";
 import { cambiaConfronti, cambiaNomi, cambiaScelta, cambiaTestoScelta, VUOI_QUESTO } from "../src/dati/starter-quarta.ts";
 import { testoDelloScript } from "../src/dati/luoghi-quarta.ts";
-import { aggiungiMessaggi, leggiPalestra, regalaConMt } from "../src/dati/regali-quarta.ts";
+import { aggiungiMessaggi, leggiPalestra, regalaConMt, siApreIlBox } from "../src/dati/regali-quarta.ts";
 import { idFile, voceOverlay } from "../src/core/overlay.ts";
 import { LEGGENDARI, nuota, SOLO_ACQUA } from "../src/dati/specie.ts";
 import { analizzaFamiglie } from "../src/random/famiglie.ts";
 import { fintaRom, fintoNarc } from "./finta-rom.ts";
 import { cifraQuarta, codiciDi, FUNZIONI_NOMI, PRIMO_BANCO, romQuarta, specialiQuarta, squadreQuarta, TESTI_PALESTRA, zoneQuarta } from "./dati-quarta.ts";
 import {
-  DISEGNI_IN, esegui, FUNZIONE_DISEGNO, funzioniNomi, overlayScelta, palestra, PRIMA_PALESTRA, RIGA_MEDAGLIA, scriptQuarta, variabile, type Partita,
+  DISEGNI_IN, esegui, FUNZIONE_DISEGNO, funzioniNomi, overlayScelta, palestra, pcFinto, PRIMA_PALESTRA, RIGA_MEDAGLIA, scriptQuarta, variabile, type Partita,
 } from "./storia-quarta.ts";
 
 const narc = (file: Byte[]) => apriNarc(fintoNarc(file));
@@ -436,7 +436,7 @@ describe("regali della quarta generazione", () => {
   const partita = (squadra: number, borsaPiena = false): Partita => (
     { squadra: Array(squadra).fill(0), borsaPiena, mt: [], bandiera: false, registro: [] });
   const REGALO = { specie: 147, livello: 30 };
-  const RIGHE = { ricevuto: 40, pieno: 41 };
+  const RIGHE = { ricevuto: 40, nelBox: null, pieno: 41 };
 
   it.each([[false], [true]])("con posto, senza posto, con la borsa piena (consegna doppia: %s)", (doppia) => {
     const script = palestra(315, 1, doppia);
@@ -462,6 +462,35 @@ describe("regali della quarta generazione", () => {
       expect(avvia(partita(5)).squadra).toHaveLength(6);
     }
   });
+  it("con la squadra piena il capopalestra apre il Box e il regalo arriva subito", () => {
+    const script = palestra(315, 1, true);
+    const trovata = leggiPalestra(script, 315)!;
+    const nuovo = regalaConMt(script, trovata, REGALO, { ricevuto: 40, nelBox: 41, pieno: 42 });
+    const dono = ["musica 486", "specie 147", "riga 40", "mt", "riga 2", "chiude", "libera"];
+    for (const { pos } of trovata.consegne) {
+      const avvia = (deposita: number, borsaPiena = false) => esegui(nuovo, pos, { ...partita(6, borsaPiena), deposita });
+      const uno = avvia(1);
+      expect([uno.squadra.length, uno.squadra.at(-1), uno.mt, uno.bandiera]).toEqual([6, 147030, [401], true]);
+      expect(uno.registro).toEqual(["riga 41", "chiude", "box", ...dono]);
+      expect(avvia(4).squadra).toEqual([0, 0, 147030]);
+      // Chi esce senza depositare non perde niente: riparlando si riprova.
+      const nessuno = avvia(0);
+      expect([nessuno.squadra.length, nessuno.mt, nessuno.bandiera]).toEqual([6, [], false]);
+      expect(nessuno.registro).toEqual(["riga 41", "chiude", "box", "riga 42", "chiude", "libera"]);
+      expect(avvia(1, true).registro).toEqual(["riga 41", "chiude", "box", "borsa piena", "chiude", "libera"]);
+      // Con un posto libero il Box non si apre.
+      expect(esegui(nuovo, pos, partita(5)).registro).toEqual(dono);
+    }
+  });
+  it("il Box si apre solo se il PC del gioco usa i comandi previsti", () => {
+    const vuoto = Uint8Array.of(2, 0);
+    expect(siApreIlBox([vuoto, pcFinto()], "sinnoh")).toBe(true);
+    expect(siApreIlBox([pcFinto(true)], "johto")).toBe(true);
+    expect([siApreIlBox([pcFinto()], "johto"), siApreIlBox([pcFinto(true)], "sinnoh"), siApreIlBox([vuoto], "sinnoh")]).toEqual([false, false, false]);
+    const altro = pcFinto();
+    altro[altro.length - 4 - 4] = 9; // un'altra dissolvenza
+    expect(siApreIlBox([altro], "sinnoh")).toBe(false);
+  });
   it("si riconosce solo la palestra giusta e completa", () => {
     const script = palestra(315, 1);
     expect(leggiPalestra(script, 316)).toBeNull();
@@ -473,16 +502,19 @@ describe("regali della quarta generazione", () => {
   it("i messaggi si scrivono in ogni lingua e non cambiano le altre righe", () => {
     const testo = cifraQuarta(["Prima riga", [...variabile(0x103, 0), ...codiciDi(" vince")], "Ultima"]);
     for (const lingua of new Set(PROFILI_QUARTA.map((p) => p.lingua))) {
-      const fatto = aggiungiMessaggi(testo, 1, lingua)!;
-      expect(fatto.righe).toEqual({ ricevuto: 3, pieno: 4 });
+      const fatto = aggiungiMessaggi(testo, 1, lingua, false)!;
+      expect(fatto.righe).toEqual({ ricevuto: 3, nelBox: null, pieno: 4 });
+      const conBox = aggiungiMessaggi(testo, 1, lingua, true)!;
+      expect(conBox.righe).toEqual({ ricevuto: 3, nelBox: 4, pieno: 5 });
+      expect(leggiTestoQuarta(conBox.testo).slice(3).every((r) => r.length > 8)).toBe(true);
       const righe = leggiTestoQuarta(fatto.testo);
       expect(righe.slice(0, 3)).toEqual(leggiTestoQuarta(testo));
       expect(righe[4]!.length).toBeGreaterThan(20);
       if (lingua === "italiano") expect(righe[4]).toContain("Fai posto e torna a parlarmi.");
       if (lingua === "coreano") expect(righe[4]).toContain("포켓몬을 선물하고 싶은데");
     }
-    expect(aggiungiMessaggi(testo, 0, "italiano")).toBeNull(); // nella riga manca il nome di chi gioca
-    expect(aggiungiMessaggi(new Uint8Array(3), 0, "italiano")).toBeNull();
+    expect(aggiungiMessaggi(testo, 0, "italiano", true)).toBeNull(); // nella riga manca il nome di chi gioca
+    expect(aggiungiMessaggi(new Uint8Array(3), 0, "italiano", true)).toBeNull();
   });
   it("nella ROM: quattro palestre, ognuna con i suoi testi", async () => {
     for (const p of [PLATINO, DIAMANTE]) {
@@ -493,7 +525,8 @@ describe("regali della quarta generazione", () => {
       [1, 3, 5, 7].forEach((n, i) => {
         const { specie, livello } = riepilogo.regali[i]!;
         const righe = leggiTestoQuarta(testi.file[TESTI_PALESTRA + n]!);
-        expect(righe).toHaveLength(5);
+        expect(righe).toHaveLength(6);
+        expect(righe[4]).toMatch(/nel Box|to a Box/);
         const file = script.file[PRIMA_PALESTRA + n]!;
         const capo = p.tappe.filter((t) => !t.lega && !t.finale)[n]!.boss[0]![0]!;
         const boss = Math.max(...postiSquadra(record.file[capo]!, squadre.file[capo]!).map((pos) => squadre.file[capo]![pos + 2]!));
@@ -505,6 +538,7 @@ describe("regali della quarta generazione", () => {
       });
       expect(leggiTestoQuarta(testi.file[TESTI_PALESTRA]!)).toHaveLength(3);
       expect(testoBoss(riepilogo)).toContain("I POKÉMON IN REGALO");
+      expect(testoRiepilogo(riepilogo)).toContain("il capopalestra ti apre il Box");
     }
   });
   it("il file di testo si trova dalla tabella delle mappe, se è uno solo", () => {

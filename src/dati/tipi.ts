@@ -25,12 +25,16 @@ const EFFICACIA: readonly (readonly [number[], number[], number[]])[] = [
   [[7, 13], [1, 8, 16], []],
 ];
 
+/** Lo stesso, già pronto per ogni coppia di tipi: si consulta milioni di volte. */
+const MOLTIPLICATORI = EFFICACIA.map(([forte, debole, nulla]) =>
+  TIPI.map((_, t) => (nulla.includes(t) ? 0 : forte.includes(t) ? 2 : debole.includes(t) ? 0.5 : 1)));
+
 /** Moltiplicatore del danno di un attacco contro uno o due tipi. */
 export function efficacia(attacco: number, difesa: readonly number[]): number {
-  const [forte, debole, nulla] = EFFICACIA[attacco] ?? [[], [], []];
-  return difesa.reduce(
-    (x, t) => x * (nulla.includes(t) ? 0 : forte.includes(t) ? 2 : debole.includes(t) ? 0.5 : 1), 1,
-  );
+  const riga = MOLTIPLICATORI[attacco];
+  let x = 1;
+  if (riga) for (const t of difesa) x *= riga[t] ?? 1;
+  return x;
 }
 
 /** I tipi che colpiscono forte un tipo. */

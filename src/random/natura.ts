@@ -8,12 +8,19 @@ const MOLTIPLICA = (1566083941n << 32n) + 1812433253n;
 const SOMMA = 2531011n;
 const TUTTO = (1n << 64n) - 1n;
 
+/** Numeri già calcolati: contano solo la somma dei quattro valori e la classe. */
+const FATTI = new Map<number, number>();
 /** Numero della natura, da 0 a 24. */
 export function natura(byteValori: number, livello: number, specie: number, allenatore: number, classe: number): number {
-  let x = BigInt(byteValori + livello + specie + allenatore);
-  if (classe === 0) return Number(x) % 25;
+  const somma = byteValori + livello + specie + allenatore;
+  if (classe === 0) return somma % 25;
+  const fatto = FATTI.get(somma * 256 + classe);
+  if (fatto !== undefined) return fatto;
+  let x = BigInt(somma);
   for (let i = 0; i < classe; i++) x = (x * MOLTIPLICA + SOMMA) & TUTTO;
-  return Number(((x >> 32n) * 0x10000n) >> 32n) % 25;
+  const numero = Number(((x >> 32n) * 0x10000n) >> 32n) % 25;
+  FATTI.set(somma * 256 + classe, numero);
+  return numero;
 }
 
 export type CalcoloNatura = typeof natura;

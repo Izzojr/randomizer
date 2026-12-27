@@ -44,7 +44,7 @@ export interface Mossa {
 export interface DatiMosse {
   mossa(numero: number): Mossa;
   /** Tutte le mosse imparate salendo fino a quel livello, dalla prima all'ultima. */
-  note(specie: number, livello: number): number[];
+  note(specie: number, livello: number): readonly number[];
   /** Potenza della più forte tra le ultime quattro: quelle che conosce chi non ha mosse assegnate. */
   potenza: PotenzaMassima;
   /** Mosse delle MT, nell'ordine della tabella di compatibilità. */
@@ -63,15 +63,16 @@ function colpiMedi(dato: number): number {
 export function leggiMosse(
   mosseApprese: Narc, mosse: Narc, { mt, cuordileone }: Pick<DatiMosse, "mt" | "cuordileone"> = { mt: MT, cuordileone: MT.indexOf(MOSSA_CUORDILEONE) },
 ): DatiMosse {
+  // Le stesse domande arrivano milioni di volte: ogni risposta si prepara una volta sola.
+  const pronte: Mossa[] = [];
   const mossa = (numero: number): Mossa => {
     const d = mosse.file[numero];
-    return {
+    return pronte[numero] ??= {
       tipo: d?.[0] ?? 0, categoria: d?.[2] ?? 0,
       potenza: DANNO_FISSO.has(numero) ? 100 : d?.[3] ?? 0, precisione: d?.[4] ?? 0,
       priorita: ((d?.[6] ?? 0) << 24) >> 24, colpi: colpiMedi(d?.[7] ?? 0),
     };
   };
-  // Si chiedono migliaia di volte: ogni specie si legge una volta sola.
   const lette = new Map<number, [number, number][]>();
   const leggi = (specie: number) => {
     const elenco: [number, number][] = [];
@@ -82,13 +83,24 @@ export function leggiMosse(
     }
     return elenco;
   };
+  const chiave = (specie: number, livello: number) => specie * 1024 + livello;
+  const imparate = new Map<number, readonly number[]>();
   const note = (specie: number, livello: number) => {
-    let elenco = lette.get(specie);
-    if (!elenco) lette.set(specie, elenco = leggi(specie));
-    return [...new Set(elenco.filter(([, l]) => l <= livello).map(([m]) => m))];
+    let note = imparate.get(chiave(specie, livello));
+    if (!note) {
+      let elenco = lette.get(specie);
+      if (!elenco) lette.set(specie, elenco = leggi(specie));
+      imparate.set(chiave(specie, livello), note = [...new Set(elenco.filter(([, l]) => l <= livello).map(([m]) => m))]);
+    }
+    return note;
   };
-  return {
-    mossa, note, mt, cuordileone,
-    potenza: (specie, livello) => Math.max(0, ...note(specie, livello).slice(-4).map((m) => mossa(m).potenza)),
+  const potenze = new Map<number, number>();
+  const potenza = (specie: number, livello: number) => {
+    let massima = potenze.get(chiave(specie, livello));
+    if (massima === undefined) {
+      potenze.set(chiave(specie, livello), massima = Math.max(0, ...note(specie, livello).slice(-4).map((m) => mossa(m).potenza)));
+    }
+    return massima;
   };
+  return { mossa, note, mt, cuordileone, potenza };
 }

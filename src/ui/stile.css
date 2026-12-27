@@ -139,15 +139,16 @@ h1 {
 }
 .sottotitolo { margin-top: 0.9rem; font-size: 1.25rem; font-weight: 600; color: var(--testo); }
 .giochi { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0 0; padding: 0; list-style: none; font-size: 1.1rem; font-weight: 600; line-height: 1; }
-.giochi li { padding: 0.35rem 0.8rem 0.4rem; border-radius: 0.4rem; border: 2px solid #10261d; background: #ffffff; color: #10261d; }
-.giochi .diamante { background: #cfe3f7; }
-.giochi .perla { background: #f8dbe4; }
-.giochi .platino { background: #d9dbe0; }
-.giochi .oro { background: #f6dc8c; }
-.giochi .argento { background: #d3dfee; }
-.giochi .nero { background: #2b2b33; color: #ffffff; }
-.giochi .nero2 { background: #2b2b33; color: #ffffff; box-shadow: inset 0 -0.3rem 0 #2467c4; }
-.giochi .bianco2 { box-shadow: inset 0 -0.3rem 0 #e8482f; }
+/* ":where" non pesa: così il colore di ogni gioco, qui sotto, vince sempre. */
+:where(.giochi li), .gioco { padding: 0.35rem 0.8rem 0.4rem; border-radius: 0.4rem; border: 2px solid #10261d; background: #ffffff; color: #10261d; }
+.diamante { background: #cfe3f7; }
+.perla { background: #f8dbe4; }
+.platino { background: #d9dbe0; }
+.oro { background: #f6dc8c; }
+.argento { background: #d3dfee; }
+.nero { background: #2b2b33; color: #ffffff; }
+.nero2 { background: #2b2b33; color: #ffffff; box-shadow: inset 0 -0.3rem 0 #2467c4; }
+.bianco2 { box-shadow: inset 0 -0.3rem 0 #e8482f; }
 .lingua { display: flex; gap: 0.25rem; width: fit-content; margin: 0 0 1.25rem auto; padding: 0.25rem; border-radius: 999px; background: var(--fondo); }
 .lingua button {
   min-height: 2.5rem; padding: 0.3rem 0.95rem; border: 0; border-radius: 999px; cursor: pointer;
@@ -165,6 +166,18 @@ h1 {
 }
 .privacy + .privacy { margin-top: 0.6rem; }
 .privacy a { color: inherit; }
+.invito { max-width: 30rem; margin-top: 1rem; padding: 1rem 1.25rem 1.1rem; border: 4px solid var(--cornice); border-radius: 0.9rem; background: var(--fondo); box-shadow: inset 0 0 0 3px var(--cornice-luce); }
+.invito h2 { font-size: 1.6rem; }
+.invito .punti { align-items: center; }
+.modi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr)); gap: 0.6rem; margin-top: 0.9rem; }
+.modi button {
+  min-height: 3rem; padding: 0.6rem 0.9rem 0.7rem; text-align: left; font: inherit; line-height: 1.35; color: var(--testo); cursor: pointer;
+  background: var(--riquadro); border: 3px solid var(--bordo); border-radius: 0.8rem;
+}
+.modi button:hover { border-color: var(--cornice); }
+.modi button[aria-pressed="true"] { color: var(--fondo); background: var(--cornice); border-color: var(--cornice); }
+.modi strong { display: block; font: 700 1.15rem/1.25 "Gabarito Variable", system-ui, sans-serif; }
+.nota { padding-left: 0.8rem; border-left: 4px solid var(--accento); }
 .carica { max-width: 30rem; margin-top: 1rem; border-radius: 1.25rem; background: var(--fondo); box-shadow: 0 0.4rem 0 var(--erba-vicina); }
 .carica input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .carica label {
@@ -180,6 +193,7 @@ h1 {
 #esito:not(:empty) { padding: 0.9rem 1.25rem 1.1rem; }
 #esito h2 { font-size: 1.25rem; }
 #esito p { font-size: 0.9375rem; }
+#esito a { color: inherit; font-weight: 600; }
 #esito p:first-child { margin-top: 0; }
 
 .nascosto { animation: sbircia 9s ease-in-out infinite; }
@@ -246,6 +260,40 @@ h1 {
 .lotte .disegno > span { justify-content: center; padding-bottom: 0.4rem; }
 .lotte .disegno svg { width: calc(var(--misura) * 0.46rem); }
 
+/* Cosa cambia da un gioco all'altro: una scheda per funzione, con le cartucce dei giochi che si comportano uguale */
+#differenze { background: var(--riquadro); }
+.filtri { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.4rem; }
+.filtri button {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; min-height: 3rem; padding: 0.4rem 0.6rem; cursor: pointer;
+  font: 600 1.05rem/1 "Gabarito Variable", system-ui, sans-serif; color: var(--testo); background: var(--fondo);
+  border: 3px solid var(--bordo); border-radius: 0.8rem;
+}
+.filtri button:first-child { padding-inline: 1rem; }
+.filtri button:hover { border-color: var(--cornice); }
+.filtri button[aria-pressed="true"] { color: var(--fondo); background: var(--cornice); border-color: var(--cornice); }
+.gioco { font-family: "Gabarito Variable", system-ui, sans-serif; font-weight: 600; font-size: 0.9375rem; line-height: 1; white-space: nowrap; }
+/* A colonne: le schede hanno altezze diverse e così non restano buchi. */
+.differenze { columns: 2 24rem; column-gap: 1.25rem; margin-top: 1.4rem; }
+.differenza {
+  position: relative; padding: 1.1rem 1.2rem 1.2rem;
+  background: var(--fondo); border: 3px solid var(--bordo); border-radius: 1.1rem;
+}
+/* Lo spazio per la creatura sta dentro la colonna, altrimenti quella in cima verrebbe tagliata. */
+.posto { break-inside: avoid; padding-top: 2.4rem; }
+.differenza h3 {
+  margin: 0; padding-right: 5rem; font: 700 1.45rem/1.15 "Pixelify Sans Variable", "Gabarito Variable", system-ui, sans-serif; font-variant-ligatures: none;
+}
+/* La creatura sta seduta sul bordo della scheda. */
+.compagno { position: absolute; right: 1rem; bottom: calc(100% - 1.6rem); width: 4.2rem; }
+.compagno svg { display: block; width: 100%; overflow: visible; }
+.voce { margin-top: 0.9rem; }
+.voce + .voce:not(.uno *) { padding-top: 0.9rem; border-top: 2px dashed var(--bordo); }
+.voce p { margin-top: 0.45rem; }
+.cartucce { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.uno .cartucce { display: none; }
+.uno .voce { margin-top: 0.5rem; }
+.uno .voce p { margin-top: 0; font-size: 1.125rem; }
+
 /* Altre scelte */
 .campi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1.5rem 2rem; margin-top: 1.5rem; }
 .campo { display: block; }
@@ -307,6 +355,12 @@ details .campi { margin-top: 0.5rem; }
   min-height: 2.75rem; padding: 0.4rem 1rem; font: inherit; color: inherit; cursor: pointer;
   background: var(--fondo); border: 2px solid var(--bordo); border-radius: 0.75rem;
 }
+.condividi { margin-top: 1.75rem; padding: 1.1rem 1.25rem 1.25rem; background: var(--fondo); border: 3px solid var(--bordo); border-radius: 1.1rem; }
+.condividi h3 { margin: 0; font: 700 1.45rem/1.15 "Pixelify Sans Variable", "Gabarito Variable", system-ui, sans-serif; font-variant-ligatures: none; }
+.condividi code { display: block; margin-top: 0.8rem; font: 1rem/1.4 ui-monospace, monospace; overflow-wrap: anywhere; }
+.condividi .codice { margin-top: 0.9rem; }
+.condividi button { color: var(--su-scelto); background: var(--scelto); border-color: var(--scelto); font-weight: 600; }
+#risultato > .codice { margin-top: 1.5rem; }
 .errore { color: var(--pericolo); font-weight: 600; }
 
 footer { background: var(--chiusura); color: #d5e5da; font-size: 0.9375rem; }

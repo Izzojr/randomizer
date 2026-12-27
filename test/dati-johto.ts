@@ -6,7 +6,7 @@ import { Script } from "../src/dati/script.ts";
 import type { ProfiloQuarta, SpecialiJohto } from "../src/giochi/profili.ts";
 import { fintaRom, fintoNarc } from "./finta-rom.ts";
 import { cifraQuarta, codiciDi, conCodice, curve, elenco, evoluzioni, mosse, mosseApprese, statistiche } from "./dati-quarta.ts";
-import { variabile } from "./storia-quarta.ts";
+import { pcFinto, variabile } from "./storia-quarta.ts";
 
 export const [ZONE, MAPPE, ALLENATORI] = [142, 160, 738];
 const STARTER = [152, 155, 158];
@@ -142,6 +142,7 @@ function scriptJohto(capi: readonly number[]): Byte[] {
   for (let i = 1; i <= 6; i++) file[i] = sceltaRivale();
   capi.forEach((capo, i) => { file[PRIMA_PALESTRA + i] = palestraJohto(capo, mtDi(i)); });
   file[TANA] = palestraJohto(0, mtDi(7), false);
+  file[8] = pcFinto(true);
   return file;
 }
 

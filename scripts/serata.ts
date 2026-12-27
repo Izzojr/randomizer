@@ -129,7 +129,7 @@ async function accelera(blob: Blob): Promise<Blob> {
     const nuovi = archivi.salva();
     if (pensieri) nuovi.set(pensieri.id, pensieri.dati);
     const storia = await apriStoria(rom, profilo, archivi.testi);
-    const messi = storia ? await mettiRegaliQuarta(rom, profilo, (await codiceEMappe(rom, profilo)).mappe, storia, MEDAGLIE_VELOCI.map((medaglia) => ({ medaglia, ...REGALO_VELOCE }))) : [];
+    const { messi } = storia ? await mettiRegaliQuarta(rom, profilo, (await codiceEMappe(rom, profilo)).mappe, storia, MEDAGLIE_VELOCI.map((medaglia) => ({ medaglia, ...REGALO_VELOCE }))) : { messi: [] };
     if (storia && messi.length > 0) for (const [id, dati] of salvaStoria(storia)) nuovi.set(id, dati);
     if (messi.length < MEDAGLIE_VELOCI.length) console.log(`ATTENZIONE: regali nelle prime palestre: ${messi.length} su ${MEDAGLIE_VELOCI.length}.`);
     return costruisciRom(rom, nuovi, pensieri ? [pensieri.voce] : []);

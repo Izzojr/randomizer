@@ -14,15 +14,21 @@ const COMANDI = {
   sinnoh: {
     ...COMUNI, metti: 0x28, messaggio: 0x2c, attendiTasto: 0x31, chiudiMessaggio: 0x34, ciSta: 0x7d, inSquadra: 0x96,
     nomeGiocatore: 0xcd, nomeSpecie: 0xda, lotta: 0xe5, contaSquadra: 0x177, musichettaPokemon: 0x486,
+    apriBox: 0xab, tornaInGioco: 0xa1, dissolvi: 0xbc, attendiDissolvenza: 0xbd,
   },
   johto: {
     ...COMUNI, metti: 0x29, messaggio: 0x2d, attendiTasto: 0x32, chiudiMessaggio: 0x35, ciSta: 0x7f, inSquadra: 0x89,
     nomeGiocatore: 0xbe, nomeSpecie: 0xca, lotta: 0xd5, contaSquadra: 0x14c, musichettaPokemon: 0x4a3,
+    apriBox: 0x9e, tornaInGioco: 0x96, dissolvi: 0xae, attendiDissolvenza: 0xaf,
   },
 } as const satisfies Record<Regione, Record<string, number>>;
 const [MEDAGLIA, MUSICHETTA_MEDAGLIA] = [0x15c, 0x489];
 const [STRUMENTO, QUANTITA] = [0x8004, 0x8005];
 const SQUADRA_PIENA = 6;
+/** Il Box in cui si deposita, come dal PC del Centro Pokémon. */
+const DEPOSITA = 0;
+/** Schermo che si scurisce o si schiarisce: modo, velocità, verso (0 al nero), colore. */
+const [AL_NERO, DAL_NERO] = [[6, 1, 0, 0], [6, 1, 1, 0]];
 const [UGUALE, FALSO] = [1, 0];
 /** Dalla lotta vinta alla consegna della medaglia ci sono poche decine di byte. */
 const DISTANZA_MASSIMA = 80;
@@ -37,6 +43,25 @@ export interface Palestra {
 
 const seguono = (d: Uint8Array, pos: number, parole: readonly number[]) => (
   pos >= 0 && pos + parole.length * 2 <= d.length && parole.every((p, i) => u16(d, pos + i * 2) === p));
+
+/**
+ * Vero se fra gli script del gioco c'è il PC del Centro Pokémon con i comandi previsti: schermo al nero, Box, ritorno.
+ * Solo allora anche il capopalestra può aprire il Box.
+ */
+export function siApreIlBox(script: readonly Uint8Array[], regione: Regione): boolean {
+  const C = COMANDI[regione];
+  const nelFile = (d: Uint8Array, prova: (pos: number) => boolean) => {
+    for (let pos = d.indexOf(C.apriBox & 0xff); pos >= 0; pos = d.indexOf(C.apriBox & 0xff, pos + 1)) if (prova(pos)) return true;
+    return false;
+  };
+  return script.some((d) => (
+    nelFile(d, (pos) => u16(d, pos) === C.apriBox && d[pos + 2] === DEPOSITA && seguono(d, pos + 3, [C.tornaInGioco, C.salta]))
+    && [AL_NERO, DAL_NERO].every((come) => contiene(d, [C.dissolvi, ...come]))));
+}
+const contiene = (d: Uint8Array, parole: readonly number[]) => {
+  for (let pos = d.indexOf(parole[0]!); pos >= 0; pos = d.indexOf(parole[0]!, pos + 1)) if (seguono(d, pos, parole)) return true;
+  return false;
+};
 
 /** Byte del comando con cui il gioco dice che la borsa è piena. */
 const AVVISO = { chiama: 4, messaggio: 3 };
@@ -80,12 +105,16 @@ export function leggiPalestra(script: Uint8Array, capo: number, regione: Regione
   return consegne && consegne.length > 0 ? { consegne, rigaMedaglia } : null;
 }
 
+/** Numeri delle righe aggiunte. `nelBox`: solo se il capopalestra può aprire il Box; `pieno`: se non c'è comunque posto. */
+export interface Righe { ricevuto: number; nelBox: number | null; pieno: number }
+
 /**
- * Ogni consegna della MT passa prima da un blocco in fondo al file. Con la squadra piena il capopalestra non consegna
- * niente e chiede di tornare; con la borsa piena ci pensa il gioco. In entrambi i casi, parlandogli di nuovo si riprova.
+ * Ogni consegna della MT passa prima da un blocco in fondo al file. Con la squadra piena il capopalestra apre il Box per
+ * fare posto; se non si può, o se chi gioca non deposita nessuno, non consegna niente e chiede di tornare. Con la borsa
+ * piena ci pensa il gioco. In entrambi i casi, parlandogli di nuovo si riprova.
  */
 export function regalaConMt(
-  script: Byte, { consegne }: Pick<Palestra, "consegne">, { specie, livello }: Regalo, righe: { ricevuto: number; pieno: number },
+  script: Byte, { consegne }: Pick<Palestra, "consegne">, { specie, livello }: Regalo, righe: Righe,
   regione: Regione = "sinnoh",
 ): Byte {
   const C = COMANDI[regione];
@@ -93,9 +122,13 @@ export function regalaConMt(
   const b = new Script(fine);
   const arrivi = consegne.map(({ pos, mt, esito, chiusura }) => {
     const qui = b.qui;
-    b.comando(C.contaSquadra, esito, C.confronta, esito, SQUADRA_PIENA, C.saltaSe);
-    b.ottetto(UGUALE);
-    const pieno = b.salto();
+    const seSquadraPiena = () => {
+      b.comando(C.contaSquadra, esito, C.confronta, esito, SQUADRA_PIENA, C.saltaSe);
+      b.ottetto(UGUALE);
+      return b.salto();
+    };
+    const pieno = seSquadraPiena();
+    const consegna = b.qui;
     b.comando(C.metti, STRUMENTO, mt, C.metti, QUANTITA, 1, C.ciSta, STRUMENTO, QUANTITA, esito, C.confronta, esito, FALSO, C.saltaSe);
     b.ottetto(UGUALE);
     const borsaPiena = b.salto();
@@ -112,6 +145,17 @@ export function regalaConMt(
     b.comando(C.metti, STRUMENTO, mt, C.salta);
     b.salto()(pos + 6);
     pieno(b.qui);
+    if (righe.nelBox !== null) {
+      b.comando(C.messaggio);
+      b.ottetto(righe.nelBox);
+      b.comando(C.attendiTasto, C.chiudiMessaggio, C.dissolvi, ...AL_NERO, C.attendiDissolvenza, C.apriBox);
+      b.ottetto(DEPOSITA);
+      b.comando(C.tornaInGioco, C.dissolvi, ...DAL_NERO, C.attendiDissolvenza);
+      const ancoraPieno = seSquadraPiena();
+      b.comando(C.salta);
+      b.salto()(consegna);
+      ancoraPieno(b.qui);
+    }
     b.comando(C.messaggio);
     b.ottetto(righe.pieno);
     b.comando(C.attendiTasto, C.salta);
@@ -134,40 +178,54 @@ export function regalaConMt(
  * {0}: chi gioca. {1}: il Pokémon. Righe corte, perché nel riquadro ci stanno circa 36 lettere. In coreano si evitano
  * le sillabe da 가 a 갗: le tabelle dei caratteri conosciute non sono d'accordo sul loro numero.
  */
-const MESSAGGI: Record<string, { ricevuto: string; pieno: string }> = {
+const MESSAGGI: Record<string, { ricevuto: string; pieno: string; nelBox: string; ancoraPieno: string }> = {
   italiano: {
     ricevuto: "{0} riceve in regalo\n{1}!",
     pieno: "Vorrei regalarti un Pokémon,\nma la tua squadra è al completo!\fFai posto e torna a parlarmi.",
+    nelBox: "Vorrei regalarti un Pokémon,\nma la tua squadra è al completo!\fScegli chi mandare nel Box.",
+    ancoraPieno: "Allora fai posto in squadra\ne torna a parlarmi.",
   },
   inglese: {
     ricevuto: "{0} received\n{1} as a gift!",
     pieno: "I'd like to give you a Pokémon,\nbut your party is full!\fMake room and talk to me again.",
+    nelBox: "I'd like to give you a Pokémon,\nbut your party is full!\fChoose one to send to a Box.",
+    ancoraPieno: "Then make room in your party\nand talk to me again.",
   },
   francese: {
     ricevuto: "{0} reçoit\n{1} en cadeau!",
     pieno: "Je voudrais t'offrir un Pokémon,\nmais ton équipe est au complet!\fFais de la place et reviens me voir.",
+    nelBox: "Je voudrais t'offrir un Pokémon,\nmais ton équipe est au complet!\fChoisis qui envoyer dans une Boîte.",
+    ancoraPieno: "Fais de la place dans ton équipe\net reviens me voir.",
   },
   tedesco: {
     ricevuto: "{0} erhält\n{1} als Geschenk!",
     pieno: "Ich möchte dir ein Pokémon geben,\naber dein Team ist voll!\fSchaff Platz und komm dann wieder!",
+    nelBox: "Ich möchte dir ein Pokémon geben,\naber dein Team ist voll!\fWen möchtest du in eine Box legen?",
+    ancoraPieno: "Dann schaff Platz im Team\nund komm wieder!",
   },
   spagnolo: {
     ricevuto: "¡{0} recibe\n{1} como regalo!",
     pieno: "Quiero regalarte un Pokémon,\n¡pero tu equipo está completo!\fHaz sitio y vuelve a hablarme.",
+    nelBox: "Quiero regalarte un Pokémon,\n¡pero tu equipo está completo!\fElige a quién dejar en una Caja.",
+    ancoraPieno: "Haz sitio en tu equipo\ny vuelve a hablarme.",
   },
   giapponese: {
     ricevuto: "{0}は プレゼントに\n{1}を もらった！",
     pieno: "ポケモンを プレゼントしたいけど\nてもちが いっぱいだね！\fてもちを あけて また きてね！",
+    nelBox: "ポケモンを プレゼントしたいけど\nてもちが いっぱいだね！\fボックスに あずける ポケモンを\nえらんでね！",
+    ancoraPieno: "てもちを あけて\nまた きてね！",
   },
   coreano: {
     ricevuto: "{0}은(는) 선물로\n{1}을(를) 받았다!",
     pieno: "포켓몬을 선물하고 싶은데\n지닌 포켓몬이 꽉 찼구나!\f자리를 비우고 다시 와 줘!",
+    nelBox: "포켓몬을 선물하고 싶은데\n지닌 포켓몬이 꽉 찼구나!\f박스에 맡길 포켓몬을 골라 줘!",
+    ancoraPieno: "자리를 비우고 다시 와 줘!",
   },
 };
 
 /** Una variabile nel testo: segno, tipo, quanti argomenti, posto da cui prendere il nome. */
 const [VARIABILE, NOME_GIOCATORE, NOME_SPECIE] = [0xfffe, 0x103, 0x100];
-const RIGHE_MASSIME = 254;
+const RIGHE_MASSIME = 253;
 
 /** La variabile con il nome di chi gioca, copiata da una riga del gioco: tra le versioni cambia il numero di argomenti. */
 function nomeGiocatoreIn(riga: readonly number[]): number[] | null {
@@ -184,23 +242,28 @@ function nomeGiocatoreNelFile(testo: Uint8Array | undefined): number[] | null {
   return null;
 }
 
-/** Aggiunge in fondo i due messaggi; null se non si sa come scrivere il nome di chi gioca, o se non c'è posto. */
+/** Aggiunge in fondo i messaggi, che cambiano se il capopalestra può aprire il Box; null se non si sa come scrivere il nome di chi gioca, o se non c'è posto. */
 export function aggiungiMessaggi(
-  testo: Uint8Array, nome: number | readonly number[], lingua: string,
-): { testo: Byte; righe: { ricevuto: number; pieno: number } } | null {
+  testo: Uint8Array, nome: number | readonly number[], lingua: string, conBox: boolean,
+): { testo: Byte; righe: Righe } | null {
   const righe = righeQuarta(testo);
   const messaggi = MESSAGGI[lingua];
   const giocatore = typeof nome === "number" ? nomeGiocatoreIn(righe?.[nome] ?? []) : nome;
   if (!righe || !giocatore || !messaggi || righe.length >= RIGHE_MASSIME) return null;
   const specie = giocatore.map((c, i) => (i === 1 ? NOME_SPECIE : i === 3 ? 1 : c));
-  const nuove = [messaggi.ricevuto, messaggi.pieno].map((m) => codificaQuarta(m, [giocatore, specie], spazioDi(righe)));
-  return { testo: componiQuarta([...righe, ...nuove], semeQuarta(testo)), righe: { ricevuto: righe.length, pieno: righe.length + 1 } };
+  const daAggiungere = conBox ? [messaggi.ricevuto, messaggi.nelBox, messaggi.ancoraPieno] : [messaggi.ricevuto, messaggi.pieno];
+  const nuove = daAggiungere.map((m) => codificaQuarta(m, [giocatore, specie], spazioDi(righe)));
+  const ricevuto = righe.length;
+  return {
+    testo: componiQuarta([...righe, ...nuove], semeQuarta(testo)),
+    righe: { ricevuto, nelBox: conBox ? ricevuto + 1 : null, pieno: ricevuto + nuove.length - 1 },
+  };
 }
 
 /** Mette il regalo nella palestra di `capo`; falso, senza toccare niente, se qualcosa non è come previsto. */
 export function mettiRegalo(
   script: Narc, testi: Narc, capo: number, regalo: Regalo,
-  { mappe, regione, lingua }: { mappe: readonly Mappa[]; regione: Regione; lingua: string },
+  { mappe, regione, lingua, conBox }: { mappe: readonly Mappa[]; regione: Regione; lingua: string; conBox: boolean },
 ): boolean {
   const nuovi: { numero: number; script: Byte; quale: number; testo: Byte }[] = [];
   for (const { numero, palestra } of consegneDi(script, capo, regione)) {
@@ -208,7 +271,7 @@ export function mettiRegalo(
     const testo = quale === null ? undefined : testi.file[quale];
     // Sandra nel suo testo non nomina mai chi gioca: in quel caso la variabile si prende da un altro file.
     const nome = palestra.rigaMedaglia ?? nomeGiocatoreNelFile(testo) ?? cerca(testi.file, nomeGiocatoreNelFile);
-    const messaggi = testo && nome !== null && aggiungiMessaggi(testo, nome, lingua);
+    const messaggi = testo && nome !== null && aggiungiMessaggi(testo, nome, lingua, conBox);
     if (!messaggi) return false;
     nuovi.push({ numero, script: regalaConMt(script.file[numero]!, palestra, regalo, messaggi.righe, regione), quale: quale!, testo: messaggi.testo });
   }

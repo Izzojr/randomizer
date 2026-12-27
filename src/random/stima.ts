@@ -8,7 +8,7 @@ import { efficacia } from "../dati/tipi.ts";
 export interface Membro {
   specie: number;
   livello: number;
-  mosse: number[];
+  mosse: readonly number[];
   strumento: number;
   abilita: number;
   /** Da 0 a 31. */
@@ -190,22 +190,29 @@ export function colpisci(a: Combattente, b: Combattente): { danno: number; prima
 /** Danno medio di chi entra sulle trappole, e quanto passa attraverso gli schermi. */
 const DANNO_TRAPPOLE = 0.12;
 const OLTRE_GLI_SCHERMI = 0.55;
-interface Coppia { fatto: number; subito: number; primo: boolean; entrata: number }
-/** Scontro diretto fra ogni Pokémon di chi gioca (righe) e ogni avversario (colonne). */
-export function confronti(miei: readonly Combattente[], suoi: readonly Combattente[], campo = LIBERO): Coppia[][] {
-  return miei.map((m) => suoi.map((s) => {
-    const [io, lui] = [colpisci(m, s), colpisci(s, m)];
-    return {
-      fatto: io.danno / s.ps * (campo.schermi ? OLTRE_GLI_SCHERMI : 1) + s.usura, subito: lui.danno * (1 + s.crescita) / m.ps + m.usura,
-      entrata: campo.trappole ? DANNO_TRAPPOLE : 0,
-      primo: io.prima !== lui.prima ? io.prima : m.velocita > s.velocita,
-    };
-  }));
-}
-
 const MASSIMO = 12;
 /** Colpi necessari per togliere quei PS (in parti di uno). */
 const colpiPer = (ps: number, danno: number) => (danno <= 0 ? MASSIMO : Math.min(MASSIMO, Math.ceil(ps / danno - 0.02)));
+
+export interface Coppia {
+  fatto: number;
+  subito: number;
+  primo: boolean;
+  entrata: number;
+  /** Quanto conviene questo scontro a chi gioca, da -4 a 4. */
+  voto: number;
+}
+/** Scontro diretto fra un Pokémon di chi gioca e un avversario. */
+export function confronto(m: Combattente, s: Combattente, campo = LIBERO): Coppia {
+  const [io, lui] = [colpisci(m, s), colpisci(s, m)];
+  const fatto = io.danno / s.ps * (campo.schermi ? OLTRE_GLI_SCHERMI : 1) + s.usura;
+  const subito = lui.danno * (1 + s.crescita) / m.ps + m.usura;
+  const primo = io.prima !== lui.prima ? io.prima : m.velocita > s.velocita;
+  return {
+    fatto, subito, primo, entrata: campo.trappole ? DANNO_TRAPPOLE : 0,
+    voto: Math.max(-4, Math.min(4, colpiPer(1, subito) - colpiPer(1, fatto) + (primo ? 0.5 : -0.5))),
+  };
+}
 
 /**
  * Risultato medio di una lotta, da -6 a 6: sopra lo zero vince chi gioca e il numero dice quanta
@@ -224,7 +231,7 @@ export function esitoLotta(
     if (cure > 0 && (j === suoi.length - 1 || suoi.length - j <= cure)) { resta += 0.8; cure--; }
     let subentra = true; // dopo un KO si entra senza subire colpi
     while (resta > 0) {
-      let [meglio, voto, esito] = [-1, -Infinity, [0, 0] as [number, number]];
+      let [meglio, voto, vitaDopo, restaDopo] = [-1, -Infinity, 0, 0];
       for (let i = 0; i < coppie.length; i++) {
         if (ps[i]! <= 0) continue;
         const c = coppie[i]![j]!;
@@ -235,16 +242,20 @@ export function esitoLotta(
         const reggo = colpiPer(vita, c.subito);
         const presi = Math.max(0, servono - (c.primo ? 1 : 0) + disturbo);
         const vinco = presi < reggo || (presi <= reggo && presi * c.subito < vita);
-        const dopo: [number, number] = vinco
-          ? [vita - presi * c.subito, 0]
-          : [0, resta - Math.max(0, reggo - (c.primo ? 0 : 1) - Math.floor(disturbo)) * c.fatto];
-        const v = vinco ? 10 + dopo[0] - (1 - ps[i]!) * 0.2 : resta - dopo[1];
-        if (v > voto) [meglio, voto, esito] = [i, v, dopo];
+        const suaVita = vinco ? vita - presi * c.subito : 0;
+        const suoResto = vinco ? 0 : resta - Math.max(0, reggo - (c.primo ? 0 : 1) - Math.floor(disturbo)) * c.fatto;
+        const v = vinco ? 10 + suaVita - (1 - ps[i]!) * 0.2 : resta - suoResto;
+        if (v > voto) {
+          meglio = i;
+          voto = v;
+          vitaDopo = suaVita;
+          restaDopo = suoResto;
+        }
       }
       if (meglio < 0) return -(suoi.length - j - 1 + Math.min(1, resta));
       const primaDi = resta;
-      ps[meglio] = Math.max(0, esito[0]);
-      resta = esito[1];
+      ps[meglio] = Math.max(0, vitaDopo);
+      resta = restaDopo;
       attivo = meglio;
       disturbo = 0;
       subentra = ps[meglio]! <= 0;
@@ -257,21 +268,26 @@ export function esitoLotta(
 
 /** I sei più utili contro quella squadra, con il migliore contro il primo avversario in testa. */
 export function scegliSei(coppie: readonly (readonly Coppia[])[]): number[] {
-  const voti = coppie.map((riga) => riga.map((c) => {
-    const [mio, suo] = [colpiPer(1, c.fatto), colpiPer(1, c.subito)];
-    return Math.max(-4, Math.min(4, suo - mio + (c.primo ? 0.5 : -0.5)));
-  }));
   const scelti: number[] = [];
-  const coperto = (voti[0] ?? []).map(() => -4);
-  while (scelti.length < Math.min(6, voti.length)) {
+  const avversari = coppie[0]?.length ?? 0;
+  const coperto = new Array<number>(avversari).fill(-4);
+  while (scelti.length < Math.min(6, coppie.length)) {
     let [meglio, alto] = [-1, -Infinity];
-    voti.forEach((riga, i) => {
-      if (scelti.includes(i)) return;
-      const totale = riga.reduce((t, x, k) => t + Math.max(x, coperto[k]!) + x * 0.15, 0);
-      if (totale > alto) [meglio, alto] = [i, totale];
-    });
+    for (let i = 0; i < coppie.length; i++) {
+      if (scelti.includes(i)) continue;
+      const riga = coppie[i]!;
+      let totale = 0;
+      for (let k = 0; k < avversari; k++) {
+        const { voto } = riga[k]!;
+        totale = totale + Math.max(voto, coperto[k]!) + voto * 0.15;
+      }
+      if (totale > alto) {
+        meglio = i;
+        alto = totale;
+      }
+    }
     scelti.push(meglio);
-    voti[meglio]!.forEach((x, k) => { coperto[k] = Math.max(coperto[k]!, x); });
+    for (let k = 0; k < avversari; k++) coperto[k] = Math.max(coperto[k]!, coppie[meglio]![k]!.voto);
   }
   return scelti;
 }

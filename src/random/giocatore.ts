@@ -8,7 +8,7 @@ import type { Tappa } from "../giochi/profili.ts";
 import { evolvi, type Famiglie } from "./famiglie.ts";
 import { casuale, type Casuale } from "./rng.ts";
 import {
-  combattente, confronti, esitoLotta, LIBERO, POTENZIA_TIPO, scegliSei, type Campo, type Combattente,
+  combattente, confronto, esitoLotta, LIBERO, POTENZIA_TIPO, scegliSei, type Campo, type Combattente, type Coppia,
 } from "./stima.ts";
 import { mosseHardcore } from "./strategia.ts";
 
@@ -67,9 +67,9 @@ export function preparaSfidanti(
 ): Sfidanti {
   const primaScelta: Casuale = { numero: () => 0, scegli: (elenco) => elenco[0]! };
   const cresciuto = (id: number, livello: number) => evolvi(id, livello, specie, primaScelta);
-  const pronti = new Map<string, Combattente>();
+  const pronti = new Map<number, Combattente>();
   const pronto = (id: number, livello: number, tappa: number, campo: Campo) => {
-    const chiave = `${id}/${livello}/${tappa >= TAPPA_ACQUA}/${campo.clima}/${campo.distorta ?? false}`;
+    const chiave = (((id * 128 + livello) * 2 + Number(tappa >= TAPPA_ACQUA)) * 8 + campo.clima) * 2 + Number(campo.distorta ?? false);
     let c = pronti.get(chiave);
     if (!c) {
       const s = specie[id]!;
@@ -128,14 +128,23 @@ export function preparaSfidanti(
   return (tappa, livello, stile) => {
     const gruppi = scatoleDi(stile).map((partita) => partita[Math.min(tappa, luoghi.length - 1)]!
       .map((s) => cresciuto(s, livello)));
+    // Da una prova all'altra cambia di solito un avversario solo: gli scontri con gli altri si ricordano.
+    const scontri = new Map<Combattente, { campo: Campo; fatti: Map<number, Coppia> }>();
     return (suoi, cure, campi) => {
-      const righe = new Map<number, ReturnType<typeof confronti>[number]>();
+      const colonne = suoi.map((suo, j) => {
+        const campo = campi?.[j] ?? LIBERO;
+        let colonna = scontri.get(suo);
+        if (colonna?.campo !== campo) scontri.set(suo, colonna = { campo, fatti: new Map() });
+        return { suo, ...colonna! };
+      });
+      const righe = new Map<number, Coppia[]>();
       const riga = (id: number) => {
         let r = righe.get(id);
         if (!r) {
-          righe.set(id, r = suoi.map((suo, j) => {
-            const campo = campi?.[j] ?? LIBERO;
-            return confronti([pronto(id, livello, tappa, campo)], [suo], campo)[0]![0]!;
+          righe.set(id, r = colonne.map(({ suo, campo, fatti }) => {
+            let c = fatti.get(id);
+            if (!c) fatti.set(id, c = confronto(pronto(id, livello, tappa, campo), suo, campo));
+            return c;
           }));
         }
         return r;

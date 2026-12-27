@@ -74,6 +74,14 @@ export const nuovoSeme = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, "0"))
     .join("").toUpperCase();
 
+/**
+ * Versione dei generatori: va alzata quando lo stesso codice non dà più gli stessi Pokémon
+ * (lo controlla `test/motore.test.ts`). Così chi incolla un codice vecchio lo viene a sapere.
+ */
+export const MOTORE: number = 1;
+/** Versione che ha creato un codice: i primi non la dicono. */
+export const motoreDi = (codice: string) => Number(/\.V(\d{1,3})\.[^.]+$/.exec(codice.trim())?.[1] ?? 1);
+
 /** Codice da condividere: stesso codice e stessa ROM di partenza = stesso risultato. */
 export function codiceDa(o: Opzioni): string {
   return [
@@ -87,13 +95,14 @@ export function codiceDa(o: Opzioni): string {
     `N${NEGOZI_SCELTE.indexOf(o.negozi)}`,
     `R${Number(o.regali)}`,
     [`S${STARTER_SCELTE.indexOf(o.starter)}`, ...o.starterScelti].join("-"),
+    ...(MOTORE > 1 ? [`V${MOTORE}`] : []),
     o.seme,
   ].join(".");
 }
 
 /** Nei codici più vecchi mancano "A", "N", "R" e "S": valgono come automatico, automatico, nessuno e originali. */
 export function opzioniDa(codice: string): Opzioni | null {
-  const m = /^P([1-6])\.L([0-4])\.E([01])\.G([0-2])\.W(-10|0|10|20|30|40|50)\.X([0-2])(?:\.A([0-4]))?(?:\.N([0-2]))?(?:\.R([01]))?(?:\.S([0-2]|3-\d{1,3}-\d{1,3}-\d{1,3}))?\.([A-Za-z0-9]{1,20})$/
+  const m = /^P([1-6])\.L([0-4])\.E([01])\.G([0-2])\.W(-10|0|10|20|30|40|50)\.X([0-2])(?:\.A([0-4]))?(?:\.N([0-2]))?(?:\.R([01]))?(?:\.S([0-2]|3-\d{1,3}-\d{1,3}-\d{1,3}))?(?:\.V\d{1,3})?\.([A-Za-z0-9]{1,20})$/
     .exec(codice.trim());
   if (!m) return null;
   const [starter, ...scelti] = (m[10] ?? "0").split("-").map(Number);

@@ -1,10 +1,10 @@
-import { ErroreRom } from "../core/errori.ts";
+import { codiceErrore } from "../core/errori.ts";
 import { ispeziona } from "../core/ispezione.ts";
 import { LINGUE, riempi, TESTI, type Lingua, type Testi } from "../i18n/lingua.ts";
 import { livelloAllenatore } from "../random/livelli.ts";
 import {
   AGGIUNTE_SCELTE, DIFFICOLTA, difficoltaDi, ESPERIENZA_SCELTE, LEGGENDARI_SCELTE, LIVELLI, LIVELLI_LOTTE, NEGOZI_SCELTE,
-  nuovoSeme, opzioniDa, PREDEFINITE, STARTER_SCELTE, VARIAZIONI_LIVELLI,
+  MOTORE, motoreDi, nuovoSeme, opzioniDa, PREDEFINITE, STARTER_SCELTE, VARIAZIONI_LIVELLI,
   type Difficolta, type Livello, type LivelloLotte, type Opzioni,
 } from "../random/opzioni.ts";
 import { apriNarc } from "../core/narc.ts";
@@ -15,6 +15,8 @@ import type { Profilo } from "../giochi/profili.ts";
 // Dentro la pagina, non in un file a parte: così funziona anche aprendo la versione in un file solo.
 import Generatore from "../random/worker.ts?worker&inline";
 import { disegna, figurina, mascotte, PS, type NomeCreatura } from "./creature.ts";
+import { gruppoDi, preparaDifferenze, versioneDi } from "./differenze.ts";
+import { invitoDa, linkPartita, SITO, type Invito } from "../random/invito.ts";
 import scena from "./scena.svg?raw";
 import type { Richiesta, Risposta } from "../random/worker.ts";
 
@@ -116,6 +118,10 @@ function opzione(testo: () => string, valore: string, scelta = false): HTMLOptio
   return voce;
 }
 
+scrivi(trova("#t-differenze"), () => testi.differenze.titolo);
+scrivi(trova("#t-differenze + p"), () => testi.differenze.aiuto);
+const mostraDifferenze = preparaDifferenze(trova("#differenze"), () => testi, crea);
+
 type Descrizione = { nome: string; testo: string; punti: string[] };
 
 /** Le cose da sapere in due parole, una per etichetta. */
@@ -182,9 +188,44 @@ async function preparaStarter(rom: Rom, profilo: Profilo) {
     campo.append(crea("span", () => riempi(testi.starterNumero, { numero: i + 1 })), menu);
     return campo;
   }));
+  // Le scelte arrivate con un codice, che prima della ROM non si potevano impostare.
+  const attese = opzioniDa(codice.value) ?? inAttesa;
+  inAttesa = undefined;
+  if (attese) impostaSullaRom(attese);
 }
 
+/** Scelte di un invito che dipendono dalla ROM: aspettano che venga scelta. */
+let inAttesa: Pick<Opzioni, "negozi" | "starter" | "starterScelti"> | undefined;
+
+function impostaSullaRom(o: Pick<Opzioni, "negozi" | "starter" | "starterScelti">) {
+  negozi.value = o.negozi;
+  const menu = [...scelti.querySelectorAll("select")];
+  const esistono = o.starterScelti.every((id, i) => [...menu[i]?.options ?? []].some((v) => v.value === String(id)));
+  if (o.starter === "scelti" && !esistono) return;
+  starter.value = o.starter;
+  o.starterScelti.forEach((id, i) => { menu[i]!.value = String(id); });
+}
+
+/** Porta nella pagina le scelte di un codice, così si vede com'è fatta quella partita. */
+function imposta(o: Opzioni) {
+  for (const nome of ["percorsi", "lotte"] as const) segna(nome, o[nome]);
+  livelli.value = String(o.livelli);
+  aggiunte.value = o.aggiunte;
+  leggendari.value = o.leggendari;
+  esperienza.value = o.esperienza;
+  evoluzioni.checked = o.evoluzioniSenzaScambi;
+  regali.checked = o.regali;
+  if (starter.disabled) inAttesa = o;
+  else impostaSullaRom(o);
+}
+const segna = (nome: "percorsi" | "lotte", livello: number) => {
+  modulo.querySelector<HTMLInputElement>(`input[name="${nome}"][value="${livello}"]`)!.checked = true;
+};
+
 let file: File | undefined;
+/** Le prime tre lettere del codice della ROM scelta. */
+let giocoScelto = "";
+let invito: Invito | null = null;
 let richiesta = 0;
 let indirizzi: string[] = [];
 let lavoro: Worker | undefined;
@@ -197,12 +238,15 @@ for (const [menu, aiuto] of [[starter, "#starter-aiuto"], [negozi, "#negozi-aiut
   scrivi(trova(aiuto), () => testi.primaRom);
 }
 
+// Senza questo, scegliere di nuovo lo stesso file non farebbe nulla.
+ingresso.addEventListener("click", () => { ingresso.value = ""; });
 ingresso.addEventListener("change", async () => {
   const scelto = ingresso.files?.[0];
   if (!scelto) return;
   // Se nel frattempo viene scelto un altro file, il risultato vecchio si ignora.
   const mia = ++richiesta;
   file = undefined;
+  giocoScelto = "";
   annulla();
   scrivi(nomeRom, scelto.name);
   scrivi(aiutoRom, () => testi.cambiaRom);
@@ -213,15 +257,22 @@ ingresso.addEventListener("change", async () => {
     const { rom, profilo, originale } = await ispeziona(scelto);
     if (mia !== richiesta) return;
     await preparaStarter(rom, profilo);
+    giocoScelto = profilo.codice.slice(0, 3);
     valida = true;
     contenuto = [crea("h2", () => riempi(testi.riconosciuta, {
       nome: testi.versioni[profilo.codice.slice(0, 3) as "IRE"], lingua: testi.lingue[profilo.lingua as "italiano"],
     }))];
     if (profilo.stato === "sperimentale") contenuto.push(crea("p", () => testi.sperimentale));
     if (!originale) contenuto.push(crea("p", () => testi.giaModificata));
+    mostraDifferenze(gruppoDi(profilo));
+    const vai = crea("a", () => testi.differenze.vai) as HTMLAnchorElement;
+    vai.href = "#t-differenze";
+    const riga = crea("p", "");
+    riga.append(vai);
+    contenuto.push(riga);
   } catch (errore) {
     console.error(errore);
-    contenuto = [messaggio(errore instanceof ErroreRom ? errore.codice : "sconosciuto")];
+    contenuto = [messaggio(codiceErrore(errore))];
   }
   if (mia !== richiesta) return;
   if (valida) file = scelto;
@@ -265,13 +316,12 @@ const tasti = (Object.keys(DIFFICOLTA) as Difficolta[]).map((nome) => {
 for (const [tasto, nomeDifficolta] of tasti) {
   const base = DIFFICOLTA[nomeDifficolta];
   tasto.addEventListener("click", () => {
-    for (const nome of ["percorsi", "lotte"] as const) {
-      modulo.querySelector<HTMLInputElement>(`input[name="${nome}"][value="${base[nome]}"]`)!.checked = true;
-    }
+    for (const nome of ["percorsi", "lotte"] as const) segna(nome, base[nome]);
     livelli.value = String(base.livelli);
     aggiunte.value = base.aggiunte;
     esperienza.value = base.esperienza;
     if (!negozi.disabled) negozi.value = base.negozi;
+    else if (inAttesa) inAttesa = { ...inAttesa, negozi: base.negozi };
     modulo.dispatchEvent(new Event("input"));
   });
 }
@@ -288,11 +338,64 @@ function aggiorna() {
   const testo = codice.value.trim();
   const o = testo ? opzioniDa(testo) : attuali;
   riassunto.textContent = o
-    ? (testo ? `${testi.daCodice}. ` : "") + nomeDifficolta(o) + riempi(testi.riassunto, {
+    ? (testo ? `${motoreDi(testo) === MOTORE ? testi.daCodice : testi.daCodiceVecchio}. ` : "") + nomeDifficolta(o) + riempi(testi.riassunto, {
       percorsi: testi.livelliPercorsi[o.percorsi].nome, lotte: testi.livelliLotte[o.lotte].nome, livelli: nomeLivelli(o.livelli, o.lotte),
     })
     : testi.codiceErrato;
+  mostraInvito();
 }
+
+/** Il riquadro per chi arriva da un link: dice che partita è e lascia scegliere se rifarla uguale. */
+function mostraInvito() {
+  const riquadro = trova("#invito");
+  riquadro.hidden = !invito;
+  if (!invito) return;
+  const { gioco, codice: suo, opzioni } = invito;
+  const versione = versioneDi(gioco);
+  const titolo = crea("h2", testi.invito.titolo);
+  titolo.id = "t-invito";
+  const etichette = crea("p", "", "punti");
+  if (versione) etichette.append(crea("b", testi[versione[1]], `gioco ${versione[0]}`));
+  const nome = difficoltaDi(opzioni);
+  etichette.append(...[
+    nome ? testi.difficolta[nome].nome : testi.personalizzata,
+    `${testi.percorsi}: ${testi.livelliPercorsi[opzioni.percorsi].nome}`,
+    `${testi.lotte}: ${testi.livelliLotte[opzioni.lotte].nome}`,
+  ].map((t) => crea("span", t)));
+  const uguale = codice.value.trim() === suo;
+  const modi = crea("div", "", "modi");
+  modi.append(...([["stessa", suo], ["diversa", ""]] as const).map(([modo, valore]) => {
+    const tasto = crea("button", "") as HTMLButtonElement;
+    tasto.type = "button";
+    tasto.id = `invito-${modo}`;
+    tasto.setAttribute("aria-pressed", String(uguale === (modo === "stessa")));
+    tasto.append(crea("strong", testi.invito[modo]), crea("span", testi.invito[`${modo}Aiuto`]));
+    tasto.addEventListener("click", () => {
+      annulla();
+      codice.value = valore;
+      imposta(opzioni);
+      aggiorna();
+      trova(`#invito-${modo}`).focus({ preventScroll: true });
+    });
+    return tasto;
+  }));
+  const avvisi = !uguale ? []
+    : giocoScelto && versione && giocoScelto !== gioco ? [riempi(testi.invito.altroGioco, { gioco: testi[versione[1]] })]
+    : motoreDi(suo) !== MOTORE ? [testi.invito.altraVersione] : [];
+  riquadro.replaceChildren(titolo, etichette, modi, ...avvisi.map((t) => crea("p", t, "nota")), crea("p", testi.invito.cosaFare));
+}
+
+/** Se l'indirizzo contiene una partita, la prepara. */
+function leggiInvito() {
+  const arrivato = invitoDa(location.hash);
+  if (!arrivato) return;
+  invito = arrivato;
+  annulla();
+  codice.value = arrivato.codice;
+  imposta(arrivato.opzioni);
+  aggiorna();
+}
+addEventListener("hashchange", leggiInvito);
 
 const tastiLingua = [...document.querySelectorAll<HTMLButtonElement>("[data-lingua]")];
 /** Riscrive la pagina senza toccare la ROM e le scelte già fatte. */
@@ -318,10 +421,18 @@ for (const tasto of tastiLingua) {
   });
 }
 mostraLingua();
+leggiInvito();
 
 // Cambiando le scelte, il risultato di prima non vale più.
-modulo.addEventListener("input", () => {
+modulo.addEventListener("input", (evento) => {
   annulla();
+  if (evento.target !== codice) {
+    // Chi cambia una scelta vuole la sua partita, non quella del codice.
+    codice.value = "";
+  } else {
+    const o = opzioniDa(codice.value);
+    if (o) imposta(o);
+  }
   aggiorna();
 });
 
@@ -344,10 +455,14 @@ modulo.addEventListener("submit", (evento) => {
     return;
   }
   pulsante.disabled = true;
-  scrivi(pulsante, () => testi.creazione);
+  scrivi(pulsante, () => riempi(testi.creazione, { percento: 0 }));
 
   lavoro = new Generatore();
   lavoro.onmessage = ({ data }: MessageEvent<Risposta>) => {
+    if ("percento" in data) {
+      scrivi(pulsante, () => riempi(testi.creazione, data));
+      return;
+    }
     fine();
     if (!data.ok) {
       mostra(messaggio(data.errore));
@@ -369,13 +484,9 @@ modulo.addEventListener("submit", (evento) => {
     };
     disegnaPronta();
     const riga = crea("p", "", "codice");
-    const copia = crea("button", () => testi.copia) as HTMLButtonElement;
-    copia.type = "button";
-    copia.addEventListener("click", () => {
-      navigator.clipboard?.writeText(data.codice).then(() => scrivi(copia, () => testi.copiato), () => {});
-    });
-    riga.append(crea("span", () => testi.codiceDaCondividere), crea("code", data.codice), copia);
-    mostra(titolo, crea("p", () => testi.leggiIstruzioni), azioni, riga, crea("p", () => testi.provaPrima));
+    const codiceScritto = crea("code", data.codice);
+    riga.append(crea("span", () => testi.codiceDaCondividere), codiceScritto, tastoCopia(() => testi.copia, data.codice, codiceScritto));
+    mostra(titolo, crea("p", () => testi.leggiIstruzioni), azioni, crea("p", () => testi.provaPrima), condividi(data.gioco, data.codice), riga);
     titolo.focus({ preventScroll: true });
   };
   lavoro.onerror = () => {
@@ -429,6 +540,40 @@ function fine() {
   lavoro = undefined;
   pulsante.disabled = false;
   scrivi(pulsante, () => testi.crea);
+}
+
+/** Copia un testo; se il browser non lo permette lo seleziona, così si copia a mano. */
+function tastoCopia(nome: () => string, contenuto: string, scritto: HTMLElement): HTMLButtonElement {
+  const tasto = crea("button", nome) as HTMLButtonElement;
+  tasto.type = "button";
+  const aMano = () => getSelection()?.selectAllChildren(scritto);
+  tasto.addEventListener("click", () => {
+    if (!navigator.clipboard) aMano();
+    else navigator.clipboard.writeText(contenuto).then(() => scrivi(tasto, () => testi.copiato), aMano);
+  });
+  return tasto;
+}
+
+/** Il riquadro con il link della partita appena creata. */
+function condividi(gioco: string, codicePartita: string): HTMLElement {
+  // Un file aperto dal disco non ha un indirizzo che gli altri possano aprire.
+  const link = linkPartita(location.protocol === "https:" ? location.origin + location.pathname : SITO, gioco, codicePartita);
+  const riquadro = crea("section", "", "condividi");
+  const scritto = crea("code", link);
+  const tasti = crea("div", "", "codice");
+  tasti.append(tastoCopia(() => testi.condividi.copia, link, scritto));
+  if ("share" in navigator) {
+    const manda = crea("button", () => testi.condividi.manda) as HTMLButtonElement;
+    manda.type = "button";
+    // Chi chiude il menu senza scegliere niente non ha fatto un errore.
+    manda.addEventListener("click", () => { navigator.share({ text: testi.condividi.messaggio, url: link }).catch(() => {}); });
+    tasti.prepend(manda);
+  }
+  const versione = versioneDi(gioco)!;
+  riquadro.append(
+    crea("h3", () => testi.condividi.titolo), crea("p", () => riempi(testi.condividi.testo, { gioco: testi[versione[1]] })), scritto, tasti,
+  );
+  return riquadro;
 }
 
 /** Mostra il risultato e ci porta chi usa la pagina: sta sotto le scelte. */

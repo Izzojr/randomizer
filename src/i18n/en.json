@@ -36,6 +36,8 @@
     "spazio_esaurito": "There isn't enough room in the ROM for these changes. Try with fewer extra Pokémon.",
     "modifica_non_valida": "The changes couldn't be applied. Try creating the ROM again.",
     "starter_inesistente": "This code uses starters that don't exist in this game. Pick them from the menu, or use another code.",
+    "file_perso": "I can no longer read the ROM file. Choose it again and retry.",
+    "memoria": "Not enough memory. Close your other apps and tabs, then try again.",
     "sconosciuto": "Something went wrong. Reload the page and try again."
   },
   "percorsi": "The Pokémon you meet",
@@ -62,11 +64,12 @@
   "codice": "Have a code?",
   "codiceErrato": "This code isn't valid. Check that you copied all of it.",
   "crea": "Create my ROM",
-  "creazione": "Creating…",
+  "creazione": "Creating… {percento}%",
   "pronta": "Your ROM is ready",
   "scaricaRom": "Download the ROM",
   "scaricaRiepilogo": "Download the guide",
   "tuoCodice": "Your code: {codice}",
+  "tuoLink": "The link to this game, to open again or send to a friend: {link}",
   "provaPrima": "Keep the original ROM and, before a long game, check that the new one starts.",
   "livelliPercorsi": {
     "1": {
@@ -266,6 +269,7 @@
     "difficolta": "Difficulty: {nome}",
     "regalo": "GIFTS: you receive a Pokémon right after the badge from {elenco}. If your party is full, it goes to the Box.",
     "regaloConMt": "GIFTS: you receive a Pokémon along with the TM from {elenco}. If you already have six Pokémon, make room in your party and talk to the Gym Leader again to get both the Pokémon and the TM.",
+    "regaloConBox": "GIFTS: you receive a Pokémon along with the TM from {elenco}. If you already have six Pokémon, the Gym Leader opens the Box for you: deposit one and the gift joins your party.",
     "regaliSegreti": "THE GIFT POKÉMON",
     "daChi": "- From {tappa}: {pokemon}",
     "negoziAssenti": "SHOPS: they could not be restocked in this ROM, so they are the original ones. Everything else still works.",
@@ -331,12 +335,30 @@
   "lotteAiuto": "The teams you'll have to beat, from the first trainers to the League.",
   "altreScelte": "The rest of the adventure",
   "altreScelteAiuto": "All optional: if you're not sure, leave it as it is.",
-  "codiceAiuto": "Paste a game's code to play the very same one, with the same game version. The code replaces every choice above.",
+  "codiceAiuto": "Paste a game's code to play the very same one, with the same game version. If you then change a choice, the code is cleared.",
   "daCodice": "From the code",
+  "daCodiceVecchio": "From the code, made with another version of the site: the game won't be identical",
   "riassunto": "Encounters: {percorsi}. Trainers: {lotte}. Levels: {livelli}.",
   "copia": "Copy the code",
   "copiato": "Copied",
   "codiceDaCondividere": "Code to replay this game:",
+  "invito": {
+    "titolo": "Someone sent you a game!",
+    "cosaFare": "Choose your ROM below and press “Create my ROM”: the settings are ready.",
+    "stessa": "The same game",
+    "stessaAiuto": "The same Pokémon, in the same places.",
+    "diversa": "A new game",
+    "diversaAiuto": "The same settings, but different Pokémon.",
+    "altroGioco": "This game is for {gioco}. The settings work with your ROM, but the Pokémon will be different.",
+    "altraVersione": "It was made with another version of the site: some Pokémon may be different."
+  },
+  "condividi": {
+    "titolo": "Share it with a friend",
+    "testo": "Send them this link: they'll find the same game ready to play. All they need is their own {gioco} ROM.",
+    "copia": "Copy the link",
+    "manda": "Send the link",
+    "messaggio": "Play the same game as me on Poké-Forge!"
+  },
   "scaricaBoss": "Download boss teams and gifts (spoilers!)",
   "difficolta": {
     "facile": {
@@ -376,7 +398,78 @@
   "personalizzata": "Custom",
   "regali": "A gift every two gyms",
   "regaliAiuto": "After the second, fourth, sixth and eighth badge, the Gym Leader gives you a rare Pokémon. This is new: save before the Gym.",
-  "regaliAiutoQuarta": "After the second, fourth, sixth and eighth badge, the Gym Leader gives you a rare Pokémon. If you already have six Pokémon, make room and talk to them again. This is new: save before the Gym.",
+  "regaliAiutoQuarta": "After the second, fourth, sixth and eighth badge, the Gym Leader gives you a rare Pokémon. If you already have six Pokémon, they open the Box so you can make room. This is new: save before the Gym.",
+  "differenze": {
+    "titolo": "What changes from game to game",
+    "aiuto": "Difficulty, encounters, trainers and levels work the same everywhere. Here is everything else: tap your game.",
+    "tutti": "All games",
+    "vai": "See what changes in this game",
+    "schede": {
+      "regalo": {
+        "titolo": "Who gives you gifts",
+        "voci": {
+          "sinnoh": "Gardenia, Maylene (Crasher Wake in Diamond and Pearl), Byron and Volkner, along with their TM.",
+          "johto": "Bugsy, Morty, Jasmine and Clair, along with their TM.",
+          "unima": "Lenora, Elesa, Skyla and Drayden (Iris in White), right after the badge.",
+          "unima2": "Roxie, Elesa, Skyla and Marlon, right after the badge."
+        }
+      },
+      "squadraPiena": {
+        "titolo": "Gifts with a full party",
+        "voci": {
+          "sinnoh johto": "The Gym Leader opens the Box for you: deposit a Pokémon and the gift joins your party.",
+          "unima unima2": "The gift goes straight to the Box. Pick it up from a PC whenever you like."
+        }
+      },
+      "strumenti": {
+        "titolo": "Where to buy evolution items",
+        "voci": {
+          "sinnoh": "In Veilstone City, at the Department Store, floors 1 and 2.",
+          "johto": "In Goldenrod City, at the Department Store, floors 2 and 3.",
+          "unima unima2": "In Driftveil City, at the market, from the incense seller."
+        }
+      },
+      "evoluzioni": {
+        "titolo": "Special evolutions",
+        "voci": {
+          "sinnoh": "Magneton, Nosepass and Eevee (for Leafeon and Glaceon) still need their special place.",
+          "johto": "Magneton, Nosepass and Eevee (for Leafeon and Glaceon) use a stone, because the special places are missing here.",
+          "unima unima2": "Karrablast and Shelmet evolve by levelling up with the other one in your party."
+        }
+      },
+      "speciali": {
+        "titolo": "Special encounters",
+        "voci": {
+          "sinnoh": "Honey Trees, the Trophy Garden, the Great Marsh and Feebas tiles change too.",
+          "johto": "Headbutt trees, the Safari Zone and the Bug-Catching Contest change too.",
+          "unima": "Dark grass, rustling grass and rippling water change too.",
+          "unima2": "Dark grass, rustling grass and rippling water change too. Pokémon in Hidden Grottoes stay the original ones."
+        }
+      },
+      "iniziali": {
+        "titolo": "Starter Pokémon",
+        "voci": {
+          "sinnoh johto": "You can pick three out of 493.",
+          "unima unima2": "You can pick three out of 649."
+        }
+      },
+      "negozi": {
+        "titolo": "Restocked shops",
+        "voci": {
+          "sinnoh johto": "Berries, battle items and Rare Candies, instead of Mail and special Balls.",
+          "unima": "Berries, stones, battle items and Rare Candies.",
+          "unima2": "Berries, stones, battle items and Rare Candies. Hidden Grottoes hold items you can sell."
+        }
+      },
+      "prove": {
+        "titolo": "Have we played it yet?",
+        "voci": {
+          "sinnoh johto unima": "Not yet: you'll be among the first. Save often and tell us how it went.",
+          "unima2": "Italian Black 2, yes, up to the first Gym, but without the latest additions. White 2, not yet."
+        }
+      }
+    }
+  },
   "versioni": {
     "IRE": "Pokémon Black Version 2",
     "IRD": "Pokémon White Version 2",

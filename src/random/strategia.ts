@@ -135,8 +135,8 @@ export function repertorio(s: Specie, livello: number, dati: DatiMosse, conMt: b
 }
 
 /** Le stesse domande si fanno migliaia di volte: la prima risposta si ricorda. */
-function ricorda<T>(memorie: WeakMap<DatiMosse, Map<number, T>>, dati: DatiMosse, chiave: number, calcola: () => T): T {
-  const memoria = memorie.get(dati) ?? new Map<number, T>();
+function ricorda<K, T>(memorie: WeakMap<DatiMosse, Map<K, T>>, dati: DatiMosse, chiave: K, calcola: () => T): T {
+  const memoria = memorie.get(dati) ?? new Map<K, T>();
   memorie.set(dati, memoria);
   let valore = memoria.get(chiave);
   if (valore === undefined) memoria.set(chiave, valore = calcola());
@@ -144,7 +144,8 @@ function ricorda<T>(memorie: WeakMap<DatiMosse, Map<number, T>>, dati: DatiMosse
 }
 const REPERTORI = new WeakMap<DatiMosse, Map<number, readonly number[]>>();
 const PERICOLI = new WeakMap<DatiMosse, Map<number, number>>();
-const CON_ATTACCHI = new WeakMap<DatiMosse, Map<number, boolean>>();
+const ATTACCHI = new WeakMap<DatiMosse, Map<number, readonly Attacco[]>>();
+const QUATTRO = new WeakMap<DatiMosse, Map<string, { mosse: readonly number[]; ruolo: Ruolo }>>();
 
 /** Vero se tra le mosse ce n'è una che potenzia il suo attacco migliore. */
 export function siPotenzia(s: Specie, livello: number, dati: DatiMosse, note: readonly number[]): boolean {
@@ -152,7 +153,13 @@ export function siPotenzia(s: Specie, livello: number, dati: DatiMosse, note: re
   return primo !== undefined && POTENZIAMENTI.some(([m, quale]) => note.includes(m) && (quale === 0 || quale === primo.categoria));
 }
 
-function attacchiDi(s: Specie, livello: number, dati: DatiMosse, mosse: readonly number[], campo = LIBERO) {
+interface Attacco { m: number; tipo: number; categoria: number; valore: number }
+/** Gli attacchi di tutto il repertorio, dal migliore. */
+const attacchiNoti = (s: Specie, livello: number, dati: DatiMosse, conMt: boolean, campo = LIBERO) =>
+  ricorda(ATTACCHI, dati, ((s.id * 128 + livello) * 2 + Number(conMt)) * 8 + campo.clima, () =>
+    attacchiDi(s, livello, dati, repertorio(s, livello, dati, conMt), campo));
+
+function attacchiDi(s: Specie, livello: number, dati: DatiMosse, mosse: readonly number[], campo = LIBERO): Attacco[] {
   const tetto = tettoPotenzaHardcore(livello);
   return mosse.flatMap((m) => {
     const { tipo, categoria, potenza, precisione } = dati.mossa(m);
@@ -166,7 +173,7 @@ function attacchiDi(s: Specie, livello: number, dati: DatiMosse, mosse: readonly
 
 /** Vero se a quel livello ha almeno un attacco che vale un turno: Magikarp con Splash e Ditto restano fuori. */
 export const haAttacchi = (s: Specie, livello: number, dati: DatiMosse) =>
-  ricorda(CON_ATTACCHI, dati, s.id * 128 + livello, () => attacchiDi(s, livello, dati, repertorio(s, livello, dati, usaMt(livello))).length > 0);
+  attacchiNoti(s, livello, dati, usaMt(livello)).length > 0;
 
 /** Quanto è pericolosa una specie a quel livello: danno, resistenza e velocità. */
 export function pericolo(s: Specie, livello: number, dati: DatiMosse, conMt: boolean, campo = LIBERO): number {
@@ -177,7 +184,7 @@ export function pericolo(s: Specie, livello: number, dati: DatiMosse, conMt: boo
 function calcolaPericolo(s: Specie, livello: number, dati: DatiMosse, conMt: boolean, campo: Campo): number {
   const { clima } = campo;
   const abilita = abilitaMigliore(s, clima).numero;
-  const attacchi = attacchiDi(s, livello, dati, repertorio(s, livello, dati, conMt), campo);
+  const attacchi = attacchiNoti(s, livello, dati, conMt, campo);
   if (attacchi.length === 0) return 0;
   const seconda = attacchi.find((a) => a.tipo !== attacchi[0]!.tipo)?.valore ?? 0;
   const danno = (attacchi[0]!.valore + seconda * 0.4) *
@@ -192,9 +199,16 @@ export function mosseHardcore(
   s: Specie, livello: number, dati: DatiMosse, ruolo: Ruolo, conMt: boolean,
   /** Per le squadre con una strategia: il campo su cui combattono e le mosse che lo preparano. */
   { campo = LIBERO, apre = [] }: { campo?: Campo; apre?: readonly number[] } = {},
-): { mosse: number[]; ruolo: Ruolo } {
+): { mosse: readonly number[]; ruolo: Ruolo } {
+  return ricorda(QUATTRO, dati, `${s.id}/${livello}/${conMt}/${ruolo}/${campo.clima}/${apre.join()}`, () =>
+    scegliMosse(s, livello, dati, ruolo, conMt, campo, apre));
+}
+
+function scegliMosse(
+  s: Specie, livello: number, dati: DatiMosse, ruolo: Ruolo, conMt: boolean, campo: Campo, apre: readonly number[],
+): { mosse: readonly number[]; ruolo: Ruolo } {
   const note = repertorio(s, livello, dati, conMt);
-  const attacchi = attacchiDi(s, livello, dati, note, campo);
+  const attacchi = attacchiNoti(s, livello, dati, conMt, campo);
   const stati = SONNO_E_STATI.filter((m) => note.includes(m));
   const potenzia = POTENZIAMENTI
     .filter(([m, quale]) => note.includes(m) && (quale === 0 || quale === attacchi[0]?.categoria)).map(([m]) => m);
@@ -207,7 +221,7 @@ export function mosseHardcore(
   if (supporto.length === 0) ruolo = "attacco";
 
   // Ogni attacco in più conta per i tipi che colpisce forte e che gli altri non coprono.
-  const scelti: typeof attacchi = [];
+  const scelti: Attacco[] = [];
   const colpiti = new Set<number>();
   while (scelti.length < 4 - supporto.length) {
     const liberi = attacchi.filter((a) => !scelti.some((x) => x.tipo === a.tipo));
@@ -313,7 +327,7 @@ export function scegliHardcore(
   const possibili = possibiliIn(r, pool, famiglie).filter((s) => !r.usati.has(s.id) && haAttacchi(s, r.livello, dati));
   const nemici = r.tipo === null ? [] : debolezze(r.tipo);
   const copre = (s: Specie) => nemici.some((n) => efficacia(n, s.tipi) < 1 &&
-    attacchiDi(s, r.livello, dati, repertorio(s, r.livello, dati, conMt)).some((a) => efficacia(a.tipo, [n]) > 1));
+    attacchiNoti(s, r.livello, dati, conMt).some((a) => efficacia(a.tipo, [n]) > 1));
   const adatti = possibili.filter((s) => r.tipo === null || (r.copre ? copre(s) : s.tipi.includes(r.tipo)));
   const vari = adatti.filter((s) => r.tipo !== null || !s.tipi.some((t) => r.tipiUsati.has(t)));
   const base = vari.length >= 8 ? vari : adatti.length > 0 ? adatti : possibili.length > 0 ? possibili : pool;

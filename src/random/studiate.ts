@@ -13,7 +13,7 @@ import { scala } from "./livelli.ts";
 import { byteMigliore } from "./natura.ts";
 import type { Opzioni } from "./opzioni.ts";
 import { casuale, type Casuale } from "./rng.ts";
-import { combattente, LIBERO, STRUMENTI, type Campo, type Membro } from "./stima.ts";
+import { combattente, LIBERO, STRUMENTI, type Campo, type Combattente, type Membro } from "./stima.ts";
 import {
   abilitaMigliore, curaDaBoss, grandezza, possibiliIn, LEGGENDARI_MAGGIORI, LEGGENDARI_MINORI, mosseHardcore, scegliHardcore,
   strumentoComune, strumentoHardcore, usaMt, type Grado, type Regole,
@@ -311,9 +311,17 @@ function regola(
   const voluto = dove?.lega && dove.finale ? regole.obiettiviLega[dove.finale]
     : regole.obiettivi[Math.min(dove?.comeTappa ?? tappa, regole.obiettivi.length - 1)]!;
   const valuta = m.sfidanti!(tappa, Math.max(...livelli) - (regole.stile === "comune" ? 1 : 0), regole.stile);
+  // Lo stesso Pokémon con lo stesso corredo torna in molte prove: si prepara una volta sola.
+  const pronti = new Map<string, Combattente>();
+  const pronto = (x: Schierato, campo: Campo) => {
+    const chiave = [x.specie, x.livello, x.strumento, x.abilita, x.byte, campo === LIBERO, x.natura, x.mosse].join("/");
+    let c = pronti.get(chiave);
+    if (!c) pronti.set(chiave, c = combattente(x, m.specie, m.mosse, campo));
+    return c;
+  };
   const stimaDi = (squadra: readonly Schierato[], c = cure) => {
     const campi = campiDi(struttura, squadra);
-    return valuta(squadra.map((x, i) => combattente(x, m.specie, m.mosse, campi[i])), c, campi) + (struttura?.correzione ?? 0);
+    return valuta(squadra.map((x, i) => pronto(x, campi[i]!)), c, campi) + (struttura?.correzione ?? 0);
   };
   const scarto = (x: number) => Math.abs(x - voluto);
 

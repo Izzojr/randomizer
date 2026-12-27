@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PROFILI } from "../src/giochi/profili.ts";
 import { TESTI } from "../src/i18n/lingua.ts";
 import { generaRom } from "../src/random/genera.ts";
+import { GRUPPI, gruppoDi, type Gruppo } from "../src/ui/differenze.ts";
 import { DIFFICOLTA, PREDEFINITE } from "../src/random/opzioni.ts";
 import { testoBoss, testoRiepilogo } from "../src/random/riepilogo.ts";
 import { NOMI_STRUTTURE } from "../src/random/strutture.ts";
@@ -29,6 +30,23 @@ describe("lingue", () => {
         for (const t of p.tappe) expect(Object.keys(testi.tappe)).toContain(t.nome);
       }
       expect(Object.keys(testi.riepilogo.nomiStrategie).sort()).toEqual([...NOMI_STRUTTURE].sort());
+    }
+  });
+  it("le differenze tra i giochi parlano di tutti, una volta sola, e nominano i capipalestra giusti", () => {
+    for (const testi of Object.values(TESTI)) {
+      const { schede } = testi.differenze;
+      for (const { voci } of Object.values(schede)) {
+        expect(Object.keys(voci).flatMap((g) => g.split(" ")).sort()).toEqual(Object.keys(GRUPPI).sort());
+      }
+      for (const p of PROFILI) {
+        const gruppo: Gruppo = gruppoDi(p);
+        const palestre = p.tappe.filter((t) => !t.lega && !t.finale && t.comeTappa === undefined);
+        for (const i of [1, 3, 5, 7]) {
+          for (const nome of testi.tappe[palestre[i]!.nome as keyof typeof testi.tappe].split(/ e | and /)) {
+            expect([p.codice, schede.regalo.voci[gruppo].includes(nome), nome]).toEqual([p.codice, true, nome]);
+          }
+        }
+      }
     }
   });
   it("il file delle istruzioni è tutto nella lingua scelta", async () => {

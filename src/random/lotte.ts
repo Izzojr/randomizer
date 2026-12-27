@@ -47,6 +47,8 @@ export interface Contesto {
   /** Vero se gli script del gioco sono stati corretti e gli avversari sanno preparare il campo. */
   aperture?: boolean;
   generazione?: Generazione;
+  /** Riceve quante squadre sono pronte, da 0 a 1. */
+  avanza?: (parte: number) => void;
 }
 
 /** I boss sono più forti degli altri, e il loro ultimo Pokémon ancora di più. */
@@ -193,7 +195,9 @@ function scegliAvversario(
     [delTipo, nuovi, leali, attacca, minacciosi, varia], [delTipo, nuovi, leali, attacca, minacciosi], [delTipo, nuovi, leali, attacca],
     [delTipo, leali, attacca], [delTipo, attacca], [leali, attacca], [delTipo], [],
   ];
-  const candidate = gradini.map((g) => possibili.filter((s) => g.every((f) => f(s)))).find((x) => x.length > 0) ?? pool;
+  let candidate: readonly Specie[] = [];
+  for (const g of gradini) if (candidate.length === 0) candidate = possibili.filter((s) => g.every((f) => f(s)));
+  if (candidate.length === 0) candidate = pool;
   // Tutte quelle vicine alla forza voluta, con un minimo per la varietà.
   const distanza = (s: Specie) => Math.abs(s.forza - r.forza);
   const ordinate = [...candidate].sort((a, b) => distanza(a) - distanza(b));
@@ -211,7 +215,7 @@ export function generaLotte(
   record: Narc, squadre: Narc, specie: readonly Specie[], o: Opzioni,
   {
     mosse = NESSUNA_MOSSA, limiti = NESSUN_LIMITE, generazione = QUINTA, starter = generazione.starter, sfidanti = null,
-    appuntamenti = new Map(), aperture = false,
+    appuntamenti = new Map(), aperture = false, avanza = () => {},
   }: Contesto = {},
 ): RiepilogoLotte {
   const { potenza } = mosse;
@@ -246,7 +250,8 @@ export function generaLotte(
     return o.lotte === 1 ? potenza(s, da) > 0 : !BABY.has(s) && potenza(s, da) >= pisoPotenza(da);
   };
 
-  for (const id of ordine) {
+  for (const [fatte, id] of ordine.entries()) {
+    avanza(fatte / ordine.length);
     let scheda = record.file[id]!;
     let squadra = squadre.file[id]!.slice();
     let posizioni = postiSquadra(scheda, squadra);

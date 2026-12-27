@@ -10,7 +10,7 @@ import type { ZonaCambiata } from "./percorsi.ts";
  * le squadre degli allenatori, l'elenco più lungo, per ultime.
  * I nomi di Pokémon, luoghi e allenatori restano nella lingua della ROM.
  */
-export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it"): string {
+export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it", link = ""): string {
   const testi = TESTI[lingua];
   const t = testi.riepilogo;
   const tappa = (x: string) => nomeTappa(testi, x);
@@ -24,6 +24,7 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it"): string {
   const righe = [
     t.titolo,
     riempi(testi.tuoCodice, { codice: r.codice }),
+    ...(link ? [riempi(testi.tuoLink, { link })] : []),
     "",
     t.impostazioni,
     riempi(t.difficolta, { nome: difficolta ? testi.difficolta[difficolta].nome : testi.personalizzata }),
@@ -52,7 +53,7 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it"): string {
   if (r.attaccoMigliore) righe.push(t.attaccoMigliore, "");
   if (r.lotte.squadre.some((s) => s.strategia)) righe.push(r.aperture ? t.strategie : t.strategieSemplici, "");
   if (r.regali.length > 0) {
-    righe.push(riempi(r.regaliConMt ? t.regaloConMt : t.regalo, { elenco: r.regali.map((x) => tappa(x.tappa)).join(", ") }), "");
+    righe.push(riempi(!r.regaliConMt ? t.regalo : r.regaliConBox ? t.regaloConBox : t.regaloConMt, { elenco: r.regali.map((x) => tappa(x.tappa)).join(", ") }), "");
   } else if (o.regali) {
     righe.push(t.regaliAssenti, "");
   }

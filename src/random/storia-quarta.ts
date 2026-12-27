@@ -10,7 +10,7 @@ import { narcOppureNiente } from "../dati/archivi.ts";
 import { leggiMappe, type Mappa } from "../dati/luoghi-quarta.ts";
 import type { Regalo } from "../dati/regali.ts";
 import { linguaDeiTesti } from "../dati/nomi.ts";
-import { mettiRegalo } from "../dati/regali-quarta.ts";
+import { mettiRegalo, siApreIlBox } from "../dati/regali-quarta.ts";
 import type { Terna } from "../dati/starter.ts";
 import {
   cambiaConfronti, cambiaNomi, cambiaPokeBall, cambiaScelta, cambiaTestoJohto, cambiaTestoScelta, cambiaVersiJohto,
@@ -65,15 +65,16 @@ export async function cambiaStarterQuarta(
   }
 }
 
-/** Regali dei capipalestra; restituisce quelli che è stato possibile mettere. */
+/** Regali dei capipalestra; restituisce quelli che è stato possibile mettere, e se il capopalestra può aprire il Box. */
 export async function mettiRegaliQuarta<R extends Regalo & { medaglia: number }>(
   rom: Rom, profilo: ProfiloQuarta, mappe: readonly Mappa[], storia: Storia, voluti: readonly R[],
-): Promise<R[]> {
-  const dove = { mappe, regione: profilo.regione, lingua: storia.lingua };
+): Promise<{ messi: R[]; conBox: boolean }> {
+  const conBox = siApreIlBox(storia.script.file, profilo.regione);
+  const dove = { mappe, regione: profilo.regione, lingua: storia.lingua, conBox };
   const prima = { script: [...storia.script.file], testi: [...storia.testi.file] };
   const messi = voluti.filter((r) => mettiRegalo(storia.script, storia.testi, profilo.tappe[r.medaglia]!.boss[0]![0]!, r, dove));
-  if (messi.length === 0 || await testiEntrano(rom, storia)) return messi;
+  if (messi.length === 0 || await testiEntrano(rom, storia)) return { messi, conBox };
   storia.script.file.splice(0, prima.script.length, ...prima.script);
   storia.testi.file.splice(0, prima.testi.length, ...prima.testi);
-  return [];
+  return { messi: [], conBox };
 }
