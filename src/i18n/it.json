@@ -695,7 +695,7 @@
       "comodita": {
         "titolo": "Comodità",
         "voci": {
-          "sinnoh johto": "MT infinite e barre dei PS veloci si notano soprattutto qui, dove mancavano. Condividi Esperienza moderno ed Esperienza anche se catturi per ora non ci sono.",
+          "sinnoh johto": "MT infinite e barre dei PS veloci si notano soprattutto qui, dove mancavano. Condividi Esperienza moderno si spegne dalle Opzioni: prende il posto della voce sul suono, che continua a fare anche il suo lavoro. Acceso l'audio è stereo, spento è mono.",
           "unima unima2": "MT infinite e barre dei PS veloci ci sono già nel gioco originale. Condividi Esperienza moderno si spegne dalle Opzioni: prende il posto della voce sul salvataggio prima degli infrarossi."
         }
       },
@@ -822,8 +822,10 @@
     "mandaAiuto": "Ci aiuta a ritoccare la difficoltà. 🔧 Da solo non parte niente: “Manda su GitHub” apre un modulo pubblico già scritto con queste righe, e lo confermi tu con un account gratuito.",
     "manda": "Manda su GitHub",
     "copiaRacconto": "Copia il racconto",
-    "togli": "Togli questa partita",
-    "togliSicuro": "Tolgo questa partita, con catture e tentativi? Non si può annullare. La ROM che hai scaricato resta.",
+    "togli": "🗑️ Elimina partita",
+    "togliNome": "Elimina {nome}",
+    "togliSicuro": "Elimino “{nome}”? Spariscono anche catture, tentativi e sfide, e non si può annullare. La ROM che hai scaricato resta sul tuo dispositivo.",
+    "tolta": "Eliminata: {nome}. Come se non fosse mai successo. 🤫",
     "salvaCopia": "Salva una copia",
     "caricaCopia": "Ricarica una copia",
     "copieAiuto": "Il browser può cancellare le partite, per esempio se svuoti la cronologia. Con una copia le recuperi, anche su un altro dispositivo.",
@@ -1117,7 +1119,6 @@
     "accese": "Attive: {quante}",
     "nessuna": "Nessuna",
     "giaCosi": "In questo gioco è già così, senza toccare niente. 😎",
-    "nonQui": "Per ora c'è solo da Nero in poi. Qui arriverà più avanti. 🔧",
     "mancate": "In questa ROM non è stato possibile aggiungere: {elenco}. Il resto c'è tutto.",
     "voci": {
       "mn": {
@@ -1178,6 +1179,7 @@
       "johto": "Vai davanti al Pokémon che ti segue, premi A e rispondi sì: si apre il Box, anche in mezzo a una grotta. 📦",
       "unima": "Premi Y mentre cammini, senza strumenti registrati sul tasto: si apre il Box, anche in mezzo a una grotta. 📦 Serve almeno un Pokémon in squadra."
     },
+    "condividiQuarta": "Chi lotta prende tutta l'esperienza, il resto della squadra la metà: niente strumento da far tenere. 🎓 Lo spegni e lo riaccendi quando vuoi dalle Opzioni del gioco: la sua voce sta al posto di quella sul suono, e quando è spento l'audio passa a mono.",
     "tema": {
       "titolo": "Sfida: un solo tipo",
       "nessuno": "Tutti i tipi",

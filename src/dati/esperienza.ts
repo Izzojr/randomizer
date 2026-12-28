@@ -139,7 +139,8 @@ const [DOPPIO_E_MEZZO, STRANIERO] = [0x1800, 0x1b33];
 const ESPERIENZA_MASSIMA = 100_000;
 /** Ogni Pokémon della squadra ha una scheda di dodici byte: esperienza, se è aumentata da qualcosa, punti base. */
 const [SCHEDA, SQUADRA] = [12, 6];
-const LINGUA_D_ORIGINE = 12;
+/** Due dati di un Pokémon: la lingua da cui viene, e se è un Uovo. */
+const [LINGUA_D_ORIGINE, UOVO] = [12, 0x4c];
 
 export interface VolutaEsperienza { condividi: boolean; cattura: boolean }
 
@@ -223,8 +224,10 @@ export function ritocchiEsperienza(p: PuntiEsperienza, base: number, { condividi
   m.parola(0xb000 | PILA >> 2).riprendi([4, 5, 6, 7]);
 
   // r0 = il Pokémon al posto r6 della squadra, oppure zero se è esausto. La pila è più avanti di otto byte.
-  m.qui("prendi").daParte([4]).dallaPila(0, P.squadra + 8).copia(1, 6).chiama(f.membro).copia(4, 0).chiama(f.esausto).confronta(0, 0).saltaSe("uguale", "bene");
-  m.metti(4, 0).qui("bene").copia(0, 4).riprendi([4]);
+  // Anche un Uovo ha i PS, ma non lotta: senza quel controllo salirebbe di livello prima di schiudersi.
+  m.qui("prendi").daParte([4]).dallaPila(0, P.squadra + 8).copia(1, 6).chiama(f.membro).copia(4, 0).chiama(f.esausto).confronta(0, 0).saltaSe("diverso", "fuori");
+  m.copia(0, 4).chiama(f.scheda).metti(1, UOVO).metti(2, 0).chiama(f.dato).confronta(0, 0).saltaSe("uguale", "bene");
+  m.qui("fuori").metti(4, 0).qui("bene").copia(0, 4).riprendi([4]);
   // Moltiplica l'esperienza della scheda per r1 e segna che è aumentata.
   m.qui("aumento").daParte([4]).leggi(0, 5).chiama(f.moltiplica).scrivi(0, 5).metti(0, 1).parola(0x7000 | 4 << 6 | 5 << 3 | 0).riprendi([4]);
 

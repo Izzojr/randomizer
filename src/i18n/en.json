@@ -695,7 +695,7 @@
       "comodita": {
         "titolo": "Comforts",
         "voci": {
-          "sinnoh johto": "Endless TMs and fast HP bars stand out here, where they were missing. Modern Exp. Share and Experience for catching too aren't here yet.",
+          "sinnoh johto": "Endless TMs and fast HP bars stand out here, where they were missing. Modern Exp. Share is switched off from the Options: it takes the place of the sound entry, which keeps doing its own job too. When it's on the audio is stereo, when it's off it's mono.",
           "unima unima2": "Endless TMs and fast HP bars are already in the original game. Modern Exp. Share is switched off from the Options: it takes the place of the entry about saving before infrared."
         }
       },
@@ -822,8 +822,10 @@
     "mandaAiuto": "It helps us tune the difficulty. 🔧 Nothing is sent on its own: “Send on GitHub” opens a public form already filled in with these lines, and you confirm it with a free account.",
     "manda": "Send on GitHub",
     "copiaRacconto": "Copy the story",
-    "togli": "Remove this playthrough",
-    "togliSicuro": "Remove this playthrough, with its catches and attempts? This can't be undone. The ROM you downloaded stays.",
+    "togli": "🗑️ Delete run",
+    "togliNome": "Delete {nome}",
+    "togliSicuro": "Delete “{nome}”? Its catches, attempts and challenges go too, and this can't be undone. The ROM you downloaded stays on your device.",
+    "tolta": "Deleted: {nome}. It never happened. 🤫",
     "salvaCopia": "Save a copy",
     "caricaCopia": "Load a copy",
     "copieAiuto": "The browser may delete your playthroughs, for example if you clear your history. With a copy you can get them back, even on another device.",
@@ -1117,7 +1119,6 @@
     "accese": "On: {quante}",
     "nessuna": "None",
     "giaCosi": "This game already works like this, no changes needed. 😎",
-    "nonQui": "For now it's only available from Black onwards. It will come here later. 🔧",
     "mancate": "In this ROM it wasn't possible to add: {elenco}. Everything else is there.",
     "voci": {
       "mn": {
@@ -1178,6 +1179,7 @@
       "johto": "Face the Pokémon following you, press A and answer yes: your Boxes open, even in the middle of a cave. 📦",
       "unima": "Press Y while walking, with no item registered to the button: your Boxes open, even in the middle of a cave. 📦 You need at least one Pokémon in your party."
     },
+    "condividiQuarta": "Pokémon that battle get all the experience, the rest of the party gets half: no item to hold. 🎓 Turn it off and on whenever you like from the game's Options: its entry replaces the one about sound, and while it's off the audio switches to mono.",
     "tema": {
       "titolo": "Challenge: one type only",
       "nessuno": "All types",

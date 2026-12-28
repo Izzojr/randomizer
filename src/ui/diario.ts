@@ -79,6 +79,7 @@ export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
   risposta.setAttribute("role", "status");
   const titolo = crea("h2", () => t().titolo);
   titolo.id = "t-diario";
+  titolo.tabIndex = -1;
   // La stanza ha due facce: l'elenco e una partita sola.
   const lista = crea("div", "", "lista-partite");
   const installa = crea("div", "", "installa");
@@ -162,6 +163,35 @@ export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
     return el;
   }
 
+  /** Toglie una partita con tutti i suoi dati. Le iconcine restano: servono alle altre partite dello stesso gioco. */
+  function elimina(chiave: string) {
+    scrivi(leggi().filter((x) => chiaveDi(x) !== chiave));
+    void togliAtlante(chiave);
+  }
+  /** Nell'elenco delle partite, accanto alla carta c'è il tasto per eliminarla. */
+  function voce(p: Partita, tutte: readonly Partita[]): HTMLElement {
+    const el = crea("div", "", "voce-partita");
+    const comeSiChiama = (x: Partita) => `${a.testi()[versioneDi(x.gioco)![1]]}, ${nomePartita(a.testi(), x)}`;
+    // Due partite con lo stesso nome si distinguono dalla fine del codice, come nella pagina di ognuna.
+    const gemelle = tutte.filter((x) => comeSiChiama(x) === comeSiChiama(p)).length > 1;
+    const nome = () => (gemelle ? `${comeSiChiama(p)} (${p.codice.split(".").at(-1)!})` : comeSiChiama(p));
+    const via = bottone(crea, "", () => {
+      if (!confirm(riempi(t().togliSicuro, { nome: nome() }))) return;
+      const posto = [...elenco.children].indexOf(el);
+      elimina(chiaveDi(p));
+      disegna();
+      const tolta = nome();
+      risposta.replaceChildren(crea("span", () => riempi(t().tolta, { nome: tolta })));
+      // Il tasto premuto non c'è più: si resta sulla partita che ha preso il suo posto.
+      (elenco.children[Math.min(posto, elenco.children.length - 1)]?.querySelector("button") ?? titolo).focus();
+    }, "elimina");
+    const cestino = crea("span", "🗑️");
+    cestino.setAttribute("aria-hidden", "true");
+    via.append(cestino, crea("span", () => riempi(t().togliNome, { nome: nome() }), "solo-voce"));
+    el.append(scheda(p), via);
+    return el;
+  }
+
   /** Il browser può cancellare tutto: una copia si salva e si ricarica, anche su un altro dispositivo. */
   function copie(): HTMLElement {
     const riga = crea("div", "", "codice copie");
@@ -210,7 +240,7 @@ export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
     avviso.hidden = siRicorda;
     disegnaConti(partite);
     // Chi segue più partite trova in cima quella toccata per ultima.
-    elenco.replaceChildren(...[...partite].sort((x, y) => y.cambiata - x.cambiata).map(scheda));
+    elenco.replaceChildren(...[...partite].sort((x, y) => y.cambiata - x.cambiata).map((p) => voce(p, partite)));
   }
 
   /** La partita aperta; "" se si vede l'elenco. */
@@ -236,8 +266,7 @@ export function preparaDiario(dove: HTMLElement, a: Attrezzi): Diario {
       ...a, partite: leggi, apri: a.vai, idAmici: nomi.id,
       cambia: (novita) => cambia(chiave, novita),
       togli() {
-        scrivi(leggi().filter((x) => chiaveDi(x) !== chiave));
-        void togliAtlante(chiave);
+        elimina(chiave);
         a.vai(null);
       },
       async rileggi(file, partita, avanza) {

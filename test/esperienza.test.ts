@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { scriviU32 } from "../src/core/binario.ts";
+import { scriviU32, u16 } from "../src/core/binario.ts";
 import { chiudiBlz } from "../src/core/compressione.ts";
 import { apriNarc } from "../src/core/narc.ts";
 import { apriRom, idDi, leggiFile } from "../src/core/nds.ts";
 import { apriOverlay } from "../src/core/overlay.ts";
-import { arrivoDi } from "../src/core/thumb.ts";
+import { arrivoDi, chiamateTra } from "../src/core/thumb.ts";
 import { puntiEsperienza, ritocchiEsperienza } from "../src/dati/esperienza.ts";
 import { applica } from "../src/dati/comodita.ts";
 import { leggiTesto } from "../src/dati/testo.ts";
@@ -20,7 +20,7 @@ import { lottaFinta } from "./lotta-finta.ts";
 
 const BASE = 0x0219_9000;
 /** Codice eseguito in un emulatore di processore e confrontato, su migliaia di lotte, con il comportamento atteso. */
-const IMPRONTE = { seguiti: ["9f5f8489136e", "0011193d45ad", "233c098a5f6d"], primi: ["569c596c25f4", "5c0d239b81cc", "94c111d2045e"] };
+const IMPRONTE = { seguiti: ["2334c7f77a1e", "9f1b5fb99645", "5d01b6a4f8f3"], primi: ["edb0598f97b8", "537ce47c0a6a", "32eba709ab1e"] };
 describe.each([["Nero 2", true], ["Nero", false]] as const)("esperienza condivisa e dopo una cattura: %s", (_, seguiti) => {
   const { codice, posti, spazio } = lottaFinta(seguiti);
   const punti = puntiEsperienza(codice)!;
@@ -42,6 +42,13 @@ describe.each([["Nero 2", true], ["Nero", false]] as const)("esperienza condivis
     expect(fuori.every((p) => chiamate.some((c) => p >= c && p < c + 4))).toBe(true);
     for (const c of chiamate) expect(dentro(arrivoDi(nuovo, c))).toBe(true);
     expect(ritocchi[0]![1].length).toBe(spazio);
+  });
+
+  it("chiede se è un Uovo prima di dargli esperienza: ha i PS, ma non lotta", () => {
+    const nuovo = applica(codice.slice(), ritocchiEsperienza(punti, BASE, { condividi: true, cattura: true })!);
+    const chieste = chiamateTra(nuovo, punti.inizio, punti.inizio + spazio).filter((c) => c.arrivo === posti["J"]);
+    // MOVS R1, #0x4c e MOVS R2, #0, subito prima della chiamata.
+    expect(chieste.filter((c) => u16(nuovo, c.pos - 4) === 0x214c && u16(nuovo, c.pos - 2) === 0x2200)).toHaveLength(1);
   });
 
   it("non tocca un codice diverso da quello previsto", () => {

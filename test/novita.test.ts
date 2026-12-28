@@ -27,7 +27,7 @@ import type { Famiglie } from "../src/random/famiglie.ts";
 import { generaRom } from "../src/random/genera.ts";
 import { mescolaIdentita, STATISTICHE_QUARTA, STATISTICHE_QUINTA, uovaRapide } from "../src/random/identita.ts";
 import { mescolaOggetti, numeroMt } from "../src/random/oggetti.ts";
-import { CAOS, codiceAttuale, codiceDa, COMODITA, EXTRA, giaCosi, NOMI_EXTRA, nonQui, opzioniDa, PREDEFINITE, type Extra, type Opzioni } from "../src/random/opzioni.ts";
+import { CAOS, codiceAttuale, codiceDa, COMODITA, EXTRA, giaCosi, NOMI_EXTRA, opzioniDa, PREDEFINITE, type Extra, type Opzioni } from "../src/random/opzioni.ts";
 import { mancate, testoRiepilogo } from "../src/random/riepilogo.ts";
 import { casuale } from "../src/random/rng.ts";
 import { preparaRitmo, quantiDelTipo } from "../src/random/un-tipo.ts";
@@ -62,8 +62,6 @@ describe("codice da condividere", () => {
     expect(new Set(Object.values(EXTRA)).size).toBe(NOMI_EXTRA.length);
     expect(giaCosi("mt", 5) && giaCosi("barre", 5)).toBe(true);
     expect(giaCosi("mt", 4) || giaCosi("mn", 5)).toBe(false);
-    expect(NOMI_EXTRA.filter((e) => nonQui(e, 4))).toEqual(["condividi", "cattura"]);
-    expect(NOMI_EXTRA.some((e) => nonQui(e, 5))).toBe(false);
   });
 });
 
@@ -502,7 +500,9 @@ function platinoFinto(guasta: (codice: Byte) => void = () => {}): Blob {
 }
 
 describe("una ROM intera con tutte le novità", () => {
-  const tutto = opzioni({ extra: NOMI_EXTRA.filter((e) => !nonQui(e, 4)), regali: true, starter: "equilibrati" });
+  // Le due sull'esperienza si provano a parte, in esperienza-quarta.test.ts: qui la lotta finta non le ha.
+  const altrove: readonly Extra[] = ["condividi", "cattura"];
+  const tutto = opzioni({ extra: NOMI_EXTRA.filter((e) => !altrove.includes(e)), regali: true, starter: "equilibrati" });
   it("Platino: tutto entra, si rilegge e le istruzioni lo sanno", async () => {
     const originale = platinoFinto();
     const { rom, riepilogo } = await generaRom(originale, tutto);
@@ -543,7 +543,7 @@ describe("una ROM intera con tutte le novità", () => {
       const { novita, riepilogo: scritte, tipi } = TESTI[lingua];
       const testo = testoRiepilogo(riepilogo, lingua);
       expect(testo).not.toMatch(/undefined|\{\w+\}/);
-      for (const e of COMODITA) expect(testo.includes(novita.voci[e].nome), e).toBe(!nonQui(e, 4));
+      for (const e of COMODITA) expect(testo.includes(novita.voci[e].nome), e).toBe(!altrove.includes(e));
       expect(testo).toContain(novita.aprireIlBox.sinnoh);
       expect(testo).toContain(`${scritte.novita.sigla}${String(riepilogo.altri.oggetti!.mt[0]!.a + 1).padStart(2, "0")} (`);
       const { specie, tipi: suoi, abilita } = riepilogo.identita[0]!;

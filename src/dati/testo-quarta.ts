@@ -132,7 +132,7 @@ export function codificaQuarta(testo: string, variabili: readonly (readonly numb
   const codici = testo.split(/\{(\d)\}/).flatMap((parte, i) => (i % 2 ? variabili[Number(parte)]! : [...parte].map((c) => {
     if (c === "\n") return A_CAPO;
     if (c === "\f") return CONTINUA;
-    if (c === " ") return spazio;
+    if (c === " " || c === "\u3000") return spazio;
     // Le lettere occidentali compaiono due volte: quelle a mezza larghezza vengono dopo.
     const latino = CARATTERI.lastIndexOf(c === "'" ? "’" : c);
     if (latino >= 0) return latino + PRIMO_CARATTERE;

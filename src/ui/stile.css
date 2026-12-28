@@ -513,6 +513,11 @@ details[open] { padding-bottom: 1.5rem; }
   font: inherit; text-align: left; color: inherit; background: var(--fondo); border: 3px solid var(--bordo); border-radius: 1.1rem;
 }
 .partita:hover { border-color: var(--cornice); }
+.voce-partita { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem; }
+.elimina {
+  min-width: 2.9rem; padding: 0; font-size: 1.15rem; cursor: pointer; color: inherit; background: none; border: 2px solid var(--bordo); border-radius: 1.1rem;
+}
+.elimina:hover { background: var(--riquadro); border-color: var(--cornice); }
 .partita strong { font: 700 1.3rem/1.15 "Gabarito Variable", system-ui, sans-serif; overflow-wrap: anywhere; }
 .partita .data { display: flex; flex-wrap: wrap; gap: 0.1rem 0.9rem; grid-column: 1 / -1; }
 .data { font: 0.9375rem/1.3 "Atkinson Hyperlegible Next Variable", system-ui, sans-serif; }

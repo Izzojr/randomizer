@@ -731,7 +731,7 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
     const attuale = codiceAttuale(p.codice);
     const altro = crea("div", "", "codice");
     altro.append(tasto(d.rifai, () => a.rifai(p.gioco, p.codice)), a.tastoCopia(() => testi.condividi.copia, () => a.link(p.gioco, p.codice), codice),
-      tasto(d.togli, () => { if (confirm(d.togliSicuro)) a.togli(); }, "togli"));
+      tasto(d.togli, () => { if (confirm(riempi(d.togliSicuro, { nome: `${gioco}, ${nomePartita(testi, p)}` }))) a.togli(); }, "togli"));
     return [
       campi, ...(iniziata || p.tentativi.length ? [daCapo] : []), sfide(),
       ...(iniziata ? [parte(d.raccontalo, crea("p", d.mandaAiuto), storia, invio)] : []),

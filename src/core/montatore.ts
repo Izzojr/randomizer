@@ -2,7 +2,7 @@
 import { scriviU16, type Byte } from "./binario.ts";
 import { chiama, chiamaArm } from "./thumb.ts";
 
-const CONDIZIONI = { uguale: 0, diverso: 1, riporto: 2, negativo: 4, maggioreUguale: 10, minoreUguale: 13, nonOltre: 9, minore: 11 } as const;
+const CONDIZIONI = { uguale: 0, diverso: 1, riporto: 2, senzaRiporto: 3, negativo: 4, positivo: 5, oltre: 8, maggioreUguale: 10, minoreUguale: 13, nonOltre: 9, minore: 11 } as const;
 
 export class Montatore {
   private readonly parole: number[] = [];

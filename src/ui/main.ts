@@ -4,7 +4,7 @@ import { comeSiUsa, LINGUE, nomeSfida, riempi, testoVariante, TESTI, type Lingua
 import { livelloAllenatore } from "../random/livelli.ts";
 import {
   AGGIUNTE_SCELTE, CAOS, COMODITA, DIFFICOLTA, ESPERIENZA_SCELTE, LEGGENDARI_SCELTE, LIVELLI, LIVELLI_LOTTE, NOMI_EXTRA,
-  MOTORE, PREDEFINITE, QUANTI_TIPI, STARTER_SCELTE, VARIAZIONI_LIVELLI, codiceAttuale, codiceDa, difficoltaDi, ferme, giaCosi, negoziDa, nonQui, negoziRiforniti,
+  MOTORE, PREDEFINITE, QUANTI_TIPI, STARTER_SCELTE, VARIAZIONI_LIVELLI, codiceAttuale, codiceDa, difficoltaDi, ferme, giaCosi, negoziDa, negoziRiforniti,
   nuovoSeme, opzioniDa, pulisci, type Difficolta, type Extra, type Ferma, type Livello, type LivelloLotte, type Opzioni,
 } from "../random/opzioni.ts";
 import { apriNarc } from "../core/narc.ts";
@@ -212,10 +212,10 @@ async function preparaStarter(rom: Rom, profilo: Profilo) {
     : "overlay" in profilo.negozi ? testi.negoziAiutoPrimi : testi.negoziAiuto));
   for (const nome of NOMI_EXTRA) {
     const { interruttore, aiuto } = novita[nome];
-    const [gia, manca] = [giaCosi(nome, profilo.generazione), nonQui(nome, profilo.generazione)];
-    interruttore.disabled = gia || manca;
-    if (interruttore.disabled) interruttore.checked = gia;
-    scrivi(aiuto, () => (gia ? testi.novita.giaCosi : manca ? testi.novita.nonQui : comeSiUsa(testi, nome, profilo.generazione === 4 ? profilo.regione : null)));
+    const gia = giaCosi(nome, profilo.generazione);
+    interruttore.disabled = gia;
+    if (gia) interruttore.checked = true;
+    scrivi(aiuto, () => (gia ? testi.novita.giaCosi : comeSiUsa(testi, nome, profilo.generazione === 4 ? profilo.regione : null)));
   }
   scrivi(trova("#regali-aiuto"), () => (profilo.generazione === 4 ? testi.regaliAiutoQuarta : testi.regaliAiuto));
   const elenco = (nomi ?? []).slice(0, generazione.ultimaSpecie + 1).map((nome, id) => ({ nome, id })).slice(1)

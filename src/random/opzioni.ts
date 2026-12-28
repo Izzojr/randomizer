@@ -39,9 +39,6 @@ export const CAOS = ["scambi", "oggetti", "abilita", "tipi"] as const satisfies 
 /** Da Nero in poi le MT durano già per sempre e le barre sono già veloci. */
 const GIA_COSI: Record<4 | 5, readonly Extra[]> = { 4: [], 5: ["mt", "barre"] };
 export const giaCosi = (extra: Extra, generazione: 4 | 5) => GIA_COSI[generazione].includes(extra);
-/** Scritte solo per i giochi da Nero in poi. */
-const SOLO_QUINTA: readonly Extra[] = ["condividi", "cattura"];
-export const nonQui = (extra: Extra, generazione: 4 | 5) => generazione === 4 && SOLO_QUINTA.includes(extra);
 /** Quanti tipi esistono in questi giochi. */
 export const QUANTI_TIPI = 17;
 

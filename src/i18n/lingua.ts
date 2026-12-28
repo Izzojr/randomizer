@@ -16,7 +16,8 @@ export const nomeTappa = (testi: Testi, nome: string) => (testi.tappe as Record<
 
 /** Che cosa fa una novità e come si usa in quel gioco. `regione`: null nella quinta generazione. */
 export const comeSiUsa = (testi: Testi, nome: Extra, regione: "sinnoh" | "johto" | null): string => (
-  nome === "box" ? testi.novita.aprireIlBox[regione ?? "unima"] : testi.novita.voci[nome].testo);
+  nome === "box" ? testi.novita.aprireIlBox[regione ?? "unima"]
+    : nome === "condividi" && regione ? testi.novita.condividiQuarta : testi.novita.voci[nome].testo);
 
 /** Il nome di una sfida; se è su un solo tipo dice anche quale. */
 export const nomeSfida = (testi: Testi, { ricetta, opzioni }: Pick<Sfida, "ricetta" | "opzioni">): string => (
