@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { LINGUE, nomeSfida, TESTI, testoVariante } from "../src/i18n/lingua.ts";
 import { generaRom } from "../src/random/genera.ts";
 import { TUTTI_I_PROFILI } from "../src/giochi/profili.ts";
-import { codiceDa, COMODITA, opzioniDa, PREDEFINITE } from "../src/random/opzioni.ts";
+import { codiceAttuale, codiceDa, COMODITA, MOTORE, opzioniDa, PREDEFINITE } from "../src/random/opzioni.ts";
 import {
   conComodita, conUnTipo, nuovaSfida, NOMI_RICETTE, nuzlockeDi, primoGiorno, REGOLE_SFIDA, regoleDi, senzaComodita, settimanaDi,
   sfidaDelCodice, sfidaDi, TIPI_SFIDA, TRAGUARDI, TRAGUARDO_DI, ultimoGiorno, type Ricetta, type Voglia,
@@ -83,6 +83,15 @@ describe("sfida al volo", () => {
       expect(s.settimana).toBeNull();
     }
   });
+  it("quelle impossibili restano alla versione 6, che ha una soluzione; le altre usano l'ultima", () => {
+    for (const tipo of TIPI_SFIDA) for (const seme of ["AAAA0001", "AAAA0002", "AAAA0003"]) {
+      const { codice, opzioni } = nuovaSfida({ tipo, traguardo: null, tema: null }, [], seme);
+      expect(opzioni.versione, codice).toBe(tipo === "impossibile" ? 6 : MOTORE);
+      expect(codiceAttuale(codice), codice).toBe(true);
+      expect(sfidaDelCodice(codice)?.tipo).toBe(tipo);
+    }
+  });
+
   it("rispetta quello che si chiede", () => {
     for (const tipo of TIPI_SFIDA) for (const traguardo of TRAGUARDI) for (const tema of [null, 15]) for (const seme of semi(12)) {
       const s = nuovaSfida({ tipo, traguardo, tema }, [], seme);

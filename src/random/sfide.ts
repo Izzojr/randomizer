@@ -144,6 +144,11 @@ export function sfidaDi(numero: number): Sfida {
 
 // Al volo.
 const AL_VOLO = "SFIDA";
+/**
+ * Le "impossibili" si giocano in tre e devono avere sempre una soluzione. Con i boss della versione 7, che puntano al 50%
+ * contro sei Pokémon, il simulatore spesso non ne trova nessuna: restano alla 6.
+ */
+const VERSIONE_IMPOSSIBILE = 6;
 /** Difficoltà, traguardo e ricetta sono scritti nel seme: così le regole viaggiano con il codice. */
 const semeAlVolo = (tipo: TipoSfida, traguardo: Traguardo, nome: Ricetta, seme: string) => [
   AL_VOLO, TIPI_SFIDA.indexOf(tipo) + 1, TRAGUARDI.indexOf(traguardo) + 1, String(NOMI_RICETTE.indexOf(nome) + 1).padStart(2, "0"), seme,
@@ -166,7 +171,7 @@ export function nuovaSfida(voglia: Voglia, evita: readonly Ricetta[] = [], seme 
   const nome = caso.scegli(nuove.length > 0 ? nuove : diverse.length > 0 ? diverse : tutte);
   const tema = ricetta(nome).cosa.includes("unTipo") ? voglia.tema ?? caso.scegli(TIPI_ADATTI) : null;
   const traguardo = voglia.traguardo ?? TRAGUARDO_DI[tipo];
-  return prepara(tipo, nome, tema, semeAlVolo(tipo, traguardo, nome, seme), MOTORE, { traguardo, settimana: null });
+  return prepara(tipo, nome, tema, semeAlVolo(tipo, traguardo, nome, seme), tipo === "impossibile" ? VERSIONE_IMPOSSIBILE : MOTORE, { traguardo, settimana: null });
 }
 
 function alVoloDa(o: Opzioni): Sfida | null {

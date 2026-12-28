@@ -155,6 +155,21 @@ describe.each(["CPUI", "ADAE", "IPKI", "IPGE"])("creazione della ROM con le due 
       expect(testo).toContain(TESTI[lingua].novita.voci.cattura.testo);
     }
   });
+  it("con i soldi delle lotte più alti: entrano tutti e tre nello stesso codice, e se la tabella manca viene detto", async () => {
+    // Trenta classi in fila, scritte come nel gioco: un byte l'una a Sinnoh, coppie classe-premio a Johto.
+    const premi = [0, 0, 4, 4, 4, 4, 4, 8, 4, 8, 4, 8, 8, 8, 6, 12, 12, 12, 4, 8, 16, 16, 2, 16, 15, 15, 8, 20, 2, 8];
+    const [johto, dove] = [profilo.regione === "johto", 0x20000];
+    const conPremi = codice.slice().fill(0xff, dove, dove + 0x100);
+    premi.forEach((v, i) => { if (johto) scriviU32(conPremi, dove + i * 4, i + v * 0x10000); else conPremi[dove + i] = v; });
+    const { rom, riepilogo } = await generaRom(crea(conPremi), { ...scelte(["cattura"]), premi: "doppi" });
+    expect(riepilogo).toMatchObject({ premi: true, comodita: { fatte: ["cattura"] } });
+    const nuova = (await riletta(rom)).codice;
+    expect(premi.map((_, i) => (johto ? u32(nuova, dove + i * 4) >> 16 : nuova[dove + i]))).toEqual(premi.map((v) => v * 2));
+    expect(testoRiepilogo(riepilogo, "it")).toContain("Soldi dalle lotte: Doppi");
+    const senza = (await generaRom(crea(), { ...scelte([]), premi: "doppi" })).riepilogo;
+    expect(senza.premi).toBe(false);
+    expect(testoRiepilogo(senza, "it")).toContain(TESTI.it.riepilogo.premiAssenti);
+  });
   it("da sola la cattura non tocca i testi; senza la schermata la condivisione manca e viene detto", async () => {
     const sola = await generaRom(crea(), scelte(["cattura"]));
     expect(sola.riepilogo.comodita).toMatchObject({ fatte: ["cattura"], mancate: [] });

@@ -13,7 +13,8 @@ Il randomizer per i giochi Pokémon: una pagina web in italiano e inglese che ri
 - **Quattro difficoltà pronte**, da Facile a Hardcore Nuzlocke, tutte modificabili.
 - **Pokémon selvatici** distribuiti con criterio: poche ripetizioni, niente di troppo forte all'inizio.
 - **Squadre avversarie** casuali oppure studiate, ogni tanto con una strategia come pioggia o Distortozona.
-- **Evoluzioni senza scambi** e negozi riforniti; starter nuovi, anche scelti da te; un Pokémon in regalo ogni due palestre.
+- **Negozi riforniti** che crescono con il viaggio, con un negozio di sole MT a metà strada; se vuoi, più soldi dalle lotte.
+- **Evoluzioni senza scambi**; starter nuovi, anche scelti da te; un Pokémon in regalo ogni due palestre.
 - **Comodità**, spente in partenza: MN dimenticabili, MT infinite, corsa dall'inizio, testi istantanei, barre dei PS veloci, uova rapide e Box sempre con te.
 - **Più sorprese**: scambi con i personaggi, oggetti a terra, abilità e tipi casuali, sfida con un solo tipo.
 - **Le mie partite**, una pagina per ogni ROM creata: chi si trova in ogni percorso, livello massimo prima del prossimo boss, dove cercare un Pokémon e come evolve. Con le regole **Nuzlocke**, se vuoi: catture, cimitero, tentativi.
@@ -51,10 +52,10 @@ Ogni modifica al ramo `main` esegue i test e, se passano, aggiorna il sito.
 Per aggiungere un gioco o una lingua si parte dalle tabelle in `src/giochi/profili.ts` e, per la quarta generazione, in `src/giochi/quarta.ts` (Sinnoh) e `src/giochi/johto.ts` (Johto). Lo stato diventa `supportato` solo dopo una prova completa in emulatore.
 
 ## Crediti e licenza
-- Codici dei giochi, percorsi dei file, numeri dei testi, tabella dei caratteri, posizioni nel codice, scambi, oggetti a terra e punti da cambiare per quasi tutte le comodità: [Universal Pokémon Randomizer FVX](https://github.com/upr-fvx/universal-pokemon-randomizer-fvx) (GPL-3.0).
+- Codici dei giochi, percorsi dei file, numeri dei testi, tabella dei caratteri, posizioni nel codice, scambi, oggetti a terra, allievi di ogni palestra e punti da cambiare per quasi tutte le comodità: [Universal Pokémon Randomizer FVX](https://github.com/upr-fvx/universal-pokemon-randomizer-fvx) (GPL-3.0).
 - Posizioni, controlli e forma dei Pokémon nei salvataggi: [PKHeX](https://github.com/kwsch/PKHeX) (GPL-3.0).
 - Comandi degli script, scelta delle mosse avversarie, regali, esperienza e colori delle iconcine: decompilazione [pokebw2](https://github.com/fuddlesworth/pokebw2) (GPL-3.0). Per Nero e Bianco comandi ed esperienza sono confrontati con [aletheia](https://github.com/Project-Holon/aletheia) (MIT).
-- Funzionamento di script, starter, palestre, esperienza e scelte degli avversari nella quarta generazione: consultate le decompilazioni [pokediamond](https://github.com/pret/pokediamond), [pokeplatinum](https://github.com/pret/pokeplatinum) e [pokeheartgold](https://github.com/pret/pokeheartgold), senza copiarne codice o dati.
+- Funzionamento di script, starter, palestre, esperienza e scelte degli avversari nella quarta generazione: consultate le decompilazioni [pokediamond](https://github.com/pret/pokediamond), [pokeplatinum](https://github.com/pret/pokeplatinum) e [pokeheartgold](https://github.com/pret/pokeheartgold), senza copiarne il codice. Da pokeplatinum vengono anche i premi in denaro delle prime trenta classi di allenatori, usati per riconoscere quella tabella nel gioco.
 - Illustrazione e disegni della pagina sono originali. Le iconcine dei Pokémon non sono qui: la pagina le legge dalla ROM di chi gioca e non le manda da nessuna parte. Caratteri: [Gabarito](https://github.com/naipefoundry/gabarito) e [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), licenza SIL OFL 1.1 (`public/licenze-caratteri.txt`).
 
 Software libero con licenza [GPL-3.0 o successiva](LICENSE). Progetto amatoriale non ufficiale, non affiliato a Nintendo, Game Freak o The Pokémon Company.

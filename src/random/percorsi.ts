@@ -29,6 +29,8 @@ const FINALE_SCARSO = 390;
 const FINALE_ESAGERATO = 590;
 /** Sfida "un solo tipo": sotto questo numero di famiglie anche i Percorsi "Ragionati" le tengono tutte. */
 const POCHE_FAMIGLIE = 8;
+/** Nella sfida "un solo tipo": in quante zone una famiglia può tornare prima di passare a quelle difficili da catturare. */
+const POCO_VISTA = 4;
 /** Probabilità che un incontro raro diventi una specie ambita. */
 const PROBABILITA_GEMMA = 0.35;
 
@@ -135,7 +137,7 @@ export function generaPercorsi(
   }
   if (o.tema !== null && o.percorsi >= 3) {
     const conAcqua = (zona: number) => posti(narc.file[zona] ?? new Uint8Array()).some((p) => inAcqua(p) && (u16(narc.file[zona]!, p.pos) & 0x7ff) !== 0);
-    contesto.ritmo = preparaRitmo(o.tema, viaggio, contesto.pool, famiglie, conAcqua, casuale(o.seme, "un-tipo"));
+    contesto.ritmo = preparaRitmo(o.tema, viaggio, contesto.pool, famiglie, conAcqua, casuale(o.seme, "un-tipo"), o.versione >= 7);
   }
   const rimpiazzi = o.versione >= 5 && mosse ? preparaRimpiazzi(contesto, mosse, o.seme) : null;
   const zone: ZonaCambiata[] = [];
@@ -347,11 +349,17 @@ function sostituto(
   const normali = possibiliPer(incontro, contesto, voluto && ritmo!.raro);
   const delTipo = (s: Specie) => s.tipi.includes(ritmo!.tipo);
   // Negli altri posti le famiglie di quel tipo non ancora arrivate restano una sorpresa per dopo.
-  const adatte = !ritmo ? normali : sePossibile(normali, voluto ? (s) => delTipo(s) && ritmo.arrivata(s)
+  let adatte = !ritmo ? normali : sePossibile(normali, voluto ? (s) => delTipo(s) && ritmo.arrivata(s)
     : (s) => !delTipo(s) || (sfida === null && ritmo.arrivata(s)));
   // Nei livelli 2 e 3 la zona mantiene il suo tema. In acqua il tema è l'acqua stessa.
   const aTema = (s: Specie) => voluto || opzioni.percorsi === 4 || opzioni.percorsi === 5 || acqua || s.tipi.some((t) => tipiVeri(originale).includes(t));
   const nuovaFamiglia = (s: Specie) => !famiglieQui.has(famiglie.famiglia[s.id]!);
+  if (voluto && opzioni.versione >= 7) {
+    // Se di quel tipo non c'è nessuno, o nessuno di nuovo, meglio un altro Pokémon che due volte lo stesso nella zona.
+    if (!adatte.some((s) => delTipo(s) && nuovaFamiglia(s))) return sostituto(incontro, famiglieQui, contesto, caso, "no", utileSubito);
+    // Se il tipo è raro valgono anche gli starter, ma tra i comuni solo quando gli altri si sono già visti.
+    if (ritmo!.raro && !insolita) adatte = sePossibile(adatte, (s) => nuovaFamiglia(s) && !famiglie.speciali.has(s.id) && usata(s) < POCO_VISTA);
+  }
   // Dalla versione 3 un tipo in comune non basta: conta anche com'è fatta la zona.
   const aSoggetto = opzioni.percorsi !== 4 && opzioni.percorsi !== 5 && !voluto;
   const conTema = aSoggetto && !acqua;

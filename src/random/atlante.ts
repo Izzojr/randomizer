@@ -10,6 +10,7 @@ import type { Profilo } from "../giochi/profili.ts";
 import type { Schierato } from "./genera.ts";
 import { peso } from "./giocatore.ts";
 import type { MosseDiSpecie } from "./mosse-utili.ts";
+import type { PalestraCambiata } from "./palestre.ts";
 
 /** Specie, livello minimo e massimo, dove: 0 a terra, 1 a terra ma raro, 2 in acqua, 3 in acqua ma raro. */
 export type Presenza = readonly [specie: number, minimo: number, massimo: number, dove: 0 | 1 | 2 | 3];
@@ -30,7 +31,7 @@ export interface MembroBoss { specie: number; livello: number; strumento: string
 export interface Atlante {
   versione: 1;
   /** Nome italiano di ogni tappa, come nei profili, e livello del Pokémon più forte di chi la chiude. */
-  tappe: { nome: string; livello: number }[];
+  tappe: { nome: string; livello: number; /** Solo se la palestra ha cambiato tipo. */ tipo?: number }[];
   boss: { tappa: number; nome: string; pokemon: MembroBoss[] }[];
   luoghi: Luogo[];
   /** Per numero di specie: nome, tipi e famiglia, cioè il numero di un parente uguale per tutti. */
@@ -76,6 +77,8 @@ export interface Materiale {
   vendita: readonly NegozioNuovo[];
   starter: readonly number[];
   regali: Atlante["regali"];
+  /** Palestre che hanno cambiato tipo. */
+  palestre: readonly PalestraCambiata[];
   apprese?: readonly MosseDiSpecie[];
 }
 
@@ -87,7 +90,10 @@ export function componiAtlante(m: Materiale): Atlante {
     [...new Set(evoluzioni.flatMap(([, , metodo, valore]) => (quali.has(metodo) ? [valore] : [])))].map((id) => [id, nomi?.[id] ?? ""]));
   return {
     versione: 1,
-    tappe: profilo.tappe.map((t) => ({ nome: t.nome, livello: Math.max(0, ...t.boss.map(([id]) => m.livelloDi(id!))) })),
+    tappe: profilo.tappe.map((t) => {
+      const nuovo = m.palestre.find((x) => t.boss.some(([id]) => id === x.capo));
+      return { nome: t.nome, livello: Math.max(0, ...t.boss.map(([id]) => m.livelloDi(id!))), ...(nuovo ? { tipo: nuovo.a } : {}) };
+    }),
     boss: profilo.tappe.flatMap((t, tappa) => t.boss.flatMap(([id]) => {
       const pokemon = m.squadraDi(id!).map((p) => ({
         specie: p.specie, livello: p.livello, strumento: p.strumento ? m.nomiStrumenti?.[p.strumento] ?? "" : "",
@@ -162,7 +168,7 @@ export function leggiAtlante(x: unknown): Atlante | null {
   const nomi = (v: Record<number, string>) => typeof v === "object" && v !== null && Object.values(v).every(testo);
   try {
     return a.versione === 1
-      && elenco(a.tappe, (t) => testo(t.nome) && numero(t.livello))
+      && elenco(a.tappe, (t) => testo(t.nome) && numero(t.livello) && (t.tipo === undefined || (numero(t.tipo) && t.tipo >= 0 && t.tipo < 17)))
       && elenco(a.boss, (b) => numero(b.tappa) && testo(b.nome) && elenco(b.pokemon, (p) => (
         numero(p.specie) && numero(p.livello) && testo(p.strumento) && elenco(p.mosse, testo, 4)), 6))
       && elenco(a.luoghi, (l) => testo(l.nome) && numero(l.zona) && numero(l.tappa) && elenco(l.numeri, numero)

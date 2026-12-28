@@ -153,7 +153,7 @@
       "testo": "Bosses give you nothing for free and, near the end, they have a legendary too. Bring tissues. 🥲",
       "punti": [
         "Opponents that think",
-        "Rain, sand or Trick Room teams",
+        "Now and then rain, sand or Trick Room",
         "Made for Nuzlockes"
       ]
     }
@@ -166,6 +166,8 @@
     "aggiunte": "Extra Pokémon for trainers: {valore}",
     "leggendari": "Legendaries: {valore}",
     "esperienza": "Growth speed: {valore}",
+    "premi": "Money from battles: {valore}",
+    "premiAssenti": "MONEY FROM BATTLES: it couldn't be changed in this ROM, so trainers pay as usual. Everything else still works.",
     "evoluzioni": "HOW TO EVOLVE POKÉMON THAT USED TO NEED A TRADE",
     "nessunaEvoluzione": "Evolutions are the original ones: some still need a trade.",
     "livello": "{da} becomes {a}: raise it to level {valore}.",
@@ -266,6 +268,7 @@
       "base3": "Main counter, from the 5th badge",
       "base4": "Main counter, from the 7th badge",
       "base5": "Main counter, with 8 badges",
+      "base": "Main counter: the usual goods, at new prices",
       "6": "Accumula Town",
       "7": "Striaton City",
       "8": "Nacrene City",
@@ -296,7 +299,7 @@
       "sinnoh11": "Veilstone Department Store, floor 2, middle counter",
       "sinnoh12": "Veilstone Department Store, floor 3, top counter",
       "sinnoh13": "Veilstone Department Store, floor 3, bottom counter",
-      "sinnoh19": "Veilstone Department Store, basement, berries",
+      "sinnoh19": "Veilstone Department Store, basement",
       "johto3": "Goldenrod Dept. Store, 2F, medicine",
       "johto6": "Goldenrod Dept. Store, 4F",
       "johto7": "Goldenrod Dept. Store, 5F",
@@ -329,7 +332,12 @@
     "regaliAssenti": "GIFTS: they couldn't be added to this ROM. Everything else still works.",
     "ragiona": "OPPONENTS THAT THINK: they pick a move by looking at the situation. They finish you off when they can, heal at the right time, don't set up when they are about to faint and, with moves like U-turn, hit you and make room for a teammate. Now and then they change their mind, so they aren't predictable. They don't know which move you are about to use, though.",
     "cambi": "SWITCHING: if your last hit is weak against one of their teammates, and that teammate has the right move against you, the opponent may withdraw the Pokémon in battle and send it in. It doesn't always happen, so don't take it for granted.",
+    "palestre": "GYMS WITH A NEW TYPE: the types of these gyms have few strong Pokémon, so in this game the leader and their trainers use another one. Dialogue still mentions the old type, and the TM you get is the original one.",
+    "palestra": "{capo}: from {da} to {a}",
+    "cambiRagionati": "SWITCHING POKÉMON: opponents look at who you have on the field. If it threatens their Pokémon, and a teammate can take it and hit you hard, they often pull theirs back and send that one in. Your last hit and stat boosts matter too: a Pokémon that has already powered up usually stays. They don't do it every time, so you can never count on it.",
     "cambiAssenti": "SWITCHING: it couldn't be improved in this ROM, so opponents withdraw their Pokémon as in the original game. Everything else still works.",
+    "allenati": "TRAINED OPPONENTS: trainers' Pokémon have effort points in every stat too, just like yours. They grow with the level, and bosses and rivals have more of them. That is why they take hits and strike a little better than their level suggests: leave some margin when you work out damage.",
+    "allenatiAssenti": "TRAINED OPPONENTS: in this ROM it wasn't possible to give their Pokémon effort points. The teams were built with that in mind, but bosses may turn out a little less tough.",
     "attaccoMigliore": "SMARTER OPPONENTS: when they have a super-effective attack, they usually use the strongest one instead of a support move.",
     "numero": "no. {id}",
     "pokemonNumero": "Pokémon no. {id}",
@@ -365,17 +373,19 @@
       "mosseIntro": "More useful moves: Pokémon learn an attack of their own type and one of another type early on. From level {inizio} moves come at intervals as regular as possible: strong attacks of their own type at most {forti} levels later than in the original game, the others at most {altre}. The last one comes by level {ultima}, before the League; those that evolve right around there may finish slightly later. The full list is at the bottom; new moves have an asterisk.",
       "mosseRiga": "{livello} {mossa}"
     },
-    "merceBase": "The main counter also sells this, on top of what it already had:",
+    "merceBase": "At the main counter, as you win badges:",
     "merceMt": "{luogo} (TMs only)"
   },
   "aggiunte": "Bigger teams",
-  "aggiunteAiuto": "How many extra Pokémon trainers have. With “Based on difficulty”, in Normal bosses have one more; in Hard and Hardcore teams grow along the journey. In the first battles they go easy on you. 😇",
+  "aggiunteAiuto": "How many Pokémon trainers have. “Based on difficulty” suits almost everyone, and “1 more” and “2 more” start from there. With “Surprise me” you never know who has some to spare, with “Full teams” everyone soon has six. 🌶️ The first battles stay short.",
   "aggiunteScelte": {
     "auto": "Based on difficulty",
-    "nessuno": "No extras",
+    "nessuno": "As in the original game",
     "uno": "1 more",
     "due": "2 more",
-    "crescente": "More and more, up to 6"
+    "crescente": "More and more, up to 6",
+    "sorpresa": "Surprise me 🎲",
+    "piene": "Full teams 🌶️"
   },
   "starter": "Starting Pokémon",
   "starterAiuto": "The three you choose from at the start. Balanced ones evolve twice and are similar in strength. You need a new game to see them.",
@@ -393,12 +403,23 @@
   "leggiIstruzioni": "Download the guide too: it explains what changed, how to evolve your Pokémon and where to buy the items.",
   "livelli": "Levels",
   "negozi": "Restocked shops",
-  "negoziAiuto": "Every shop fills up. The main counter adds many kinds of Ball, Ether, Elixir, Sitrus Berries and, later on, Full Restores and Leftovers. The other counters sell berries, stones and battle items, and six sell only TMs: the first is in Virbank City. 🛒 Prices grow along with what you earn, and the TMs change in every game. Hidden Grottoes hold items you can sell. In Hardcore they start switched on.",
-  "negoziAiutoPrimi": "Every shop fills up. The main counter adds many kinds of Ball, Ether, Elixir, Sitrus Berries and, later on, Full Restores and Leftovers. The other counters sell berries, stones and battle items, and five sell only TMs: the first is in Nacrene City. 🛒 Prices grow along with what you earn, and the TMs change in every game. In Hardcore they start switched on.",
-  "negoziAiutoQuarta": "In every city the second counter sells many kinds of Ball, Ether, Elixir, berries, Rare Candies and battle items: the further you go, the more you find. Four counters sell only TMs. 🛒 Prices grow along with what you earn, and the TMs change in every game. In Hardcore they start switched on.",
+  "negoziAiuto": {
+    "unima": "Shops fill up, and the stock improves along the journey: first berries and Rare Candies, then better and better items for your Pokémon to hold. 🛒 Halfway through, in Driftveil City, there's a shop that sells only TMs. Balls and healing items cost a little less. In Hardcore they are already on.",
+    "sinnoh": "In every city the second counter fills up, and the stock improves along the journey: first berries and Rare Candies, then better and better items for your Pokémon to hold. 🛒 The Veilstone Department Store has a floor that sells only TMs. Balls and healing items cost a little less. In Hardcore they are already on.",
+    "johto": "In every city the second counter fills up, and the stock improves along the journey: first berries and Rare Candies, then better and better items for your Pokémon to hold. 🛒 The Goldenrod Department Store has a floor that sells only TMs. Balls and healing items cost a little less. In Hardcore they are already on.",
+    "vecchi": "This run's code comes from an earlier version of the site: shops sell more than usual, but not like today's. What they sell is listed in the instructions. 🛒"
+  },
   "negoziScelte": {
     "originali": "Original",
     "riforniti": "Restocked"
+  },
+  "premi": "Money from battles",
+  "premiAiuto": "How much a trainer pays when you win. Handy with restocked shops, where there's plenty to buy. Opponents and levels don't change. 💰",
+  "premiScelte": {
+    "normali": "Normal",
+    "alti": "+50%",
+    "doppi": "Double",
+    "tripli": "Triple"
   },
   "scegliAiuto": "Tap here and pick the game's .nds file. On a computer you can also drag it in.",
   "cambiaRom": "Tap here to change it.",
@@ -526,7 +547,7 @@
       },
       "negozi": {
         "nome": "Stocked shops",
-        "testo": "Every shop is full, TMs included: mind your wallet. 💸"
+        "testo": "Shops sell far more than usual: mind your wallet. 💸"
       },
       "nuzlocke": {
         "nome": "Nuzlocke",
@@ -649,8 +670,8 @@
       "strumenti": {
         "titolo": "Where to buy evolution items",
         "voci": {
-          "sinnoh": "At the Veilstone Department Store, floors 1 and 2.",
-          "johto": "At the Goldenrod Department Store, floors 2 and 3.",
+          "sinnoh": "At the Veilstone Department Store: on floor 2 with restocked shops, otherwise on floors 1 and 2.",
+          "johto": "At the Goldenrod Department Store: on floor 3 with restocked shops. Otherwise on floors 2 and 3, and the last ones in Ecruteak City.",
           "unima unima2": "At Driftveil Market, from the incense seller."
         }
       },
@@ -679,12 +700,12 @@
         }
       },
       "negozi": {
-        "titolo": "Restocked shops",
+        "titolo": "Restocked shops and money",
         "voci": {
-          "sinnoh": "The main counter stays as in the original game. In the cities the second counter is the one that fills up: Balls, Ether, Elixir, berries, Rare Candies and battle items, instead of Mail. TMs are in Eterna City, Sunyshore City and on floor 3 of the Veilstone Department Store. Here a TM works only once, so it costs less; with infinite TMs switched on it costs more.",
-          "johto": "The main counter stays as in the original game. In the cities the second counter is the one that fills up: Balls, Ether, Elixir, berries, Rare Candies and battle items, instead of Mail. TMs are in Azalea Town, Blackthorn City and the Goldenrod and Celadon department stores. Here a TM works only once, so it costs less; with infinite TMs switched on it costs more.",
-          "unima": "They all fill up, main counter included: it sells more as you win badges. TMs only in Nacrene City, Nimbasa City, Mistralton City, Icirrus City and the Route 9 mall. You can hold one of each TM, and it never runs out.",
-          "unima2": "They all fill up, main counter included: it sells more as you win badges. TMs only in Virbank City, Nimbasa City, Mistralton City, Lacunosa Town, the Route 9 mall and, after the story, Striaton City. You can hold one of each TM, and it never runs out. Hidden Grottoes hold items you can sell."
+          "sinnoh": "Main counter: the usual goods, at slightly lower prices.\nSecond counter, in the cities: berries and Rare Candies from the start, held items from Hearthome City on, the strongest ones from Snowpoint City.\nTMs: Veilstone Department Store, floor 3. The simpler ones at the top counter, strong attacks at the bottom one. Here a TM works only once, so it costs less; with infinite TMs it costs more.\nMoney: trainers pay as in the original game, even on Hard and Hardcore, until you change “Money from battles”.",
+          "johto": "Main counter: the usual goods, at slightly lower prices.\nSecond counter, in the cities: berries and Rare Candies from the start, held items from Ecruteak City on, the strongest ones in Blackthorn City.\nTMs: Goldenrod Department Store, floor 5. The most powerful ones are in Celadon City, after the story. Here a TM works only once, so it costs less; with infinite TMs it costs more.\nMoney: trainers pay as in the original game, even on Hard and Hardcore, until you change “Money from battles”.",
+          "unima": "Main counter: it sells more and more as you win badges.\nOther counters: berries first, held items from Castelia City, the strongest ones between Icirrus City and Opelucid City.\nTMs: Driftveil Pokémon Center, second counter. The most powerful ones are in the Route 9 mall. You can only hold one of each TM, but it never runs out.\nMoney: trainers already pay 20% more on Hard and 50% more on Hardcore. “Money from battles” is added.",
+          "unima2": "Main counter: it sells more and more as you win badges.\nOther counters: berries first, held items from Castelia City, the strongest ones from Undella Town and Opelucid City.\nTMs: Driftveil Pokémon Center, second counter. The most powerful ones are in the Route 9 mall, the leftover ones in Striaton City, after the story. You can only hold one of each TM, but it never runs out.\nMoney: trainers already pay 20% more on Hard and 50% more on Hardcore, and “Money from battles” is added. Hidden Grottoes hold items you can sell."
         }
       },
       "box": {
@@ -712,8 +733,8 @@
       "cambi": {
         "titolo": "Opponents that switch Pokémon",
         "voci": {
-          "sinnoh johto": "They already know how: on Hard and Hardcore, if your hit is weak against one of their teammates, it happens more often.",
-          "unima unima2": "In the original game a bug blocks almost every switch. On Hard and Hardcore we fix it: if your hit is weak against one of their teammates, that one may come in."
+          "sinnoh johto": "They already know how: on Hard and Hardcore, if you threaten their Pokémon and a teammate can take you on, it happens more often.",
+          "unima unima2": "In the original game a bug blocks almost every switch. On Hard and Hardcore we fix it: if you threaten their Pokémon and a teammate can take you on, that one may come in."
         }
       },
       "prove": {
@@ -956,6 +977,7 @@
       "limite": "Level cap {livello} · {boss}",
       "forte": "Next boss: {boss}, Lv. {livello}",
       "prossimo": "Next boss: {boss}",
+      "nuovoTipo": "In this game their gym is {tipo} type. Dialogue will still mention the old one.",
       "regola": "Their strongest Pokémon is level {livello}: in a Nuzlocke that's the cap for your team too.",
       "consiglio": "Their strongest Pokémon is level {livello}. Plan accordingly. 😏",
       "svela": "Reveal the team",
@@ -1182,7 +1204,7 @@
       },
       "mosse": {
         "nome": "More useful moves",
-        "testo": "Your Pokémon learn attacks that suit their level early on and finish before the League. 🥋 Only moves like Splash and Foresight go away. Wild Pokémon learn the same moves as yours and, on Hard and Hardcore, mid-journey bosses come better prepared."
+        "testo": "Your Pokémon learn attacks that suit their level early on and finish before the League. 🥋 Only moves like Splash and Foresight go away. Wild Pokémon learn the same moves as yours and, on Hard and Hardcore, bosses take that into account when building their team."
       }
     },
     "aprireIlBox": {
@@ -1249,7 +1271,7 @@
       "tema": {
         "cosa": "Pick a type and use only that in your party. In return, almost every area has Pokémon that fit, and new families keep arriving until the end. Now and then an area has none: never before the first gym and never two in a row.",
         "come": "Step 5, under “More surprises”. Wild Pokémon must be at least “Themed”. The game won't stop you: sticking to the rule is up to you.",
-        "quando": "When you want a change of scenery with one simple rule. Water has the most choice, Dragon the least: you've been warned. 🐉"
+        "quando": "When you want a change of scenery with one simple rule. Water and Normal have the most choice, Dragon the least: you've been warned. 🐉"
       },
       "leggendari": {
         "cosa": "Decides whether they can appear in the wild and in random teams. With “Based on difficulty” you only find them in the grass with “Unpredictable”, and in Hardcore a few late bosses have one.",
@@ -1257,14 +1279,14 @@
         "quando": "“Never” if you want them to stay special. “Can always appear” if you enjoy chaos: in the grass they still only arrive once levels go up."
       },
       "lotte": {
-        "cosa": "Decides the trainers' teams and how sharp they are. In “Easy” and “Normal” teams are random. In “Hard” and “Hardcore” they are carefully built, and whoever uses them picks better moves and sometimes switches Pokémon. Every gym always keeps its type: if there are few strong Pokémon of that type, on “Hard” and “Hardcore” a boss may bring two of the same, with different moves. 👯",
+        "cosa": "Decides the trainers' teams and how sharp they are.\nIn “Easy” and “Normal” teams are random.\nIn “Hard” and “Hardcore” they are carefully built: whoever uses them picks better moves and sometimes switches Pokémon. If a gym's type has few strong Pokémon, a boss may bring two of the same, with different moves. 👯\nOnly on “Hardcore”, rivals and enemy team leaders prepare like a Gym Leader too. Your rival always brings their starter and their strongest partner, but swaps the others now and then.\nAlso on “Hardcore”, every trainer's Pokémon are trained: they have a few extra points in every stat, just like yours. 🏋️ And a whole gym may change type: the instructions tell you which ones do, and so does the next boss box while you play.",
         "come": "Step 4. At the end you can also download the bosses' teams, if spoilers don't scare you. 🙈",
-        "quando": "“Normal” if you want the usual challenge with new faces. “Hard” if you like preparing your team before a gym. “Hardcore” only if losing a beloved Pokémon won't ruin your week."
+        "quando": "“Normal” if you want the usual challenge with new faces. “Hard” if you like preparing your team before a gym. “Hardcore” only if losing a beloved Pokémon won't ruin your week: in our simulations, even an expert beats a boss about one time in three. 💀"
       },
       "aggiunte": {
-        "cosa": "Adds Pokémon to the trainers' teams. With “Based on difficulty”, in Normal the bosses get one more and nobody is left with a single Pokémon. In Hard and Hardcore teams grow on their own along the way.",
-        "come": "Step 5. The very first battles stay short in any case. With the original teams it's locked.",
-        "quando": "“2 more” and “More and more” make battles much longer: they give more experience, but you'll need more healing. In a Nuzlocke, let the difficulty decide."
+        "cosa": "Decides how many Pokémon each trainer has.\n“Based on difficulty” uses the size of the difficulty you chose: in Normal bosses have one more and nobody is left with a single Pokémon, in Hard and Hardcore teams grow along the journey. “1 more”, “2 more” and “More and more” are added on top of that.\nWith “Surprise me” one trainer in two is normal, the others have one or two more and a few go all the way to six. 🎲\nWith “Full teams” bosses have five from the very first gym, and roughly from the third one on everybody has six.",
+        "come": "Step 5. The very first battles stay short in any case, and in battles with several opponents each one brings at most three. “As in the original game” shortens battles, but on Hard and Hardcore it makes bosses much easier. With the original teams this choice is locked.",
+        "quando": "“Surprise me” is the most fun: you can never show up with a battered team. “Full teams” is for people who love long battles: they give more experience, but you need a lot more healing. 🧃 On Hardcore, though, it's madness: in our simulations on Black 2 even an expert loses about one ordinary battle in five."
       },
       "livelli": {
         "cosa": "Raises or lowers the levels of wild Pokémon and trainers by the same percentage, so they stay balanced. In Hardcore levels already start higher and the percentage is added on top.",
@@ -1282,9 +1304,14 @@
         "quando": "Always, unless you really do have someone to trade with. 🤝"
       },
       "negozi": {
-        "cosa": "Shops sell a lot more: many kinds of Balls, healing items, Berries, battle items and, at some counters, only TMs. Prices grow along with your earnings, and the TMs on sale change every run.",
-        "come": "Step 5. Which counters fill up depends on the game: see “Differences”. In Hardcore it starts switched on.",
-        "quando": "Handy in Hard, precious in Hardcore. Switch it off if you want a poor but dignified Nuzlocke. 🪙"
+        "cosa": "Shops sell much more, and the stock improves along the journey.\nAt first you only find berries and Rare Candies. After two or three badges come the items that boost one type, then the ones that suit everybody. Near the end Leftovers, Life Orb and Choice items.\nTMs have a shop of their own, around halfway, and change every run. Balls and healing items cost a little less.",
+        "come": "Step 5. Where the TM shop is depends on the game: see “Differences”. What every shop sells, with its prices, is listed in the instructions. In Hardcore they are already on.",
+        "quando": "Handy in Hard, precious in Hardcore: it's the surest way to prepare your team. Switch it off if you want a poor but dignified Nuzlocke. 🪙"
+      },
+      "premi": {
+        "cosa": "When you beat a trainer they give you money: here you decide how much. Only the prize changes, not your opponents.",
+        "come": "Step 5, below “Restocked shops”. It applies to every trainer for the whole run.\nFrom Black on, opponents already pay 20% more on Hard and 50% more on Hardcore, and your choice is added: with “Double”, on Hardcore, you win three times what you won in the original game.",
+        "quando": "Prices in restocked shops are made for “Normal”: you can buy a lot, but you have to choose. With “+50%” you choose at ease, with “Double” you barely choose at all. With “Triple” your wallet won't close. 🤑"
       },
       "regali": {
         "cosa": "With the second, fourth, sixth and eighth badge the gym leader gives you a rare Pokémon.",
@@ -1293,7 +1320,7 @@
       },
       "mosse": {
         "cosa": "It changes the moves Pokémon learn by levelling up. By level 20 almost all of them have an attack of their own type and one of another. Status moves, protection moves and stat-lowering moves stay: only the ones that are almost never useful go away, like Splash and Foresight.",
-        "come": "Step 5. Up to level 20 the other moves stay where they are. After that they come at intervals as regular as possible, and the important ones at most 5 levels later than in the original game. The last one comes before the League, so it also works if you respect the level cap. Wild Pokémon learn the new moves, so they bite a little harder. On Easy and Normal trainers stay identical. On Hard and Hardcore mid-journey bosses have slightly tougher teams, so the challenge stays as promised; the first one and the final ones aim for the usual difficulty. Every Pokémon's list is in the instructions and, in “Runs”, under “Search”.",
+        "come": "Step 5. Every Pokémon's list is in the instructions and, in “Runs”, under “Search”.\nUp to level 20 the other moves stay where they are. After that they come at intervals as regular as possible, and the important ones at most 5 levels later than in the original game. The last one comes before the League, so it also works if you respect the level cap.\nWild Pokémon learn the new moves, so they bite a little harder. On Easy and Normal trainers stay identical. On Hard and Hardcore bosses build their team knowing you have better moves, so the challenge stays as promised.",
         "quando": "On Hard and Hardcore, where opponents get strong attacks very early. On Easy you can do without. 🥋"
       },
       "esperienza": {
@@ -1458,27 +1485,27 @@
       "aggiunte": {
         "righe": [
           [
-            "Below 10",
-            "At least 2 Pokémon"
+            "Below 6",
+            "2 Pokémon"
           ],
           [
-            "From 10 to 19",
-            "At least 3"
+            "From 6 to 9",
+            "3"
           ],
           [
-            "From 20 to 34",
-            "At least 4"
+            "From 10 to 13",
+            "4, bosses 5"
           ],
           [
-            "From 35 to 49",
-            "At least 5"
+            "From 14 to 19",
+            "5"
           ],
           [
-            "From 50 up",
+            "From 20 up",
             "6"
           ]
         ],
-        "sotto": "“More and more”: how many Pokémon a trainer has, based on their highest level. The very first battles are an exception."
+        "sotto": "“Full teams”: how many Pokémon a trainer has, by their highest level in the original game. The very first battles are an exception."
       },
       "livelli": {
         "righe": [
@@ -1526,19 +1553,44 @@
       "negozi": {
         "righe": [
           [
-            "Healing counter",
-            "Balls, Ether, Elixir, Berries"
+            "First towns",
+            "Berries and Rare Candies"
           ],
           [
-            "Battle counter",
-            "Held items and stones"
+            "After 2 or 3 badges",
+            "Items that boost one type"
           ],
           [
-            "TM counter",
-            "Only TMs, different every run"
+            "Around halfway",
+            "The TM shop"
+          ],
+          [
+            "Near the League",
+            "Leftovers, Life Orb, Choice items"
           ]
         ],
-        "sotto": "The kind of goods to expect."
+        "sotto": "What you'll find, stop by stop."
+      },
+      "premi": {
+        "righe": [
+          [
+            "Normal: ₽1,000",
+            "₽1,000"
+          ],
+          [
+            "+50%: ₽1,000",
+            "₽1,500"
+          ],
+          [
+            "Double: ₽1,000",
+            "₽2,000"
+          ],
+          [
+            "Triple: ₽1,000",
+            "₽3,000"
+          ]
+        ],
+        "sotto": "The prize for the same battle."
       },
       "esperienza": {
         "righe": [

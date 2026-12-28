@@ -6,7 +6,8 @@ import { BASE } from "../core/codice.ts";
 import type { Narc } from "../core/narc.ts";
 import type { Pezzo } from "../core/patch.ts";
 import type { ProfiloQuarta, Regione } from "../giochi/profili.ts";
-import { prezzoPieno, riempiSpazi, ripianoDi, unisci, type BancoNelCodice } from "./merce.ts";
+import { merceDi, prezzoPieno, riempiSpazi, ripianoDi, unisci, type BancoNelCodice } from "./merce.ts";
+import { BANCHI_A_TAPPE, merceATappe, PREZZI_BASE, prezzoATappe } from "./negozi-a-tappe.ts";
 import { PREZZI, PREZZO_EVOLUZIONI, type MerceVoluta, type NegozioNuovo } from "./negozi.ts";
 
 const FINE = 0xffff;
@@ -119,20 +120,23 @@ export function rifornisciQuarta(
 
   if (riforniti && pieni) {
     // Platino ha un banco in più degli altri. Uno diverso dal previsto tiene la sua merce: al massimo cambia posto.
-    const noti = daRiempire.flatMap((b) => {
+    const noti = (pieni.aTappe ? BANCHI_A_TAPPE[regione] : daRiempire).flatMap((b) => {
       const vecchio = banchi[b.negozio] ?? (b.negozio >= quanti ? banco(b.negozio) : null);
       return vecchio ? [{ ...b, ...vecchio, ripiano: ripianoDi(b, vecchio.merce) }] : [];
     });
     const spazi = unisci(noti.map(({ pos, merce }) => ({ inizio: pos, fine: pos + merce.length * 2 + 2 })), (p) => u16(dati, p) === 0);
     const fatto = noti.some((b) => b.negozio === conEvoluzioni && b.ripiano !== "altro") ? riempiSpazi({
       banchi: noti, evoluzioni: { negozio: conEvoluzioni, strumenti: evoluzioni }, seme: pieni.seme, mosse: pieni.mosse, mondo: regione,
-    }, spazi, [FINE]) : null;
+    }, spazi, [FINE], pieni.aTappe ? merceATappe : merceDi) : null;
     if (fatto && [...fatto.merce.values()].every((m) => m.length <= MASSIMO_PIENI)) {
       const nuovi = spazi.map((s) => ({ ...s, dati: new Uint8Array(s.fine - s.inizio).fill(0xff) }));
       const elenchi: NegozioNuovo[] = [];
       const come = { ...pieni, giaVendute: new Set(noti.flatMap((b) => b.merce)) };
+      const nuovo = pieni.aTappe ? prezzoATappe : prezzoPieno;
       const prezzi = new Map([...new Set([...fatto.merce.values()].flat())].map((id) => (
-        [id, evoluzioni.includes(id) ? PREZZO_EVOLUZIONI : prezzoPieno(id, u16(prezzoDi(id)!, 0), come)])));
+        [id, evoluzioni.includes(id) ? PREZZO_EVOLUZIONI : nuovo(id, u16(prezzoDi(id)!, 0), come)])));
+      // Il banco principale non si tocca, ma quello che vende costa il giusto.
+      if (pieni.aTappe) elenchi.push({ negozio: "base", oggetti: Object.entries(PREZZI_BASE).filter(([id]) => prezzoDi(Number(id))).map(([id, prezzo]) => conPrezzo(Number(id), prezzo)) });
       for (const [n, merce] of fatto.merce) {
         const pos = fatto.posizioni.get(n)!;
         const spazio = nuovi.find((s) => pos >= s.inizio && pos < s.fine)!;

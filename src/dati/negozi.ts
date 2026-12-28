@@ -3,8 +3,10 @@ import { ErroreRom } from "../core/errori.ts";
 import type { Narc } from "../core/narc.ts";
 import type { DatiNegozi, NegoziNelCodice } from "../giochi/profili.ts";
 import {
-  mtInVendita, numeroDiMt, PIENI_SEGUITI, PREZZI, prezzoPieno, principali, riempiSpazi, ripianoDi, unisci, type BancoMt, type BancoNelCodice, type Uso,
+  merceDi as merceInsieme, mtInVendita, numeroDiMt, PIENI_SEGUITI, PREZZI, prezzoPieno, principali, riempiSpazi, ripianoDi, unisci,
+  type BancoMt, type BancoNelCodice, type Uso,
 } from "./merce.ts";
+import { BANCHI_A_TAPPE, MASSIMO_MT, merceATappe, mtATappe, PREZZI_BASE, prezzoATappe, principaliATappe, SEGUITI_A_TAPPE } from "./negozi-a-tappe.ts";
 
 export { PREZZI };
 
@@ -107,14 +109,18 @@ export interface Pieni {
   /** Mossa di ogni MT. */
   mosse: readonly number[];
   uso: Uso;
+  /** Dalla versione 7: la merce segue il viaggio e le MT stanno in un negozio tutto loro. */
+  aTappe?: boolean;
 }
 /** Prezzi nuovi di tutto ciò che si vende. `vecchia`: la merce di prima, in tutti i negozi. */
 function prezziDi(merce: Iterable<number>, vecchia: Iterable<number>, oggetti: Narc, pieni: Pieni): (readonly [number, number])[] {
   const giaVendute = new Set(vecchia);
-  return [...new Set(merce)].map((id) => {
+  const prezzo = pieni.aTappe ? prezzoATappe : prezzoPieno;
+  // La merce di base cambia prezzo dappertutto, anche dove non si vede.
+  return [...new Set([...merce, ...(pieni.aTappe ? Object.keys(PREZZI_BASE).map(Number) : [])])].map((id) => {
     const voce = oggetti.file[id];
     if (!voce || voce.length < 2) throw new ErroreRom("formato_inatteso", `Strumento ${id} assente.`);
-    return [id, prezzoPieno(id, u16(voce, 0) * 10, { ...pieni, giaVendute })] as const;
+    return [id, prezzo(id, u16(voce, 0) * 10, { ...pieni, giaVendute })] as const;
   });
 }
 const messaggio = (id: number) => MESSAGGI.includes(id);
@@ -129,6 +135,7 @@ export function riempiTutto(
     if (!file || nuove[dove.inizioDimensioni + n] !== file.length / 2) throw new ErroreRom("formato_inatteso", `Negozio ${n} incoerente.`);
     return Array.from({ length: file.length / 2 }, (_, i) => u16(file, i * 2));
   };
+  if (pieni.aTappe) return seguitiATappe(negozi, nuove, oggetti, dove, pieni, merceDi);
   const conMt = PIENI_SEGUITI.flatMap(([negozio, b]): BancoMt[] => (
     "fascia" in b ? [{ negozio, fascia: b.fascia, sue: merceDi(negozio).filter((id) => numeroDiMt(id) > 0) }] : []));
   const mt = mtInVendita(pieni.seme, conMt, MT_PER_BANCO, pieni.mosse, "unima");
@@ -142,8 +149,34 @@ export function riempiTutto(
       return { n, merce, mostra: merce };
     }),
   ];
+  return scriviSeguiti(negozi, nuove, oggetti, dove, pieni, tutti, conMt.flatMap((b) => b.sue));
+}
+
+/** Gli stessi negozi dalla versione 7. */
+function seguitiATappe(
+  negozi: Narc, nuove: Byte, oggetti: Narc, dove: DatiNegozi, pieni: Pieni, merceDi: (n: number) => number[],
+): { dimensioni: Byte; elenco: NegozioNuovo[] } {
+  const quale = (tipo: string) => SEGUITI_A_TAPPE.find(([, b]) => "mt" in b && b.mt === tipo)![0];
+  const [principale, finale, resto] = [quale("principale"), quale("finale"), quale("resto")];
+  const sue = new Map(SEGUITI_A_TAPPE.map(([n]) => [n, merceDi(n).filter((id) => numeroDiMt(id) > 0)]));
+  const mt = mtATappe(pieni.seme, { principale: [principale], finale, resto }, sue, MASSIMO_MT, pieni.mosse, "unima");
+  const gradini = Array.from({ length: GRADINI }, (_, n) => merceDi(n));
+  return scriviSeguiti(negozi, nuove, oggetti, dove, pieni, [
+    // Il banco principale è tutto nuovo, anche nell'ordine: le istruzioni lo elencano per intero.
+    ...principaliATappe(gradini, false).map((merce, n) => ({ n, merce, mostra: merce })),
+    ...SEGUITI_A_TAPPE.map(([n, b]) => {
+      const merce = "mt" in b ? mt.get(n)! : [...new Set("vende" in b ? b.vende : [...b.aggiunge, ...merceDi(n).filter((id) => !messaggio(id))])];
+      return { n, merce, mostra: merce };
+    }),
+  ], [...sue.values()].flat());
+}
+
+function scriviSeguiti(
+  negozi: Narc, nuove: Byte, oggetti: Narc, dove: DatiNegozi, pieni: Pieni,
+  tutti: readonly { n: number; merce: readonly number[]; mostra: readonly number[] }[], giaVendute: readonly number[],
+): { dimensioni: Byte; elenco: NegozioNuovo[] } {
   if (tutti.some(({ merce }) => merce.length > MASSIMO_IN_VENDITA)) throw new ErroreRom("formato_inatteso", "Un negozio è troppo pieno.");
-  aggiornaPrezzi(oggetti, prezziDi(tutti.flatMap((x) => x.merce), conMt.flatMap((b) => b.sue), oggetti, pieni));
+  aggiornaPrezzi(oggetti, prezziDi(tutti.flatMap((x) => x.merce), giaVendute, oggetti, pieni));
   for (const { n, merce } of tutti) {
     const file = new Uint8Array(merce.length * 2);
     merce.forEach((id, i) => scriviU16(file, i * 2, id));
@@ -218,13 +251,13 @@ function riempiPrimi(
   evoluzioni: readonly number[], pieni: Pieni,
 ): { codice: Byte; elenco: NegozioNuovo[]; evoluzioni: NegozioNuovo[] } | null {
   // Un banco diverso dal previsto tiene la sua merce: al massimo cambia posto nel codice.
-  const noti = BANCHI_PRIMI.map((b) => ({ ...b, merce: banchi[b.negozio]!.merce, ripiano: ripianoDi(b, banchi[b.negozio]!.merce) }));
+  const noti = (pieni.aTappe ? BANCHI_A_TAPPE.unima : BANCHI_PRIMI).map((b) => ({ ...b, merce: banchi[b.negozio]!.merce, ripiano: ripianoDi(b, banchi[b.negozio]!.merce) }));
   if (noti.length + GRADINI !== banchi.length || noti.some((b) => b.negozio === VENDITORE_AROMI_PRIMI && b.ripiano === "altro")) return null;
   const spazi = unisci(banchi.map(({ pos, merce }) => ({ inizio: pos, fine: pos + merce.length * 2 })), (p) => u16(codice, p) === 0);
   const gradini = banchi.slice(0, GRADINI).map((b) => b.merce);
   const fatto = riempiSpazi({
     banchi: noti, evoluzioni: { negozio: VENDITORE_AROMI_PRIMI, strumenti: evoluzioni }, seme: pieni.seme, mosse: pieni.mosse, mondo: "unima", principali: gradini,
-  }, spazi);
+  }, spazi, [], pieni.aTappe ? merceATappe : merceInsieme);
   if (!fatto || [...fatto.merce.values()].some((m) => m.length > MASSIMO_IN_VENDITA)) return null;
   const nuovo = codice.slice();
   for (const s of spazi) nuovo.fill(0, s.inizio, s.fine);
@@ -239,7 +272,7 @@ function riempiPrimi(
   return {
     codice: nuovo,
     elenco: [...fatto.merce].map(([n, merce]) => ({
-      negozio: n < GRADINI ? `base${n}` : `nero${n}`, oggetti: conPrezzi(n < GRADINI ? merce.filter((id) => !gradini[n]!.includes(id)) : merce, oggetti),
+      negozio: n < GRADINI ? `base${n}` : `nero${n}`, oggetti: conPrezzi(n < GRADINI && !pieni.aTappe ? merce.filter((id) => !gradini[n]!.includes(id)) : merce, oggetti),
     })),
     evoluzioni: evoluzioni.length > 0 ? [{ negozio: `nero${VENDITORE_AROMI_PRIMI}`, oggetti: conPrezzi(evoluzioni, oggetti) }] : [],
   };

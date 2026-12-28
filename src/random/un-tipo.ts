@@ -15,6 +15,8 @@ const FAMIGLIE_PER_POSTO = 2;
 const [PRIME_FAMIGLIE, SUBITO] = [4, 0.3];
 /** Sotto questo numero di famiglie il tipo è raro (Drago, Spettro…): valgono anche quelle difficili da catturare. */
 const TIPO_RARO = 12;
+/** Quelle difficili da catturare aspettano: prima di questo livello arrivano solo se delle altre ce ne sono meno di così. */
+const [LIVELLO_DIFFICILI, POCHE] = [20, 3];
 /** Dopo un luogo vuoto ne passano almeno due con qualcosa; poi ogni luogo ha questa probabilità di essere vuoto. */
 const [PAUSA, PROBABILITA_VUOTO] = [2, 0.35];
 /** Al massimo un luogo vuoto ogni quattro, in ogni tratto del viaggio. */
@@ -33,9 +35,10 @@ export interface Ritmo {
   entra(zona: number, livello: number): void;
 }
 
-/** `conAcqua`: zone in cui si nuota o si pesca. Con il tipo Acqua non possono restare vuote. */
+/** `conAcqua`: zone in cui si nuota o si pesca. Con il tipo Acqua non possono restare vuote. `conCura`: dalla versione 7, starter e simili dopo gli altri. */
 export function preparaRitmo(
   tipo: number, viaggio: readonly TrattoDiViaggio[], pool: readonly Specie[], famiglie: Famiglie, conAcqua: (zona: number) => boolean, caso: Casuale,
+  conCura = false,
 ): Ritmo {
   const luoghi = viaggio.flatMap((t, tratto) => (t.luoghi ?? t.zone.map((z) => [z])).map((zone) => ({ zone, tratto })));
   const vuote = new Set<number>();
@@ -66,8 +69,10 @@ export function preparaRitmo(
     entra(zona, livello) {
       const voluta = Math.max(PRIME_FAMIGLIE, Math.ceil(tutte * (SUBITO + (1 - SUBITO) * (punto.get(zona) ?? 1))));
       while (arrivate.size < voluta) {
-        const attese = [...new Set(ammessi.filter((s) => famiglie.livelloMinimo[s.id]! <= livello && s.forza <= tettoForza(livello))
+        const pronte = (elenco: readonly Specie[]) => [...new Set(elenco.filter((s) => famiglie.livelloMinimo[s.id]! <= livello && s.forza <= tettoForza(livello))
           .map((s) => famiglie.famiglia[s.id]!))].filter((f) => !arrivate.has(f));
+        let attese = conCura ? pronte(comuni) : pronte(ammessi);
+        if (conCura && attese.length === 0 && (livello >= LIVELLO_DIFFICILI || arrivate.size < POCHE)) attese = pronte(ammessi);
         if (attese.length === 0) return;
         arrivate.add(caso.scegli(attese));
       }

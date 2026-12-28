@@ -25,7 +25,7 @@ import { linguaDeiTesti, nomiDa } from "../dati/nomi.ts";
 import { negoziNelCodice } from "../random/genera.ts";
 import { apriStoria, cambiaStarterQuarta, codiceEMappe, mettiRegaliQuarta } from "../random/storia-quarta.ts";
 
-const PIENI = { seme: "CONTROLLO" };
+const PIENI = { seme: "CONTROLLO", aTappe: true };
 /** Quanta merce ci sta: con pochi strumenti vuol dire che lo spazio non è quello previsto. */
 const contaNegozi = (elenco: readonly NegozioNuovo[] | undefined) => (
   elenco ? `${elenco.length} si possono rifornire, ${elenco.reduce((somma, n) => somma + n.oggetti.length, 0)} strumenti in tutto` : "restano quelli originali");

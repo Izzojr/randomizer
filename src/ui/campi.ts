@@ -17,6 +17,10 @@ export function sceltaFile(crea: Crea, titolo: Testo, tipi: string, scelto: (fil
   el.append(crea("span", titolo), campo);
   return el;
 }
+/** Un paragrafo per ogni riga del testo: le due lingue hanno sempre lo stesso numero di righe. */
+export const paragrafi = (crea: Crea, testo: () => string): HTMLElement[] =>
+  testo().split("\n").map((_, i) => crea("p", () => testo().split("\n")[i] ?? ""));
+
 export function bottone(crea: Crea, testo: Testo, fai: () => void, classe = ""): HTMLButtonElement {
   const el = crea("button", testo, classe) as HTMLButtonElement;
   el.type = "button";

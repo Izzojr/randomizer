@@ -20,7 +20,7 @@ import { generaRom } from "../src/random/genera.ts";
 import { analizzaFamiglie, pisoForza, tettoForza, tettoPotenza } from "../src/random/famiglie.ts";
 import { scala } from "../src/random/livelli.ts";
 import { mosseStudiate } from "../src/random/mosse-studiate.ts";
-import { generaLotte, quantiInPiu, tipoDiSquadra } from "../src/random/lotte.ts";
+import { generaLotte, quantiDallaSette, quantiInPiu, tipoDiSquadra } from "../src/random/lotte.ts";
 import { codiceDa, LIVELLI, opzioniDa, PREDEFINITE, type Opzioni } from "../src/random/opzioni.ts";
 import { LIVELLO_SPECIALI, generaPercorsi, MASSIMO_ZONE, utileContro } from "../src/random/percorsi.ts";
 import { testoBoss, testoRiepilogo } from "../src/random/riepilogo.ts";
@@ -414,6 +414,36 @@ describe("Pokémon in più", () => {
     expect(quanti(1, [12, 12, 12, 12], 1, "crescente")).toBe(0);
     expect(quanti(7, [5], 3, "crescente")).toBe(0);
     expect(quanti(8, [60, 60], 3, "crescente")).toBe(1);
+  });
+
+  it("dalla versione 7 partono dalla squadra che dà già la difficoltà, senza mai toglierne", () => {
+    const totale = (id: number, livelli: number[], aggiunte: Opzioni["aggiunte"], base: number, seme = "A") =>
+      livelli.length + quantiDallaSette(id, livelli, { lotte: 4, aggiunte, seme }, limiti, base);
+    // Un boss della seconda palestra: due nel gioco originale, cinque in Hardcore. Più avanti si sale fino a sei.
+    expect((["auto", "nessuno", "uno", "due", "crescente", "piene"] as const).map((x) => totale(9, [16, 18], x, 5))).toEqual([5, 2, 5, 5, 5, 5]);
+    expect((["auto", "nessuno", "uno", "due", "crescente", "piene"] as const).map((x) => totale(9, [28, 30], x, 4))).toEqual([4, 2, 5, 6, 4, 6]);
+    // Un allenatore normale, man mano che il viaggio avanza.
+    expect([4, 8, 12, 17, 30].map((l) => totale(1, [l], "piene", 2))).toEqual([2, 3, 4, 5, 6]);
+    expect([4, 8, 12, 17, 30].map((l) => totale(1, [l], "due", 2))).toEqual([2, 3, 4, 4, 4]);
+    // I boss hanno cinque Pokémon dalla prima palestra; chi lotta in gruppo ne porta al massimo tre; le prime lotte non cambiano.
+    expect([totale(9, [11, 13], "piene", 4), totale(8, [40], "piene", 3), totale(7, [5], "piene", 1)]).toEqual([5, 3, 1]);
+
+    const sorprese = Array.from({ length: 400 }, (_, i) => totale(100 + i, [40, 40], "sorpresa", 3));
+    const parte = (n: number) => sorprese.filter((x) => x === n).length / sorprese.length;
+    expect(Math.min(...sorprese)).toBe(3);
+    expect(parte(3)).toBeGreaterThan(0.4);
+    for (const n of [4, 5, 6]) expect(parte(n)).toBeGreaterThan(0.07);
+    // Stesso codice, stesse sorprese; un altro seme ne dà altre.
+    expect(totale(100, [40, 40], "sorpresa", 3)).toBe(sorprese[0]);
+    expect(sorprese).not.toEqual(Array.from({ length: 400 }, (_, i) => totale(100 + i, [40, 40], "sorpresa", 3, "B")));
+  });
+
+  it("le scelte nuove esistono solo dalla versione 7", () => {
+    for (const aggiunte of ["sorpresa", "piene"] as const) {
+      const codice = codiceDa({ ...PREDEFINITE, aggiunte, seme: "PROVA" });
+      expect(opzioniDa(codice)?.aggiunte).toBe(aggiunte);
+      expect(opzioniDa(codice.replace(".V7.", ".V6."))).toBeNull();
+    }
   });
 
   it("un aumento dei livelli si sente anche all'inizio", () => {

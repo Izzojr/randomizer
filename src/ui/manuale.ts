@@ -1,7 +1,7 @@
 // La stanza "Guida": ogni scelta della pagina spiegata per bene, con un esempio disegnato e un tasto che porta a quella scelta.
 import type { Testi } from "../i18n/lingua.ts";
 import { COMODITA, CAOS, RINFORZI, type Extra } from "../random/opzioni.ts";
-import { bottone, type Crea } from "./campi.ts";
+import { bottone, paragrafi, type Crea } from "./campi.ts";
 import type { Passo } from "./guida.ts";
 
 export const GRUPPI_GUIDA = ["difficolta", "selvatici", "allenatori", "viaggio", "comodita", "sorprese", "altro"] as const;
@@ -34,6 +34,7 @@ export const VOCI: Record<NomeVoce, Voce> = {
   starter: { gruppo: "viaggio", titolo: (t) => t.starter, passo: "ritocchi", campo: "starter" },
   evoluzioni: { gruppo: "viaggio", titolo: (t) => t.evoluzioni, passo: "ritocchi", campo: "evoluzioni", esempio: "cambio" },
   negozi: { gruppo: "viaggio", titolo: (t) => t.negozi, passo: "ritocchi", campo: "negozi", esempio: "elenco" },
+  premi: { gruppo: "viaggio", titolo: (t) => t.premi, passo: "ritocchi", campo: "premi", esempio: "cambio" },
   regali: { gruppo: "viaggio", titolo: (t) => t.regali, passo: "ritocchi", campo: "regali" },
   ...novita("viaggio", RINFORZI, { mosse: "cambio" }),
   esperienza: { gruppo: "viaggio", titolo: (t) => t.esperienza, passo: "ritocchi", campo: "esperienza", esempio: "cambio" },
@@ -79,7 +80,7 @@ export function preparaManuale(dove: HTMLElement, { testi, crea, porta }: Attrez
     el.append(crea("summary", () => suo(testi())));
     for (const parte of ["cosa", "come", "quando"] as const) {
       const riga = crea("div", "", "spiega");
-      riga.append(crea("h4", () => t().parti[parte]), crea("p", () => testo()[parte]));
+      riga.append(crea("h4", () => t().parti[parte]), ...paragrafi(crea, () => testo()[parte]));
       el.append(riga);
       if (parte === "cosa" && esempio) el.append(disegno(nome, esempio));
     }

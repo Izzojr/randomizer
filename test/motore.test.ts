@@ -30,6 +30,8 @@ const quinta = (codice: string) => terza(codice).replace(".V3.", ".V5.");
 
 /** Dalla 6 le prime zone cambiano di più tra una partita e l'altra e in Hardcore l'inizio è meno tranquillo. */
 const sesta = (codice: string) => terza(codice).replace(".V3.", ".V6.");
+/** Dalla 7 boss e rivali sono più duri, in Difficile e soprattutto in Hardcore. */
+const settima = (codice: string) => terza(codice).replace(".V3.", ".V7.");
 const HARDCORE = "P6.L4.E1.G0.W10.X1.A0.N0.R0.S0.CODICE";
 
 /** Impronta di ciò che si incontra in quella partita: specie e livelli di selvatici e allenatori. */
@@ -66,8 +68,8 @@ describe("codici già condivisi", () => {
   });
 
   it("la pagina sa ancora rifare i codici di prima, tranne i primi con un solo tipo", () => {
-    for (const c of [NORMALE, DIFFICILE, UN_TIPO, terza(NORMALE), terza(UN_TIPO), quarta(NORMALE), quarta(UN_TIPO), quinta(NORMALE), quinta(UN_TIPO), sesta(NORMALE), sesta(UN_TIPO)]) expect(codiceAttuale(c), c).toBe(true);
-    for (const c of [UN_TIPO.replace(".V2", ""), terza(NORMALE).replace("V3", "V7")]) expect(codiceAttuale(c), c).toBe(false);
+    for (const c of [NORMALE, DIFFICILE, UN_TIPO, terza(NORMALE), terza(UN_TIPO), quarta(NORMALE), quarta(UN_TIPO), quinta(NORMALE), quinta(UN_TIPO), sesta(NORMALE), sesta(UN_TIPO), settima(NORMALE), settima(UN_TIPO)]) expect(codiceAttuale(c), c).toBe(true);
+    for (const c of [UN_TIPO.replace(".V2", ""), terza(NORMALE).replace("V3", "V8")]) expect(codiceAttuale(c), c).toBe(false);
   });
 
   it.each([
@@ -75,6 +77,19 @@ describe("codici già condivisi", () => {
     ["HeartGold", sesta(NORMALE), "6347d8d3becfc24d"], ["HeartGold", sesta(HARDCORE), "fc810435784e6a83"], ["HeartGold", sesta(UN_TIPO), "fa30524211344a4f"],
     ["Nero 2", sesta(HARDCORE).replace("N0", "N1").replace(".V6", ".CL.V6"), "f9198b7603f3c7d9"], ["HeartGold", sesta(HARDCORE).replace(".V6", ".CL.V6"), "69125e17e41fc979"],
   ] as const)("%s, %s: anche la versione 6 dà sempre la stessa partita", async (gioco, codice, attesa) => {
+    expect(await impronta(gioco, codice)).toBe(attesa);
+  });
+
+  it.each([
+    ["Nero 2", settima(NORMALE), "79b75b6e41fd34b1"], ["Platino", settima(NORMALE), "de2472566409a331"], ["HeartGold", settima(NORMALE), "6347d8d3becfc24d"],
+  ] as const)("%s, %s: la versione 7 non cambia la Normale", async (gioco, codice, attesa) => {
+    expect(await impronta(gioco, codice)).toBe(attesa);
+  });
+
+  it.each([
+    ["Nero 2", settima(DIFFICILE), "e10def362ce11e81"], ["Nero 2", settima(HARDCORE).replace("N0", "N1"), "f0046b32a9fafb4e"], ["Nero 2", settima(HARDCORE).replace("N0", "N1").replace(".V7", ".CL.V7"), "f0046b32a9fafb4e"],
+    ["Platino", settima(DIFFICILE), "1323bd5e5e8307ae"], ["Platino", settima(HARDCORE), "8af367e803cd6e1f"], ["HeartGold", settima(HARDCORE), "7c029ff124f9574d"], ["HeartGold", settima(HARDCORE).replace(".V7", ".CL.V7"), "b29830b37cb311da"],
+  ] as const)("%s, %s: anche la versione 7 dà sempre la stessa partita", async (gioco, codice, attesa) => {
     expect(await impronta(gioco, codice)).toBe(attesa);
   });
 

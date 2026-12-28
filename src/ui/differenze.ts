@@ -1,6 +1,7 @@
 // "Cosa cambia da un gioco all'altro": una scheda per funzione, con insieme i giochi che si comportano allo stesso modo.
 import type { Profilo } from "../giochi/profili.ts";
 import type { Testi } from "../i18n/lingua.ts";
+import { paragrafi } from "./campi.ts";
 import { figurina, type NomeCreatura } from "./creature.ts";
 
 /** Giochi che funzionano allo stesso modo, con il testo che dà il nome a ognuno e la classe del suo colore. */
@@ -60,7 +61,7 @@ export function preparaDifferenze(dove: HTMLElement, testi: () => Testi, crea: C
       const voce = crea("div", "", "voce");
       const giochi = crea("div", "", "cartucce");
       giochi.append(...quali.flatMap((g) => cartucce(g as Gruppo)));
-      voce.append(giochi, crea("p", () => (contenuto().voci as Record<string, string>)[gruppi]!));
+      voce.append(giochi, ...paragrafi(crea, () => (contenuto().voci as Record<string, string>)[gruppi]!));
       voci.push([voce, quali]);
       scheda.append(voce);
     }

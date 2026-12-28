@@ -8,7 +8,8 @@ import { idDi, leggiFile, type Rom } from "../core/nds.ts";
 import { apriOverlay } from "../core/overlay.ts";
 import { arrivoDi, chiamateTra, modello, trovaTutti } from "../core/thumb.ts";
 import { apertureDelBox, CI_SONO, numeriDelFile, puntiBox, SCRIPT_NON_ORA, scriptDelPc, type CodiceCaricato } from "../dati/box-quinta.ts";
-import { contiDelleStatistiche, correggiCambiQuinta, overlayDellaLotta } from "../dati/cambi.ts";
+import { puntiAllenamento, ritocchiAllenamento } from "../dati/allenamento.ts";
+import { cambiRagionatiQuarta, cambiRagionatiQuinta, contiDelleStatistiche, correggiCambiQuinta, overlayDellaLotta } from "../dati/cambi.ts";
 import { CONDIVIDI_ESPERIENZA, puntiEsperienza } from "../dati/esperienza.ts";
 import { puntiEsperienzaQuarta } from "../dati/esperienza-quarta.ts";
 import { correggiIntelligenzaQuarta } from "../dati/intelligenza-quarta.ts";
@@ -39,12 +40,20 @@ export async function controllaNovita(
   const { rom, profilo } = await ispeziona(file);
   const voci = TESTI.it.novita.voci;
   const accese = NOMI_EXTRA.filter((e) => !giaCosi(e, profilo.generazione));
-  const opzioni: Opzioni = { ...PREDEFINITE, ...DIFFICOLTA.normale, extra: accese, starter, regali: true, seme: "0000C0DE" };
+  const opzioni: Opzioni = { ...PREDEFINITE, ...DIFFICOLTA.normale, extra: accese, starter, regali: true, premi: "doppi", seme: "0000C0DE" };
   const { rom: nuova, riepilogo: r } = await generaRom(file, opzioni);
   verifica("Creata e riletta con tutte le novità", (await ispeziona(nuova)).profilo.codice === profilo.codice, `${nuova.size} byte`);
 
-  verifica("Cambi di Pokémon degli avversari", await cambiEntrano(rom, profilo.generazione), "", true);
-  if (profilo.generazione === 5 && !await cambiEntrano(rom, 5)) await studiaCambi(rom, nota);
+  const cambi = await cambiEntrano(rom, profilo.generazione);
+  verifica("Cambi di Pokémon degli avversari", cambi !== null, cambi?.ragionati ? "decisione nuova" : "solo i ritocchi semplici", true);
+  if (!cambi?.ragionati) await studiaCambi(rom, profilo.generazione, nota);
+  const principale = (await leggiCodice(rom)).dati;
+  let perche = "";
+  const punti = puntiAllenamento(principale, profilo.generazione, (motivo) => { perche = motivo; });
+  const allenati = punti !== null && ritocchiAllenamento(punti) !== null;
+  verifica("Avversari allenati", allenati, allenati ? `${punti.spazio[1] - punti.spazio[0]} byte liberi` : perche || "il codice nuovo non entra", true);
+  if (!allenati) nota(`       Avversari allenati: ${chiamateTipiche(principale)}`);
+  verifica("Soldi dalle lotte", r.premi === true, r.premi ? "" : "tabella dei premi non trovata", true);
   const no = mancate(r);
   const dettagli: Partial<Record<(typeof accese)[number], string>> = {
     scambi: `${r.altri.scambi?.elenco.length ?? 0} scambi${r.altri.scambi?.nomiVecchi ? ", qualche dialogo resta com'era" : ""}`,
@@ -57,7 +66,7 @@ export async function controllaNovita(
   if (profilo.generazione === 5 && no.includes("box")) await studiaTastoY(rom, profilo, nota);
   if (no.includes("condividi") || no.includes("cattura")) await (profilo.generazione === 5 ? studiaEsperienza : studiaEsperienzaQuarta)(rom, profilo, nota);
 
-  const { dati } = await leggiCodice(rom);
+  const dati = principale;
   nota(`       Codice principale: ${dati.length} byte, caricato a ${u32(rom.intestazione, 0x28).toString(16)}`);
   for (const [nome, forma] of Object.entries(FORME[profilo.generazione])) {
     const trovati = trovaTutti(dati, modello(forma));
@@ -69,14 +78,38 @@ export async function controllaNovita(
     for (const p of punti) nota(`       ${p.toString(16)}: ${esadecimale(dati.subarray(Math.max(0, p - PRIMA), p + DOPO))}`);
   }
 }
-const cambiEntrano = async (rom: Rom, generazione: 4 | 5) => (generazione === 5
-  ? await correggiCambiQuinta(rom, { modifiche: new Map(), altri: [] }) !== null
-  : (await correggiIntelligenzaQuarta(rom, scriviRagionamento(4, [])))?.cambi ?? false);
+/**
+ * Le chiamate attorno al pezzo che prepara le squadre, se non è come previsto: si cerca il punto in cui la stessa funzione
+ * viene chiamata con più regolarità quattro volte di fila. Solo distanze e indirizzi, nessuna istruzione del gioco.
+ */
+function chiamateTipiche(codice: Uint8Array): string {
+  const chiamate = chiamateTra(codice, 0, codice.length);
+  const viste = new Map<number, number[]>();
+  chiamate.forEach(({ arrivo }, i) => { const x = viste.get(arrivo); if (x) x.push(i); else viste.set(arrivo, [i]); });
+  const punti = [...viste.values()].flatMap((dove) => dove.flatMap((i, k) => {
+    const quarto = dove[k + 3];
+    // Quattro giri con almeno due chiamate in comune alla stessa distanza dopo quella ripetuta.
+    if (quarto === undefined || quarto - i < 12 || quarto - i > 70 || dove[k + 4] === quarto + 1) return [];
+    const comuni = [1, 2, 3].filter((d) => new Set([0, 1, 2, 3].map((q) => chiamate[dove[k + q]! - d]?.arrivo)).size === 1).length;
+    return comuni === 3 ? [{ da: i - 3, a: quarto + 12 }] : [];
+  }));
+  return punti.slice(0, 4).map(({ da, a }) => {
+    const pezzo = chiamate.slice(Math.max(0, da), a);
+    return `${pezzo[0]!.pos.toString(16)}: ${pezzo.map((c) => `${(c.pos - pezzo[0]!.pos).toString(16)}>${c.arrivo.toString(16)}`).join(" ")}`;
+  }).join(" | ") || "nessun punto simile";
+}
+async function cambiEntrano(rom: Rom, generazione: 4 | 5): Promise<{ ragionati: boolean } | null> {
+  if (generazione === 5) return await correggiCambiQuinta(rom, { modifiche: new Map(), altri: [] }, true);
+  const fatta = await correggiIntelligenzaQuarta(rom, scriviRagionamento(4, []), true);
+  return fatta?.cambi ? { ragionati: fatta.cambiRagionati } : null;
+}
 
-/** Quinta generazione: i punti che somigliano al conto delle statistiche, con le istruzioni attorno. */
-async function studiaCambi(rom: Rom, nota: (testo: string) => void): Promise<void> {
+/** Quale pezzo della decisione è diverso dal previsto; per la quinta generazione anche le istruzioni attorno al conto delle statistiche. */
+async function studiaCambi(rom: Rom, generazione: 4 | 5, nota: (testo: string) => void): Promise<void> {
   for (const numero of await overlayDellaLotta(rom)) {
     const { dati, base } = await apriOverlay(rom, numero);
+    (generazione === 5 ? cambiRagionatiQuinta : cambiRagionatiQuarta)(dati, (motivo) => nota(`       Cambi: overlay ${numero}, base ${base.toString(16)}, manca: ${motivo}`));
+    if (generazione === 4) continue;
     const punti = contiDelleStatistiche(dati);
     nota(`       Cambi: overlay ${numero}, ${dati.length} byte, base ${base.toString(16)}, punti ${punti.length}`);
     for (const p of punti.slice(0, 3)) nota(`       ${p.toString(16)}: ${esadecimale(dati.subarray(Math.max(0, p - 24), p + 48))}`);

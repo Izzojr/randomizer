@@ -47,6 +47,8 @@ export interface Contesto {
   appuntamenti?: ReadonlyMap<number, Appuntamento>;
   /** Vero se gli script del gioco sono stati corretti e gli avversari sanno preparare il campo. */
   aperture?: boolean;
+  /** Vero se i Pokémon degli avversari avranno punti allenamento. */
+  allenati?: boolean;
   generazione?: Generazione;
   /** Riceve quante squadre sono pronte, da 0 a 1. */
   avanza?: (parte: number) => void;
@@ -91,6 +93,28 @@ interface Memoria extends MemoriaRivale {
   linea: number;
 }
 
+/** Da questo livello originale rivali e lotte di storia si preparano come i boss: prima chi gioca ha troppo poco. */
+const LIVELLO_IMPORTANTE = 14;
+/** Aggiunge rivali e lotte di storia agli appuntamenti: valgono quanto la prima palestra che ha almeno il loro livello. */
+function conImportanti(
+  appuntamenti: ReadonlyMap<number, Appuntamento>, chi: readonly number[], limiti: LimitiSquadre, record: Narc, squadre: Narc,
+): Map<number, Appuntamento> {
+  const livello = (id: number) => {
+    const [scheda, squadra] = [record.file[id], squadre.file[id]];
+    return scheda && squadra ? Math.max(0, ...postiSquadra(scheda, squadra).map((pos) => squadra[pos + 2]!)) : 0;
+  };
+  const tappe = [...appuntamenti].filter(([, a]) => !a.altro && a.comeTappa === undefined && !(a.finale === "compagno" && !a.lega))
+    .map(([id, a]) => ({ ...a, livello: livello(id) })).sort((a, b) => a.tappa - b.tappa);
+  const nuovi = new Map(appuntamenti);
+  for (const id of chi) {
+    const suo = livello(id);
+    if (nuovi.has(id) || limiti.insieme.includes(id) || suo < LIVELLO_IMPORTANTE) continue;
+    const vicina = tappe.find((a) => a.livello >= suo) ?? tappe.at(-1);
+    if (vicina) nuovi.set(id, { tappa: vicina.tappa, altro: true, ...(vicina.hardcore !== undefined ? { hardcore: vicina.hardcore } : {}) });
+  }
+  return nuovi;
+}
+
 /**
  * Il rivale si riconosce dallo starter: stessa classe di allenatore e stessa linea
  * sono la stessa persona nella stessa partita. Restituisce gli allenatori in ordine
@@ -118,7 +142,37 @@ function trovaRivali(record: Narc, squadre: Narc, seme: string, primo: number, s
 /** Grandezza minima della squadra con "crescente": [sotto questo livello, quanti Pokémon]. */
 const CRESCENTE = [[10, 2], [20, 3], [35, 4], [50, 5], [Infinity, 6]] as const;
 
-/** Quanti Pokémon aggiungere: pochi all'inizio, quando anche chi gioca ne ha uno o due. */
+/**
+ * Come sopra con "Squadre piene": sei per tutti dalla terza palestra circa. I boss ne hanno cinque già dalla prima: con sei,
+ * in Hardcore, le prime due palestre diventavano un muro (un esperto le vinceva meno di una volta su dieci).
+ */
+const PIENE = [[6, 2], [10, 3], [14, 4], [20, 5], [Infinity, 6]] as const;
+const PIENE_BOSS = [[6, 2], [10, 3], [20, 5], [Infinity, 6]] as const;
+/** "A sorpresa": metà degli allenatori non cambia, gli altri ne hanno uno o due in più, qualcuno la squadra piena. */
+const SORPRESE = [[0.5, 0], [0.72, 1], [0.88, 2], [1, 6]] as const;
+
+/**
+ * Dalla versione 7 le scelte partono dalla squadra che la difficoltà dà già (`base`), mai da quella originale: prima "1 in
+ * più" e "Sempre di più" toglievano Pokémon ai boss di Difficile e Hardcore, che ne hanno già di più.
+ */
+export function quantiDallaSette(
+  id: number, livelli: readonly number[], o: Pick<Opzioni, "lotte" | "aggiunte" | "seme">, limiti: LimitiSquadre, base: number,
+): number {
+  const massimo = Math.max(...livelli);
+  if (o.lotte === 0 || massimo <= 1 || o.aggiunte === "nessuno" || limiti.primeLotte.includes(id)) return 0;
+  const piena = (limiti.boss.includes(id) ? PIENE_BOSS : PIENE).find(([sotto]) => massimo < sotto)![1];
+  const dado = casuale(o.seme, `sorpresa/${id}`).numero();
+  const voluti = {
+    auto: base, uno: base + 1, due: base + 2, piene: piena,
+    crescente: CRESCENTE.find(([sotto]) => massimo < sotto)![1],
+    sorpresa: base + SORPRESE.find(([fino]) => dado < fino)![1],
+  }[o.aggiunte];
+  // Nei primi percorsi chi gioca ha due o tre Pokémon: nessuna scelta va oltre "Squadre piene".
+  const tetto = limiti.insieme.includes(id) ? 3 : piena;
+  return Math.max(base, Math.min(voluti, tetto)) - livelli.length;
+}
+
+/** Quanti Pokémon aggiungere: pochi all'inizio, quando anche chi gioca ne ha uno o due. Fino alla versione 6. */
 export function quantiInPiu(
   id: number, livelli: readonly number[], o: Pick<Opzioni, "lotte" | "aggiunte">, limiti: LimitiSquadre,
 ): number {
@@ -129,7 +183,7 @@ export function quantiInPiu(
   const auto = o.lotte === 2 && (livelli.length === 1 || limiti.boss.includes(id)) ? 1 : 0;
   const inPiu = {
     auto, nessuno: 0, uno: 1, due: 2,
-    crescente: CRESCENTE.find(([sotto]) => massimo < sotto)![1] - livelli.length,
+    crescente: CRESCENTE.find(([sotto]) => massimo < sotto)![1] - livelli.length, sorpresa: 0, piene: 0,
   }[o.aggiunte];
   const tetto = Math.min(
     limiti.insieme.includes(id) ? 3 : 6,
@@ -216,7 +270,7 @@ export function generaLotte(
   record: Narc, squadre: Narc, specie: readonly Specie[], o: Opzioni,
   {
     mosse = NESSUNA_MOSSA, limiti = NESSUN_LIMITE, generazione = QUINTA, starter = generazione.starter, sfidanti = null,
-    appuntamenti = new Map(), aperture = false, avanza = () => {},
+    appuntamenti = new Map(), aperture = false, allenati = false, avanza = () => {},
   }: Contesto = {},
 ): RiepilogoLotte {
   const { potenza } = mosse;
@@ -230,12 +284,14 @@ export function generaLotte(
   const famiglie = analizzaFamiglie(specie);
   const regole = regolePer(o);
   const mondo: Mondo | null = regole ? {
+    iniziali: generazione.starter[0],
     o, regole, specie, pool, leggendari: poolSpecie(specie, true).filter((s) => LEGGENDARI.has(s.id)),
-    famiglie, mosse, limiti, sfidanti, appuntamenti, usate: new Map(), aperture, generazione,
+    famiglie, mosse, limiti, sfidanti, appuntamenti, usate: new Map(), aperture, allenati, generazione,
   } : null;
 
   // Prima i rivali, dalla lotta più facile alla più difficile: ogni squadra parte dalla precedente.
   const rivali = new Map(casuali || starterNuovi ? trovaRivali(record, squadre, o.seme, generazione.starter[0], limiti.rivali) : []);
+  if (mondo && regole!.importanti !== undefined) mondo.appuntamenti = conImportanti(appuntamenti, [...rivali.keys(), ...(limiti.importanti ?? [])], limiti, record, squadre);
   for (const { linea, scelte } of rivali.values()) {
     scelte.set(famiglie.famiglia[generazione.starter[linea]!]!, starter[linea]!);
   }
@@ -270,7 +326,8 @@ export function generaLotte(
     if (mondo && !fisso && !primaLotta) {
       const fatta = squadraStudiata(
         mondo, id, scheda, squadra, tipo, memoria,
-        o.aggiunte === "auto" ? null : quantiInPiu(id, livelliPrima, o, limiti),
+        o.aggiunte === "auto" ? null
+          : (base) => (o.versione >= 7 ? quantiDallaSette(id, livelliPrima, o, limiti, base) : quantiInPiu(id, livelliPrima, o, limiti)),
       );
       record.file[id] = fatta.scheda;
       squadre.file[id] = fatta.squadra;
@@ -290,7 +347,8 @@ export function generaLotte(
     // Le primissime lotte restano semplici: niente mosse studiate.
     const studiate = o.lotte === 2 && !fisso && !primaLotta && massimo >= LIVELLO_STUDIATE;
     const caso = memoria?.caso ?? casuale(o.seme, `lotte/${id}`);
-    const inPiu = fisso ? 0 : quantiInPiu(id, livelliPrima, o, limiti);
+    const daSola = fisso ? 0 : quantiInPiu(id, livelliPrima, o.versione >= 7 ? { ...o, aggiunte: "auto" } : o, limiti);
+    const inPiu = fisso || o.versione < 7 ? daSola : quantiDallaSette(id, livelliPrima, o, limiti, livelliPrima.length + daSola);
     if (inPiu > 0) {
       [scheda, squadra] = allarga(scheda, squadra, inPiu, caso);
       record.file[id] = scheda;

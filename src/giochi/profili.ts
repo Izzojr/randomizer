@@ -25,8 +25,17 @@ export interface LimitiSquadre {
   fissi: readonly number[];
   /** Tipo di palestre e Superquattro, dove la squadra originale non basta a capirlo. */
   temi?: Readonly<Record<number, number>>;
+  /**
+   * Palestre di ogni regione: prima il capopalestra, poi le sue altre squadre e i suoi allievi. Nella Hardcore una palestra
+   * con troppo poca scelta può cambiare tipo. Elenchi da Universal Pokémon Randomizer FVX (GPL-3.0).
+   */
+  palestre?: readonly (readonly (readonly number[])[])[];
   /** Rivali e amici con uno starter. Se manca, si riconoscono dallo starter. */
   rivali?: readonly number[];
+  /** Lotte di storia che contano, oltre a boss e rivali: dalla versione 7 la Hardcore le prepara con la stessa cura. */
+  importanti?: readonly number[];
+  /** Fra quelle, chi si affronta uno dopo l'altro: ognuno da solo deve pesare meno. */
+  inFila?: readonly number[];
 }
 
 /** Un punto della storia con uno o più boss. */
@@ -50,6 +59,8 @@ export interface Tappa {
   culmine?: true;
   /** Dopo la storia: dura quanto la tappa con questo numero, invece di seguire l'ordine. */
   comeTappa?: number;
+  /** Risultato voluto in Hardcore dalla versione 7 (vedi `esitoLotta`), se in questo gioco non vale quello comune. */
+  hardcore?: number;
 }
 
 export interface DatiStarter {
@@ -160,6 +171,7 @@ const COMUNI = {
 // Elenchi ricavati da Gen5Constants.java di Universal Pokémon Randomizer FVX (GPL-3.0).
 // Per i seguiti si uniscono i numeri di Nero 2 e Bianco 2, più le lotte in cui il rivale
 // (368-370, 588-590, 701-703, 794-796) o l'altro protagonista (360-365) è alleato.
+const tra = (da: number, a: number) => Array.from({ length: a - da + 1 }, (_, i) => da + i);
 const LIMITI_SEGUITI: LimitiSquadre = {
   primeLotte: [161, 162, 163],
   insieme: [
@@ -174,8 +186,14 @@ const LIMITI_SEGUITI: LimitiSquadre = {
     813, 782, 783, 784, 785, 582, 456,
   ],
   fissi: [5, 6],
+  // Acromio a metà viaggio, Violetto due volte, le Ombre: la prima da sola, poi tutte e tre di seguito.
+  importanti: [358, 497, 584, 583, 348, 498, 499],
+  inFila: [348, 498, 499],
+  palestre: [[
+    [156, 764, 171, 172], [157, 765, 178, 179], [154, 766, ...tra(734, 737)], [153, 767, 621, 148, 207, 208, 209], [158, 768, ...tra(319, 325)],
+    [155, 769, ...tra(149, 152), 332], [159, 770, ...tra(381, 385)], [160, 771, ...tra(350, 355)],
+  ]],
 };
-const tra = (da: number, a: number) => Array.from({ length: a - da + 1 }, (_, i) => da + i);
 /** Ordine di viaggio e luoghi di Nero 2 e Bianco 2: gli indici sono i file degli incontri. */
 const TAPPE_SEGUITI: readonly Tappa[] = [
   // Percorsi 19 e 20, Fattoria Venturia, acque di Alisopoli.
@@ -209,6 +227,13 @@ const LIMITI_PRIMI: LimitiSquadre = {
     563, 564, 565, 566, 567, 586, 587,
   ],
   fissi: [],
+  // N durante il viaggio, dopo la prima lotta.
+  importanti: [65, 89, 218],
+  // La prima palestra cambia con lo starter: resta com'è. L'ottava ha un capo diverso in Nero e in Bianco.
+  palestre: [[
+    [21, 86, 87, 88], [22, 196, 198, 199, 200], [23, 66, 67, 68, 69], [24, 201, 202, 203, 95, 168], [25, 125, 127, 128, 70, 71],
+    [131, ...tra(212, 217)], [132, 133, 265, 266, 267, 269, 270, 271, 274, 275],
+  ]],
 };
 /** Nero 2 e Bianco 2. */
 const SEGUITI = {

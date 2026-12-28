@@ -37,6 +37,14 @@ export interface Regole {
   valoriBoss: number | null;
   /** I compagni di un boss hanno al massimo due livelli in meno del più forte. */
   compagniVicini: boolean;
+  /** Dalla versione 7, se la squadra non basta: compagni al livello del più forte, una copertura in più, altre cure. */
+  compagniPari?: true;
+  coperturaInPiu?: true;
+  cureInPiu?: number;
+  /** Rivali e lotte di storia preparati come i boss, con questo respiro in più (o in meno) rispetto alla palestra vicina. */
+  importanti?: { rivali: number; storia: number };
+  /** Quanto respiro in più, sull'obiettivo di ogni boss, a chi non ha "Mosse più utili". La Lega non cambia. */
+  respiro?: number;
   /** Quante volte si cura un boss; meno nella Lega, dove si combatte cinque volte con gli stessi sei. */
   cure: number;
   cureLega: number;
@@ -50,6 +58,10 @@ export interface Regole {
   /** Per la Lega, dove i sei Pokémon sono sempre gli stessi e in una Nuzlocke chi va KO è perso. */
   obiettiviLega: Record<NonNullable<Tappa["finale"]>, number>;
   leggendariNelFinale: boolean;
+  /** Le palestre con pochi Pokémon forti del loro tipo ne prendono un altro (vedi `palestre.ts`). */
+  cambiaPalestre?: true;
+  /** I Pokémon di tutti gli allenatori hanno punti allenamento, se il gioco ha il codice atteso (vedi `allenamento.ts`). */
+  allenati?: true;
 }
 
 /** Difficile: squadre complete e studiate, ma contro chi gioca senza fare calcoli. */
@@ -121,9 +133,32 @@ const HARDCORE_6: Regole = {
 const AUMENTO = [0, 1, 1, 1, 1, 1, 1, 0.5, 0, 0];
 const contro = (r: Regole, quanto: number): Regole => ({ ...r, obiettivi: r.obiettivi.map((x, i) => x - AUMENTO[i]! * quanto) });
 const [DIFFICILE_MOSSE, HARDCORE_MOSSE] = [contro(DIFFICILE, 0.5), contro(HARDCORE_6, 1)];
+/**
+ * Versione 7 (richieste dell'utente, 28 dicembre: prima "avvicinarci al 50%", poi "dobbiamo puntare a scendere").
+ * Obiettivi ricavati dal simulatore, boss per boss: quale stima corrisponde a un giocatore esperto che vince circa una
+ * volta su tre, con gli avversari allenati (`allenamento.ts`). Qui quelli di Nero 2; gli altri giochi hanno i loro nelle
+ * tappe (`hardcore`). La stima comprende la solidità della squadra (`fragilita` in `studiate.ts`), quindi
+ * questi numeri non si confrontano con quelli delle versioni prima. La Lega resta com'era: tutta di fila è già quasi impossibile.
+ */
+const HARDCORE_7: Regole = {
+  ...HARDCORE_6, obiettivi: [-0.5, 0.3, 3.2, 1.4, -0.5, 0.3, -0.4, -0.4, 0.7, -0.8],
+  compagniPari: true, coperturaInPiu: true, cureInPiu: 2, cambiaPalestre: true, allenati: true, importanti: { rivali: -0.4, storia: 0.5 },
+  grandezze: { ...HARDCORE_6.grandezze, rivale: [[6, 2], [13, 3], [22, 4], [33, 5], [Infinity, 6]] },
+  // I primi percorsi restano com'erano: lì un KO costa già caro. Da metà viaggio nessuno è più di passaggio.
+  normali: [HARDCORE_6.normali[0], [0.1, 0.5]], valori: [40, 140, 190], scelti: 0.25,
+};
+const HARDCORE_7_SENZA: Regole = { ...HARDCORE_7, respiro: 0.4 };
+/** Un gradino in più anche in Difficile, che altrimenti resterebbe vicina alla Normale. */
+const SALITA_DIFFICILE = [0.2, 0.8, 0.8, 0.8, 0.8, 1.2, 1.2, 0.8, 0, 0];
+const DIFFICILE_7: Regole = {
+  ...DIFFICILE, obiettivi: DIFFICILE.obiettivi.map((x, i) => x - SALITA_DIFFICILE[i]!), coperturaInPiu: true, cureInPiu: 0,
+};
 export function regolePer(
   { lotte, versione, extra = [] }: { lotte: number; versione: number; extra?: readonly string[] },
 ): Regole | undefined {
+  // Dalla 7 gli obiettivi non cambiano con "Mosse più utili", perché la stima sa già che mosse ha chi gioca.
+  // Senza, però, in Hardcore le prime palestre diventavano un muro (25-35%).
+  if (versione >= 7 && lotte >= 3) return lotte === 3 ? DIFFICILE_7 : extra.includes("mosse") ? HARDCORE_7 : HARDCORE_7_SENZA;
   const mosseUtili = versione >= 6 && extra.includes("mosse");
   if (lotte === 3 && mosseUtili) return DIFFICILE_MOSSE;
   if (lotte !== 4 || versione < 3) return REGOLE[lotte];

@@ -4,7 +4,7 @@ import { comeSiUsa, LINGUE, nomeSfida, riempi, testoVariante, TESTI, type Lingua
 import { livelloAllenatore } from "../random/livelli.ts";
 import {
   AGGIUNTE_SCELTE, CAOS, COMODITA, DIFFICOLTA, ESPERIENZA_SCELTE, LEGGENDARI_SCELTE, LIVELLI, LIVELLI_LOTTE, NOMI_EXTRA,
-  MOTORE, PREDEFINITE, QUANTI_TIPI, RINFORZI, STARTER_SCELTE, VARIAZIONI_LIVELLI, codiceAttuale, codiceDa, difficoltaDi, ferme, giaCosi, negoziDa, negoziRiforniti,
+  MOTORE, PREDEFINITE, PREMI_SCELTE, QUANTI_TIPI, RINFORZI, STARTER_SCELTE, VARIAZIONI_LIVELLI, codiceAttuale, codiceDa, difficoltaDi, ferme, giaCosi, motoreDi, negoziDa, negoziRiforniti,
   nuovoSeme, opzioniDa, pulisci, type Difficolta, type Extra, type Ferma, type Livello, type LivelloLotte, type Opzioni,
 } from "../random/opzioni.ts";
 import { apriNarc } from "../core/narc.ts";
@@ -84,6 +84,7 @@ const leggendari = trova<HTMLSelectElement>("#leggendari");
 const livelli = trova<HTMLSelectElement>("#livelli");
 const aiutoLivelli = trova("#livelli-aiuto");
 const esperienza = trova<HTMLSelectElement>("#esperienza");
+const premi = trova<HTMLSelectElement>("#premi");
 const codice = trova<HTMLInputElement>("#codice");
 const tema = trova<HTMLSelectElement>("#tema");
 /** Le novità: un interruttore ciascuna, con la spiegazione che dipende dal gioco. */
@@ -139,6 +140,7 @@ for (let tipo = 0; tipo < QUANTI_TIPI; tipo++) tema.add(opzione(() => testi.tipi
 for (const v of VARIAZIONI_LIVELLI) {
   livelli.add(opzione(() => nomeLivelli(v, 0), String(v), v === 0));
 }
+for (const v of PREMI_SCELTE) premi.add(opzione(() => testi.premiScelte[v], v));
 for (const v of ESPERIENZA_SCELTE) esperienza.add(opzione(() => testi.esperienzaScelte[v], v));
 
 function opzione(testo: () => string, valore: string, scelta = false): HTMLOptionElement {
@@ -227,8 +229,6 @@ async function preparaStarter(rom: Rom, profilo: Profilo) {
   starter.disabled = false;
   starter.querySelector<HTMLOptionElement>('[value="scelti"]')!.disabled = !nomi;
   scrivi(trova("#starter-aiuto"), () => testi.starterAiuto);
-  scrivi(trova("#negozi-aiuto"), () => (profilo.generazione === 4 ? testi.negoziAiutoQuarta
-    : "overlay" in profilo.negozi ? testi.negoziAiutoPrimi : testi.negoziAiuto));
   for (const nome of NOMI_EXTRA) {
     const { interruttore, aiuto } = novita[nome];
     const gia = giaCosi(nome, profilo.generazione);
@@ -272,6 +272,7 @@ function imposta(o: Opzioni) {
   aggiunte.value = o.aggiunte;
   leggendari.value = o.leggendari;
   esperienza.value = o.esperienza;
+  premi.value = o.premi;
   evoluzioni.checked = o.evoluzioniSenzaScambi;
   regali.checked = o.regali;
   negozi.checked = negoziRiforniti(o);
@@ -288,6 +289,7 @@ const segna = (nome: "percorsi" | "lotte", livello: number) => {
 let file: File | undefined;
 /** Le prime tre lettere del codice della ROM scelta. */
 let giocoScelto = "";
+let gruppoScelto: ReturnType<typeof gruppoDi> = "unima";
 /** `mia`: una partita del diario da rifare. `sfida`: accettata per qualsiasi gioco. `amico`: arriva da un link. */
 type InvitoAperto = Invito & { mia?: string; sfida?: Sfida; amico?: boolean };
 let invito: InvitoAperto | null = null;
@@ -346,7 +348,8 @@ ingresso.addEventListener("change", async () => {
     }))];
     if (profilo.stato === "sperimentale") contenuto.push(crea("p", () => testi.sperimentale));
     if (!originale) contenuto.push(crea("p", () => testi.giaModificata));
-    mostraDifferenze(gruppoDi(profilo));
+    gruppoScelto = gruppoDi(profilo);
+    mostraDifferenze(gruppoScelto);
     const vai = crea("button", () => testi.differenze.vai, "collegamento") as HTMLButtonElement;
     vai.type = "button";
     vai.addEventListener("click", () => guida.vai("differenze"));
@@ -415,6 +418,7 @@ function aggiorna() {
   scelti.hidden = attuali.starter !== "scelti";
   blocca(attuali);
   aiutoLivelli.textContent = aiutoSuiLivelli(attuali);
+  trova("#negozi-aiuto").textContent = aiutoSuiNegozi();
   const accese = (quali: readonly Extra[], altre = 0) => {
     const quante = attuali.extra.filter((e) => quali.includes(e)).length + altre;
     return quante > 0 ? riempi(testi.novita.accese, { quante }) : "";
@@ -478,7 +482,7 @@ function mostraRiepilogo(attuali: Opzioni) {
     voce(
       "ritocchi", testi.altreScelte,
       `${testi.livelli}: ${nomeLivelli(o.livelli, o.lotte)}`, `${testi.starter}: ${testi.starterScelte[o.starter]}`,
-      `${testi.negozi}: ${negoziRiforniti(o) ? g.si : g.no}`, `${testi.evoluzioni}: ${o.evoluzioniSenzaScambi ? g.si : g.no}`,
+      `${testi.negozi}: ${negoziRiforniti(o) ? g.si : g.no}`, `${testi.premi}: ${testi.premiScelte[o.premi]}`, `${testi.evoluzioni}: ${o.evoluzioniSenzaScambi ? g.si : g.no}`,
       `${testi.regali}: ${o.regali ? g.si : g.no}`, ...RINFORZI.map((e) => `${testi.novita.voci[e].nome}: ${o.extra.includes(e) ? g.si : g.no}`),
       ...([[testi.novita.comodita.titolo, COMODITA, []], [testi.novita.sorprese.titolo, CAOS, o.tema === null ? [] : [tipoSolo(o.tema)]]] as const)
         .map(([titolo, quali, altre]) => {
@@ -801,6 +805,7 @@ function scelte(): Opzioni {
     livelli: Number(livelli.value) as Opzioni["livelli"],
     esperienza: esperienza.value as Opzioni["esperienza"],
     negozi: negoziDa(negozi.checked, Number(dati.get("lotte"))),
+    premi: premi.value as Opzioni["premi"],
     regali: regali.checked,
     starter: starter.value as Opzioni["starter"],
     starterScelti: starter.value === "scelti"
@@ -810,6 +815,13 @@ function scelte(): Opzioni {
     versione: MOTORE,
     seme: nuovoSeme(),
   });
+}
+
+/** I negozi che seguono il viaggio ci sono dalla versione 7: chi porta un codice di prima ha ancora i suoi. */
+function aiutoSuiNegozi(): string {
+  const testo = codice.value.trim();
+  if (testo && motoreDi(testo) < 7) return testi.negoziAiuto.vecchi;
+  return testi.negoziAiuto[gruppoScelto === "unima2" ? "unima" : gruppoScelto];
 }
 
 /** Due esempi concreti: un boss dell'inizio e uno della fine, ai livelli del gioco originale. */

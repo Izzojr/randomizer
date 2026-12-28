@@ -22,6 +22,13 @@ const TEMI: Readonly<Record<number, number>> = {
   853: GHIACCIO, 854: LOTTA, 855: ELETTRO, 856: ACCIAIO, 857: ERBA, 858: ROCCIA, 859: ACQUA, 860: SPETTRO,
   866: COLEOTTERO, 867: TERRA, 868: FUOCO, 869: PSICO, 921: ELETTRO, 922: FUOCO,
 };
+/** Capopalestra, rivincita (solo nel Platino) e allievi. La palestra di Fannie ha meno allievi nel Platino, quella di Corrado di più. */
+const palestre = (platino: boolean) => [[
+  [PEDRO, 858, 244, 245], [GARDENIA, 857, 324, 259, 260, 348], [MARZIA, 854, ...tra(309, 312)],
+  [OMAR, 859, 497, 498, 401, 339, 293, 483], [FANNIE, 860, 357, 325, 340, 343, 280, 284, ...(platino ? [] : [266, 330])],
+  [FERRUCCIO, 856, 314, 256, 257, 279, 367, 232, 283], [BIANCA, 853, ...tra(268, 271), 827, 828],
+  [CORRADO, 855, 344, 341, 301, 302, 303, 285, 281, ...(platino ? [331] : [])],
+]];
 const LIMITI: LimitiSquadre = {
   primeLotte: [850, 851, 852], // Percorso 201, solo nel Platino
   insieme: [
@@ -74,32 +81,32 @@ const LUOGHI = {
   lega: [[180], [4], [47, 48, 49]],
 };
 const FINALE: readonly Tappa[] = [
-  { nome: "Cyrus", boss: [[GALASSIA.cyrusVetta]], altri: [GALASSIA.saturnoBase, GALASSIA.cyrusBase, GALASSIA.martesVetta, GALASSIA.gioviaVetta], luoghi: LUOGHI.vetta, finale: "asso" },
-  { nome: "Corrado", boss: [[CORRADO]], luoghi: LUOGHI.arenipoli },
+  { nome: "Cyrus", boss: [[GALASSIA.cyrusVetta]], altri: [GALASSIA.saturnoBase, GALASSIA.cyrusBase, GALASSIA.martesVetta, GALASSIA.gioviaVetta], luoghi: LUOGHI.vetta, finale: "asso", hardcore: -0.6 },
+  { nome: "Corrado", boss: [[CORRADO]], luoghi: LUOGHI.arenipoli, hardcore: -2.1 },
   { nome: "Superquattro", boss: [[AARON], [TERRIE], [VULCANO], [LUCIANO]], luoghi: LUOGHI.lega, finale: "compagno", lega: true },
   { nome: "Camilla", boss: [[CAMILLA]], luoghi: [], finale: "asso", culmine: true, lega: true },
 ];
 const INIZIO: readonly Tappa[] = [
-  { nome: "Pedro", boss: [[PEDRO]], luoghi: LUOGHI.mineropoli },
-  { nome: "Gardenia", boss: [[GARDENIA]], altri: [GALASSIA.martes], luoghi: LUOGHI.evopoli },
+  { nome: "Pedro", boss: [[PEDRO]], luoghi: LUOGHI.mineropoli, hardcore: -0.8 },
+  { nome: "Gardenia", boss: [[GARDENIA]], altri: [GALASSIA.martes], luoghi: LUOGHI.evopoli, hardcore: 0.8 },
 ];
 const TAPPE_PLATINO: readonly Tappa[] = [
   ...INIZIO,
-  { nome: "Fannie", boss: [[FANNIE]], altri: [GALASSIA.giovia], luoghi: LUOGHI.cuoripoli },
-  { nome: "Marzia", boss: [[MARZIA]], luoghi: LUOGHI.rupepoli },
-  { nome: "Omar", boss: [[OMAR]], luoghi: LUOGHI.pratopoli },
-  { nome: "Ferruccio", boss: [[FERRUCCIO]], altri: [GALASSIA.cyrusMemoride], luoghi: [...LUOGHI.memoride, ...LUOGHI.canalipoli] },
-  { nome: "Bianca", boss: [[BIANCA]], altri: [GALASSIA.saturnoLago, GALASSIA.martesLago], luoghi: LUOGHI.nevepoli },
+  { nome: "Fannie", boss: [[FANNIE]], altri: [GALASSIA.giovia], luoghi: LUOGHI.cuoripoli, hardcore: 0.4 },
+  { nome: "Marzia", boss: [[MARZIA]], luoghi: LUOGHI.rupepoli, hardcore: -2.4 },
+  { nome: "Omar", boss: [[OMAR]], luoghi: LUOGHI.pratopoli, hardcore: -2.0 },
+  { nome: "Ferruccio", boss: [[FERRUCCIO]], altri: [GALASSIA.cyrusMemoride], luoghi: [...LUOGHI.memoride, ...LUOGHI.canalipoli], hardcore: -2.4 },
+  { nome: "Bianca", boss: [[BIANCA]], altri: [GALASSIA.saturnoLago, GALASSIA.martesLago], luoghi: LUOGHI.nevepoli, hardcore: -2.8 },
   ...FINALE,
 ];
 /** In Diamante e Perla Fannie si affronta dopo Omar. */
 const TAPPE_DIAMANTE_PERLA: readonly Tappa[] = [
   ...INIZIO,
-  { nome: "Marzia", boss: [[MARZIA]], altri: [GALASSIA.giovia], luoghi: [...LUOGHI.cuoripoli, ...LUOGHI.rupepoli] },
-  { nome: "Omar", boss: [[OMAR]], luoghi: LUOGHI.pratopoli },
-  { nome: "Fannie", boss: [[FANNIE]], luoghi: LUOGHI.memoride },
-  { nome: "Ferruccio", boss: [[FERRUCCIO]], luoghi: LUOGHI.canalipoli },
-  { nome: "Bianca", boss: [[BIANCA]], altri: [GALASSIA.saturnoLago, GALASSIA.martesLago], luoghi: LUOGHI.nevepoli },
+  { nome: "Marzia", boss: [[MARZIA]], altri: [GALASSIA.giovia], luoghi: [...LUOGHI.cuoripoli, ...LUOGHI.rupepoli], hardcore: -1.1 },
+  { nome: "Omar", boss: [[OMAR]], luoghi: LUOGHI.pratopoli, hardcore: -2.5 },
+  { nome: "Fannie", boss: [[FANNIE]], luoghi: LUOGHI.memoride, hardcore: -0.5 },
+  { nome: "Ferruccio", boss: [[FERRUCCIO]], luoghi: LUOGHI.canalipoli, hardcore: -1.5 },
+  { nome: "Bianca", boss: [[BIANCA]], altri: [GALASSIA.saturnoLago, GALASSIA.martesLago], luoghi: LUOGHI.nevepoli, hardcore: -2.8 },
   ...FINALE,
 ];
 
@@ -155,7 +162,7 @@ export const PROFILI_QUARTA: ProfiloSinnoh[] = GIOCHI.flatMap((gioco) => LINGUE.
     archivi: gioco.archivi, script: `fielddata/script/scr_seq${gioco.platino || lettera === "J" ? "" : "_release"}.narc`,
     starter: { overlay: gioco.platino ? 78 : 64, testo, categorie },
     testi: { specie, strumenti, mosse, luoghi, allenatori, classi, abilita },
-    limiti: LIMITI, tappe: gioco.platino ? TAPPE_PLATINO : TAPPE_DIAMANTE_PERLA,
+    limiti: { ...LIMITI, palestre: palestre(gioco.platino) }, tappe: gioco.platino ? TAPPE_PLATINO : TAPPE_DIAMANTE_PERLA,
     bolli: gioco.platino,
     mappe: { tabella, elenco: "fielddata/maptable/mapname.bin", byteNome: gioco.platino ? 1 as const : 2 as const },
     zone: {

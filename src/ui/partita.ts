@@ -300,7 +300,9 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
       disegna();
     }, "forte"), "battuto"));
     el.append(crea("h3", riempi(t.boss.prossimo, { boss: boss(prossimo.nome) })),
-      crea("p", riempi(nuzlocke() ? t.boss.regola : conLimite() ? testi.sfide.massimo : t.boss.consiglio, { livello: prossimo.livello })), tasti);
+      crea("p", riempi(nuzlocke() ? t.boss.regola : conLimite() ? testi.sfide.massimo : t.boss.consiglio, { livello: prossimo.livello })));
+    if (prossimo.tipo !== undefined) el.append(crea("p", riempi(t.boss.nuovoTipo, { tipo: testi.tipi[prossimo.tipo]! })));
+    el.append(tasti);
     if (bossSvelato) {
       for (const { nome, pokemon } of squadre) {
         const elenco = crea("ul", "", "presenze");

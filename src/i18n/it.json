@@ -153,7 +153,7 @@
       "testo": "I boss non ti regalano niente e nel finale hanno anche un leggendario. Porta i fazzoletti. 🥲",
       "punti": [
         "Avversari che ragionano",
-        "Squadre con pioggia, sabbia o Distortozona",
+        "Ogni tanto pioggia, sabbia o Distortozona",
         "Pensati per la Nuzlocke"
       ]
     }
@@ -166,6 +166,8 @@
     "aggiunte": "Pokémon in più per gli allenatori: {valore}",
     "leggendari": "Leggendari: {valore}",
     "esperienza": "Velocità di crescita: {valore}",
+    "premi": "Soldi dalle lotte: {valore}",
+    "premiAssenti": "SOLDI DALLE LOTTE: in questa ROM non è stato possibile cambiarli, quindi gli allenatori pagano come sempre. Il resto funziona lo stesso.",
     "evoluzioni": "COME FAR EVOLVERE I POKÉMON CHE PRIMA ANDAVANO SCAMBIATI",
     "nessunaEvoluzione": "Le evoluzioni sono quelle originali: per alcune serve ancora lo scambio.",
     "livello": "{da} diventa {a}: fallo arrivare al livello {valore}.",
@@ -266,6 +268,7 @@
       "base3": "Banco principale, dalla 5ª medaglia",
       "base4": "Banco principale, dalla 7ª medaglia",
       "base5": "Banco principale, con 8 medaglie",
+      "base": "Banco principale: la merce di sempre, a prezzi nuovi",
       "6": "Quattroventi",
       "7": "Levantopoli",
       "8": "Zefiropoli",
@@ -296,7 +299,7 @@
       "sinnoh11": "Grande magazzino di Rupepoli, piano 2, banco al centro",
       "sinnoh12": "Grande magazzino di Rupepoli, piano 3, banco in alto",
       "sinnoh13": "Grande magazzino di Rupepoli, piano 3, banco in basso",
-      "sinnoh19": "Grande magazzino di Rupepoli, piano sotterraneo, bacche",
+      "sinnoh19": "Grande magazzino di Rupepoli, piano sotterraneo",
       "johto3": "Centro Commerciale di Fiordoropoli, piano 2, cure",
       "johto6": "Centro Commerciale di Fiordoropoli, piano 4",
       "johto7": "Centro Commerciale di Fiordoropoli, piano 5",
@@ -329,7 +332,12 @@
     "regaliAssenti": "REGALI: in questa ROM non è stato possibile aggiungerli. Il resto funziona lo stesso.",
     "ragiona": "AVVERSARI CHE RAGIONANO: scelgono la mossa guardando la situazione. Ti finiscono se possono, si curano al momento giusto, non si potenziano quando stanno per cadere e, con mosse come Retromarcia, colpiscono e lasciano il posto a un compagno. Ogni tanto cambiano idea, così non sono prevedibili. Non sanno però quale mossa stai per usare.",
     "cambi": "CAMBI DI POKÉMON: se il tuo ultimo colpo rende poco contro un loro compagno, e quel compagno ha la mossa giusta contro di te, l'avversario può ritirare il Pokémon in campo e mandare lui. Non lo fa sempre, quindi non puoi darlo per scontato.",
+    "palestre": "PALESTRE DI UN ALTRO TIPO: dei tipi di queste palestre ci sono pochi Pokémon forti, quindi in questa partita capo e allievi ne usano un altro. I dialoghi parlano ancora di quello vecchio, e la MT che ricevi è quella originale.",
+    "palestra": "{capo}: da {da} a {a}",
+    "cambiRagionati": "CAMBI DI POKÉMON: gli avversari guardano chi hai in campo. Se è un pericolo per il loro Pokémon, e un compagno lo regge e può colpirti forte, spesso lo ritirano e mandano lui. Contano anche il tuo ultimo colpo e i potenziamenti: chi si è già rinforzato di solito resta. Non lo fanno sempre, quindi non puoi darlo per scontato.",
     "cambiAssenti": "CAMBI DI POKÉMON: in questa ROM non è stato possibile migliorarli, quindi gli avversari ritirano i Pokémon come nel gioco originale. Il resto funziona lo stesso.",
+    "allenati": "AVVERSARI ALLENATI: anche i Pokémon degli allenatori hanno punti allenamento in ogni statistica, come i tuoi. Crescono con il livello e sono di più per boss e rivali. Per questo reggono e colpiscono un po' più di quanto dice il livello: calcola i danni con un po' di margine.",
+    "allenatiAssenti": "AVVERSARI ALLENATI: in questa ROM non è stato possibile dare punti allenamento ai loro Pokémon. Le squadre sono state preparate tenendone conto, ma i boss possono risultare un po' meno duri.",
     "attaccoMigliore": "AVVERSARI PIÙ FURBI: quando hanno un attacco superefficace, di solito usano quello più forte invece di una mossa di supporto.",
     "numero": "n. {id}",
     "pokemonNumero": "Pokémon n. {id}",
@@ -365,17 +373,19 @@
       "mosseIntro": "Mosse più utili: i Pokémon imparano presto un attacco del proprio tipo e uno di un altro. Dal livello {inizio} le mosse arrivano a intervalli il più possibile regolari: gli attacchi forti del proprio tipo al massimo {forti} livelli dopo il gioco originale, le altre al massimo {altre}. L'ultima arriva entro il livello {ultima}, prima della Lega; chi evolve proprio lì vicino può finire poco dopo. L'elenco completo è in fondo; le mosse nuove hanno un asterisco.",
       "mosseRiga": "{livello} {mossa}"
     },
-    "merceBase": "Sul banco principale trovi anche questo, oltre a quello che vendeva già:",
+    "merceBase": "Sul banco principale, man mano che prendi medaglie:",
     "merceMt": "{luogo} (solo MT)"
   },
   "aggiunte": "Squadre più numerose",
-  "aggiunteAiuto": "Quanti Pokémon in più hanno gli allenatori. Con “In base alla difficoltà”, in Normale i boss ne hanno uno in più; in Difficile e Hardcore le squadre crescono durante il viaggio. Nelle prime lotte ci vanno piano. 😇",
+  "aggiunteAiuto": "Quanti Pokémon hanno gli allenatori. “In base alla difficoltà” è la misura giusta per quasi tutti, e “1 in più” e “2 in più” partono da lì. Con “A sorpresa” non sai mai chi ne ha di scorta, con “Squadre piene” presto ne hanno sei tutti. 🌶️ Le prime lotte restano corte.",
   "aggiunteScelte": {
     "auto": "In base alla difficoltà",
-    "nessuno": "Nessuno in più",
+    "nessuno": "Come nel gioco originale",
     "uno": "1 in più",
     "due": "2 in più",
-    "crescente": "Sempre di più, fino a 6"
+    "crescente": "Sempre di più, fino a 6",
+    "sorpresa": "A sorpresa 🎲",
+    "piene": "Squadre piene 🌶️"
   },
   "starter": "Pokémon iniziali",
   "starterAiuto": "I tre tra cui scegli all'inizio. Quelli equilibrati si evolvono due volte e hanno una forza simile. Per vederli serve una partita nuova.",
@@ -388,17 +398,28 @@
     "scelti": "Li scelgo io"
   },
   "livelliUguali": "Valgono per Pokémon selvatici e allenatori. Ora sono quelli originali.",
-  "livelliEsempio": "Per esempio, un boss al livello {prima} passa al {inizio} e uno al {dopo} passa al {fine}. Cambiano anche i selvatici.",
+  "livelliEsempio": "Per esempio, un boss al livello {prima} passa a {inizio} e uno al {dopo} passa a {fine}. Cambiano anche i selvatici.",
   "livelliHardcore": "In Hardcore partono già più alti, e la percentuale si aggiunge.",
   "leggiIstruzioni": "Scarica anche le istruzioni: spiegano cosa è cambiato, come far evolvere i Pokémon e dove comprare gli strumenti.",
   "livelli": "Livelli",
   "negozi": "Negozi riforniti",
-  "negoziAiuto": "Ogni negozio si riempie. Il banco principale aggiunge Ball di tanti tipi, Etere, Elisir, Baccacedro e, più avanti, Ricariche Totali e Avanzi. Gli altri banchi vendono bacche, pietre e strumenti da lotta, e sei vendono solo MT: il primo è a Zondopoli. 🛒 I prezzi crescono insieme ai tuoi guadagni e le MT cambiano a ogni partita. Nei Meandri Nascosti trovi oggetti da rivendere. In Hardcore partono già accesi.",
-  "negoziAiutoPrimi": "Ogni negozio si riempie. Il banco principale aggiunge Ball di tanti tipi, Etere, Elisir, Baccacedro e, più avanti, Ricariche Totali e Avanzi. Gli altri banchi vendono bacche, pietre e strumenti da lotta, e cinque vendono solo MT: il primo è a Zefiropoli. 🛒 I prezzi crescono insieme ai tuoi guadagni e le MT cambiano a ogni partita. In Hardcore partono già accesi.",
-  "negoziAiutoQuarta": "Nelle città il secondo banco vende Ball di tanti tipi, Etere, Elisir, bacche, Caramelle Rare e strumenti da lotta: più vai avanti, più ne trovi. Quattro banchi vendono solo MT. 🛒 I prezzi crescono insieme ai tuoi guadagni e le MT cambiano a ogni partita. In Hardcore partono già accesi.",
+  "negoziAiuto": {
+    "unima": "I negozi si riempiono, e la merce migliora con il viaggio: prima bacche e Caramelle Rare, poi strumenti sempre migliori da far tenere ai Pokémon. 🛒 A metà viaggio, a Libecciopoli, c'è un negozio di sole MT. Ball e cure costano un po' meno. In Hardcore sono già attivi.",
+    "sinnoh": "Nelle città si riempie il secondo banco, e la merce migliora con il viaggio: prima bacche e Caramelle Rare, poi strumenti sempre migliori da far tenere ai Pokémon. 🛒 Nel grande magazzino di Rupepoli c'è un piano di sole MT. Ball e cure costano un po' meno. In Hardcore sono già attivi.",
+    "johto": "Nelle città si riempie il secondo banco, e la merce migliora con il viaggio: prima bacche e Caramelle Rare, poi strumenti sempre migliori da far tenere ai Pokémon. 🛒 Nel Centro Commerciale di Fiordoropoli c'è un piano di sole MT. Ball e cure costano un po' meno. In Hardcore sono già attivi.",
+    "vecchi": "Il codice di questa partita è di una versione precedente del sito: i negozi sono più forniti del solito, ma non come quelli di oggi. Cosa vendono è scritto nelle istruzioni. 🛒"
+  },
   "negoziScelte": {
     "originali": "Originali",
     "riforniti": "Riforniti"
+  },
+  "premi": "Soldi dalle lotte",
+  "premiAiuto": "Quanto paga un allenatore quando lo batti. Utile con i negozi riforniti, dove c'è molto da comprare. Avversari e livelli non cambiano. 💰",
+  "premiScelte": {
+    "normali": "Normali",
+    "alti": "+50%",
+    "doppi": "Doppi",
+    "tripli": "Tripli"
   },
   "scegliAiuto": "Tocca qui e prendi il file .nds del gioco. Dal computer puoi anche trascinarlo.",
   "cambiaRom": "Tocca qui per cambiarla.",
@@ -526,7 +547,7 @@
       },
       "negozi": {
         "nome": "Negozi riforniti",
-        "testo": "Tutti i negozi sono pieni, MT comprese: occhio al portafoglio. 💸"
+        "testo": "Negozi molto più forniti del solito: occhio al portafoglio. 💸"
       },
       "nuzlocke": {
         "nome": "Nuzlocke",
@@ -649,8 +670,8 @@
       "strumenti": {
         "titolo": "Dove compri gli strumenti per evolvere",
         "voci": {
-          "sinnoh": "Al grande magazzino di Rupepoli, ai piani 1 e 2.",
-          "johto": "Al Centro Commerciale di Fiordoropoli, ai piani 2 e 3.",
+          "sinnoh": "Al grande magazzino di Rupepoli: al piano 2 con i negozi riforniti, altrimenti ai piani 1 e 2.",
+          "johto": "Al Centro Commerciale di Fiordoropoli: al piano 3 con i negozi riforniti. Altrimenti ai piani 2 e 3, e gli ultimi ad Amarantopoli.",
           "unima unima2": "Al mercato di Libecciopoli, da chi vende aromi."
         }
       },
@@ -679,12 +700,12 @@
         }
       },
       "negozi": {
-        "titolo": "Negozi riforniti",
+        "titolo": "Negozi riforniti e soldi",
         "voci": {
-          "sinnoh": "Il banco principale resta quello del gioco. Nelle città è il secondo banco a riempirsi: Ball, Etere, Elisir, bacche, Caramelle Rare e strumenti da lotta, al posto dei messaggi. Le MT sono a Evopoli, Arenipoli e al piano 3 del grande magazzino di Rupepoli. Qui una MT si usa una volta sola, quindi costa meno; se accendi le MT infinite costa di più.",
-          "johto": "Il banco principale resta quello del gioco. Nelle città è il secondo banco a riempirsi: Ball, Etere, Elisir, bacche, Caramelle Rare e strumenti da lotta, al posto dei messaggi. Le MT sono a Azalina, Ebanopoli e nei centri commerciali di Fiordoropoli e Azzurropoli. Qui una MT si usa una volta sola, quindi costa meno; se accendi le MT infinite costa di più.",
-          "unima": "Si riempiono tutti, anche il banco principale: quello che vende cresce con le medaglie. Solo MT a Zefiropoli, Sciroccopoli, Ponentopoli, Mistralopoli e nel centro commerciale del Percorso 9. Di ogni MT puoi averne una, che non si consuma.",
-          "unima2": "Si riempiono tutti, anche il banco principale: quello che vende cresce con le medaglie. Solo MT a Zondopoli, Sciroccopoli, Ponentopoli, Fortebrezza, nel centro commerciale del Percorso 9 e, a storia finita, a Levantopoli. Di ogni MT puoi averne una, che non si consuma. Nei Meandri Nascosti trovi oggetti da rivendere."
+          "sinnoh": "Banco principale: le cose di sempre, a prezzi un po' più bassi.\nSecondo banco, nelle città: bacche e Caramelle Rare dall'inizio, strumenti da far tenere da Cuoripoli in poi, i più forti da Nevepoli.\nMT: grande magazzino di Rupepoli, piano 3. Le più semplici al banco in alto, gli attacchi forti a quello in basso. Qui una MT si usa una volta sola, quindi costa meno; con le MT infinite costa di più.\nSoldi: gli allenatori pagano come nel gioco originale, anche in Difficile e Hardcore, finché non cambi “Soldi dalle lotte”.",
+          "johto": "Banco principale: le cose di sempre, a prezzi un po' più bassi.\nSecondo banco, nelle città: bacche e Caramelle Rare dall'inizio, strumenti da far tenere da Amarantopoli in poi, i più forti a Ebanopoli.\nMT: Centro Commerciale di Fiordoropoli, piano 5. Le più potenti sono ad Azzurropoli, a storia finita. Qui una MT si usa una volta sola, quindi costa meno; con le MT infinite costa di più.\nSoldi: gli allenatori pagano come nel gioco originale, anche in Difficile e Hardcore, finché non cambi “Soldi dalle lotte”.",
+          "unima": "Banco principale: vende sempre più cose man mano che prendi medaglie.\nAltri banchi: prima bacche, da Austropoli strumenti da far tenere, i più forti tra Mistralopoli e Boreduopoli.\nMT: Centro Pokémon di Libecciopoli, secondo banco. Le più potenti sono al centro commerciale del Percorso 9. Di ogni MT puoi averne una sola, ma non si consuma mai.\nSoldi: gli allenatori pagano già il 20% in più in Difficile e il 50% in Hardcore. “Soldi dalle lotte” si aggiunge.",
+          "unima2": "Banco principale: vende sempre più cose man mano che prendi medaglie.\nAltri banchi: prima bacche, da Austropoli strumenti da far tenere, i più forti da Spiraria e Boreduopoli.\nMT: Centro Pokémon di Libecciopoli, secondo banco. Le più potenti sono al centro commerciale del Percorso 9, quelle rimaste a Levantopoli, a storia finita. Di ogni MT puoi averne una sola, ma non si consuma mai.\nSoldi: gli allenatori pagano già il 20% in più in Difficile e il 50% in Hardcore, e “Soldi dalle lotte” si aggiunge. Nei Meandri Nascosti trovi oggetti da rivendere."
         }
       },
       "box": {
@@ -712,8 +733,8 @@
       "cambi": {
         "titolo": "Avversari che cambiano Pokémon",
         "voci": {
-          "sinnoh johto": "Lo sanno già fare: in Difficile e Hardcore, se il tuo colpo rende poco contro un loro compagno, succede più spesso.",
-          "unima unima2": "Nel gioco originale un errore blocca quasi tutti i cambi. In Difficile e Hardcore lo correggiamo: se il tuo colpo rende poco contro un loro compagno, può entrare lui."
+          "sinnoh johto": "Lo sanno già fare: in Difficile e Hardcore, se sei un pericolo per il loro Pokémon e un compagno ti regge, succede più spesso.",
+          "unima unima2": "Nel gioco originale un errore blocca quasi tutti i cambi. In Difficile e Hardcore lo correggiamo: se sei un pericolo per il loro Pokémon e un compagno ti regge, può entrare lui."
         }
       },
       "prove": {
@@ -956,6 +977,7 @@
       "limite": "Livello massimo {livello} · {boss}",
       "forte": "Prossimo boss: {boss}, Lv. {livello}",
       "prossimo": "Prossimo boss: {boss}",
+      "nuovoTipo": "In questa partita la sua palestra è di tipo {tipo}. Nei dialoghi sentirai ancora parlare di quello vecchio.",
       "regola": "Il suo Pokémon più forte è al livello {livello}: nella Nuzlocke è il massimo anche per la tua squadra.",
       "consiglio": "Il suo Pokémon più forte è al livello {livello}. Regolati di conseguenza. 😏",
       "svela": "Svela la squadra",
@@ -1182,7 +1204,7 @@
       },
       "mosse": {
         "nome": "Mosse più utili",
-        "testo": "I tuoi Pokémon imparano presto attacchi adatti al loro livello e finiscono prima della Lega. 🥋 Spariscono solo mosse come Splash e Preveggenza. I selvatici imparano le stesse mosse tue e, in Difficile e Hardcore, i boss di metà viaggio si preparano meglio."
+        "testo": "I tuoi Pokémon imparano presto attacchi adatti al loro livello e finiscono prima della Lega. 🥋 Spariscono solo mosse come Splash e Preveggenza. I selvatici imparano le stesse mosse tue e, in Difficile e Hardcore, i boss preparano la squadra tenendone conto."
       }
     },
     "aprireIlBox": {
@@ -1249,7 +1271,7 @@
       "tema": {
         "cosa": "Scegli un tipo e in squadra usi solo quello. In cambio quasi ogni zona ha dei Pokémon giusti per te, e famiglie nuove arrivano fino alla fine. Ogni tanto una zona non ne ha nessuno: mai prima della prima palestra e mai due di fila.",
         "come": "Passo 5, in “Più sorprese”. I selvatici devono essere almeno “A tema”. Il gioco non ti ferma: rispettare la regola sta a te.",
-        "quando": "Quando vuoi cambiare aria con una regola semplice. Acqua è il tipo con più scelta, Drago quello con meno: parti informato. 🐉"
+        "quando": "Quando vuoi cambiare aria con una regola semplice. Acqua e Normale sono i tipi con più scelta, Drago quello con meno: parti informato. 🐉"
       },
       "leggendari": {
         "cosa": "Decide se possono comparire tra i selvatici e nelle squadre casuali. Con “In base alla difficoltà” nell'erba li trovi solo con “Imprevedibili”, e in Hardcore ne ha uno qualche boss del finale.",
@@ -1257,14 +1279,14 @@
         "quando": "“Mai” se per te devono restare speciali. “Possono apparire sempre” se ti piace il caos: nell'erba arrivano comunque solo quando i livelli salgono."
       },
       "lotte": {
-        "cosa": "Decide le squadre degli allenatori e quanto sono svegli. In “Facili” e “Normali” le squadre sono casuali. In “Difficili” e “Hardcore” sono studiate, e chi le usa sceglie meglio le mosse e a volte cambia Pokémon. Ogni palestra tiene sempre il suo tipo: se di quel tipo ci sono pochi Pokémon forti, in “Difficili” e “Hardcore” un boss può averne due uguali, con mosse diverse. 👯",
+        "cosa": "Decide le squadre degli allenatori e quanto sono svegli.\nIn “Facili” e “Normali” le squadre sono casuali.\nIn “Difficili” e “Hardcore” sono studiate: chi le usa sceglie meglio le mosse e a volte cambia Pokémon. Se del tipo di una palestra ci sono pochi Pokémon forti, un boss può averne due uguali, con mosse diverse. 👯\nSolo in “Hardcore” anche i rivali e i capi delle squadre nemiche si preparano come un capopalestra. Il rivale porta sempre il suo starter e il compagno più forte, ma ogni tanto cambia gli altri.\nSempre in “Hardcore” i Pokémon di tutti gli allenatori sono allenati: hanno qualche punto in più in ogni statistica, come i tuoi. 🏋️ E una palestra intera può cambiare tipo: quali lo fanno è scritto nelle istruzioni e, durante la partita, accanto al prossimo boss.",
         "come": "Passo 4. Alla fine puoi scaricare anche le squadre dei boss, se non temi gli spoiler. 🙈",
-        "quando": "“Normali” se vuoi la sfida di sempre con facce nuove. “Difficili” se ti piace preparare la squadra prima di una palestra. “Hardcore” solo se perdere un Pokémon amato non ti rovina la settimana."
+        "quando": "“Normali” se vuoi la sfida di sempre con facce nuove. “Difficili” se ti piace preparare la squadra prima di una palestra. “Hardcore” solo se perdere un Pokémon amato non ti rovina la settimana: nelle nostre simulazioni, contro un boss anche un esperto vince circa una volta su tre. 💀"
       },
       "aggiunte": {
-        "cosa": "Aggiunge Pokémon alle squadre degli allenatori. Con “In base alla difficoltà”, in Normale i boss ne hanno uno in più e nessuno resta con un Pokémon solo. In Difficile e Hardcore le squadre crescono da sole durante il viaggio.",
-        "come": "Passo 5. Le primissime lotte restano corte in ogni caso. Con le squadre originali la scelta è bloccata.",
-        "quando": "“2 in più” e “Sempre di più” allungano parecchio le lotte: danno più esperienza, ma servono più cure. In una Nuzlocke lascia fare alla difficoltà."
+        "cosa": "Decide quanti Pokémon ha ogni allenatore.\n“In base alla difficoltà” usa la misura della difficoltà scelta: in Normale i boss ne hanno uno in più e nessuno resta con un Pokémon solo, in Difficile e Hardcore le squadre crescono durante il viaggio. “1 in più”, “2 in più” e “Sempre di più” si aggiungono a quella misura.\nCon “A sorpresa” un allenatore su due è normale, gli altri ne hanno uno o due in più e qualcuno arriva a sei. 🎲\nCon “Squadre piene” i boss ne hanno cinque già dalla prima palestra, e più o meno dalla terza in poi ne hanno sei tutti.",
+        "come": "Passo 5. Le primissime lotte restano corte in ogni caso, e nelle lotte con più avversari ognuno ne porta al massimo tre. “Come nel gioco originale” accorcia le lotte, ma in Difficile e Hardcore rende i boss molto più facili. Con le squadre originali la scelta è bloccata.",
+        "quando": "“A sorpresa” è la più divertente: ti obbliga a non arrivare mai con la squadra a pezzi. “Squadre piene” è per chi ama le lotte lunghe: danno più esperienza, ma servono molte più cure. 🧃 In Hardcore però è una follia: nelle nostre simulazioni su Nero 2 anche un esperto perde circa una lotta normale su cinque."
       },
       "livelli": {
         "cosa": "Alza o abbassa della stessa percentuale i livelli dei selvatici e degli allenatori, così restano in equilibrio tra loro. In Hardcore i livelli partono già più alti e la percentuale si aggiunge.",
@@ -1282,9 +1304,14 @@
         "quando": "Sempre, a meno che tu non abbia davvero qualcuno con cui scambiare. 🤝"
       },
       "negozi": {
-        "cosa": "I negozi vendono molta più roba: Ball di tanti tipi, cure, bacche, strumenti da lotta e, in alcuni banchi, solo MT. I prezzi crescono insieme ai tuoi guadagni e le MT in vendita cambiano a ogni partita.",
-        "come": "Passo 5. Quali banchi si riempiono dipende dal gioco: lo trovi in “Differenze”. In Hardcore parte già acceso.",
-        "quando": "Comodo in Difficile, prezioso in Hardcore. Spegnilo se vuoi una Nuzlocke povera ma dignitosa. 🪙"
+        "cosa": "I negozi vendono molto di più, e la merce migliora con il viaggio.\nAll'inizio trovi solo bacche e Caramelle Rare. Dopo due o tre medaglie arrivano gli strumenti che potenziano un tipo, poi quelli che vanno bene a tutti. Verso la fine Avanzi, Assorbisfera e Bendascelta.\nLe MT stanno in un negozio tutto loro, verso metà viaggio, e cambiano a ogni partita. Ball e cure costano un po' meno.",
+        "come": "Passo 5. Dove sta il negozio delle MT dipende dal gioco: lo trovi in “Differenze”. Cosa vende ogni negozio, con i prezzi, è scritto nelle istruzioni. In Hardcore sono già attivi.",
+        "quando": "Comodo in Difficile, prezioso in Hardcore: è il modo più sicuro per preparare la squadra. Spegnilo se vuoi una Nuzlocke povera ma dignitosa. 🪙"
+      },
+      "premi": {
+        "cosa": "Quando batti un allenatore ti dà dei soldi: qui decidi quanti. Cambia solo la vincita, non gli avversari.",
+        "come": "Passo 5, sotto “Negozi riforniti”. Vale per tutti gli allenatori e per tutta la partita.\nDa Nero in poi gli avversari pagano già il 20% in più in Difficile e il 50% in Hardcore, e la tua scelta si aggiunge: con “Doppi”, in Hardcore, vinci tre volte quello che vincevi nel gioco originale.",
+        "quando": "I prezzi dei negozi riforniti sono pensati per “Normali”: puoi comprare tanto, ma devi scegliere. Con “+50%” scegli con calma, con “Doppi” quasi non scegli più. Con “Tripli” il portafoglio non si chiude. 🤑"
       },
       "regali": {
         "cosa": "Con la seconda, la quarta, la sesta e l'ottava medaglia il capopalestra ti regala un Pokémon raro.",
@@ -1293,7 +1320,7 @@
       },
       "mosse": {
         "cosa": "Cambia le mosse che si imparano salendo di livello. Entro il livello 20 quasi tutti hanno un attacco del proprio tipo e uno di un altro. Restano le mosse di stato, di protezione e quelle che abbassano le statistiche: vanno via solo quelle che quasi mai servono, come Splash e Preveggenza.",
-        "come": "Passo 5. Fino al livello 20 le altre mosse restano dove sono. Dopo arrivano a intervalli il più possibile regolari, e quelle importanti al massimo 5 livelli più tardi del gioco originale. L'ultima arriva prima della Lega, quindi va bene anche se rispetti il livello massimo. I selvatici imparano le mosse nuove, quindi mordono un po' di più. In Facile e Normale gli allenatori restano identici. In Difficile e Hardcore i boss di metà viaggio hanno squadre un po' più toste, così la sfida resta quella promessa; il primo e quelli del finale puntano alla difficoltà di sempre. L'elenco di ogni Pokémon è nelle istruzioni e, in “Partite”, nella scheda “Cerca”.",
+        "come": "Passo 5. L'elenco di ogni Pokémon è nelle istruzioni e, in “Partite”, nella scheda “Cerca”.\nFino al livello 20 le altre mosse restano dove sono. Dopo arrivano a intervalli il più possibile regolari, e quelle importanti al massimo 5 livelli più tardi del gioco originale. L'ultima arriva prima della Lega, quindi va bene anche se rispetti il livello massimo.\nI selvatici imparano le mosse nuove, quindi mordono un po' di più. In Facile e Normale gli allenatori restano identici. In Difficile e Hardcore i boss preparano la squadra sapendo che hai mosse migliori, così la sfida resta quella promessa.",
         "quando": "In Difficile e Hardcore, dove gli avversari hanno attacchi forti molto presto. In Facile puoi farne a meno. 🥋"
       },
       "esperienza": {
@@ -1458,27 +1485,27 @@
       "aggiunte": {
         "righe": [
           [
-            "Sotto il 10",
-            "Almeno 2 Pokémon"
+            "Sotto il 6",
+            "2 Pokémon"
           ],
           [
-            "Dal 10 al 19",
-            "Almeno 3"
+            "Dal 6 al 9",
+            "3"
           ],
           [
-            "Dal 20 al 34",
-            "Almeno 4"
+            "Dal 10 al 13",
+            "4, i boss 5"
           ],
           [
-            "Dal 35 al 49",
-            "Almeno 5"
+            "Dal 14 al 19",
+            "5"
           ],
           [
-            "Dal 50 in su",
+            "Dal 20 in su",
             "6"
           ]
         ],
-        "sotto": "“Sempre di più”: quanti Pokémon ha un allenatore, secondo il suo livello più alto. Le primissime lotte fanno eccezione."
+        "sotto": "“Squadre piene”: quanti Pokémon ha un allenatore, secondo il suo livello più alto nel gioco originale. Le primissime lotte fanno eccezione."
       },
       "livelli": {
         "righe": [
@@ -1526,19 +1553,44 @@
       "negozi": {
         "righe": [
           [
-            "Banco delle cure",
-            "Ball, Etere, Elisir, bacche"
+            "Prime città",
+            "Bacche e Caramelle Rare"
           ],
           [
-            "Banco da lotta",
-            "Strumenti da tenere e pietre"
+            "Dopo 2 o 3 medaglie",
+            "Strumenti che potenziano un tipo"
           ],
           [
-            "Banco delle MT",
-            "Solo MT, diverse a ogni partita"
+            "Verso metà viaggio",
+            "Il negozio delle MT"
+          ],
+          [
+            "Verso la Lega",
+            "Avanzi, Assorbisfera, Bendascelta"
           ]
         ],
-        "sotto": "Che tipo di merce aspettarsi."
+        "sotto": "Che cosa trovi, tappa per tappa."
+      },
+      "premi": {
+        "righe": [
+          [
+            "Normali: 1.000₽",
+            "1.000₽"
+          ],
+          [
+            "+50%: 1.000₽",
+            "1.500₽"
+          ],
+          [
+            "Doppi: 1.000₽",
+            "2.000₽"
+          ],
+          [
+            "Tripli: 1.000₽",
+            "3.000₽"
+          ]
+        ],
+        "sotto": "La vincita per la stessa lotta."
       },
       "esperienza": {
         "righe": [

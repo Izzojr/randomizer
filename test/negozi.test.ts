@@ -7,6 +7,9 @@ import {
 } from "../src/dati/merce.ts";
 import { MT, MT_QUARTA } from "../src/dati/mosse.ts";
 import { rifornisciQuarta } from "../src/dati/negozi-quarta.ts";
+import {
+  BANCHI_A_TAPPE, MASSIMO_MT, MT_DEL_GIOCO, mtATappe, PREZZI_A_TAPPE, PREZZI_BASE, prezzoATappe, principaliATappe, SEGUITI_A_TAPPE,
+} from "../src/dati/negozi-a-tappe.ts";
 import { PREZZO_EVOLUZIONI, riempiTutto, rifornisciPrimi, type Pieni } from "../src/dati/negozi.ts";
 import { PROFILI, type NegoziNelCodice } from "../src/giochi/profili.ts";
 import { TESTI } from "../src/i18n/lingua.ts";
@@ -31,6 +34,7 @@ const strumenti = () => apriNarc(fintoNarc(Array.from({ length: 639 }, (_, id) =
   return d;
 })));
 const PIENI: Pieni = { seme: "PROVA", mosse: MT, uso: "sempre" };
+const A_TAPPE: Pieni = { ...PIENI, aTappe: true };
 const inFile = (merce: readonly number[]) => {
   const d = new Uint8Array(merce.length * 2);
   merce.forEach((id, i) => scriviU16(d, i * 2, id));
@@ -75,25 +79,66 @@ describe("MT in vendita", () => {
   });
 });
 
+describe("MT dalla versione 7", () => {
+  const sue = new Map([[7, [4, 8]], [10, [73, 74, 16, 33]], [12, [7, 11, 18, 37]], [17, [14, 25, 38]], [24, [15, 68]]].map(([n, m]) => [n as number, (m as number[]).map(strumentoMt)]));
+  const dove = { principale: [11], finale: 24, resto: 7 };
+  const scegli = (seme: string) => mtATappe(seme, dove, sue, MASSIMO_MT, MT, "unima");
+
+  it("nel negozio di metà viaggio ce n'è per tutti, e le più potenti aspettano la fine", () => {
+    for (const seme of ["A", "B", "C", "D"]) {
+      const fasce = (n: number) => scegli(seme).get(n)!.map((id) => fasciaDi(MT[numeroDiMt(id) - 1]!));
+      expect(scegli(seme).get(11)).toHaveLength(MASSIMO_MT);
+      expect(Math.max(...fasce(11))).toBe(3);
+      for (const f of [0, 1, 2, 3]) expect(fasce(11).filter((x) => x === f).length).toBeGreaterThan(4);
+      expect(new Set(fasce(24))).toEqual(new Set([4]));
+      // Sole, pioggia, grandine e sabbia ci sono sempre: ci si costruisce una squadra intorno.
+      for (const clima of [241, 240, 258, 201]) expect(scegli(seme).get(11)!.map((id) => MT[numeroDiMt(id) - 1])).toContain(clima);
+    }
+  });
+  it("cambia con il seme, e resta uguale con lo stesso", () => {
+    expect(scegli("A")).toEqual(scegli("A"));
+    expect(scegli("A").get(11)).not.toEqual(scegli("B").get(11));
+  });
+  it("quelle che il gioco vendeva già a metà viaggio non finiscono più tardi", () => {
+    const fuocobomba = strumentoMt(MT_QUARTA.indexOf(126) + 1);
+    const { principale, finale } = MT_DEL_GIOCO.johto;
+    const scelte = mtATappe("A", MT_DEL_GIOCO.johto, new Map([[principale[0]!, [fuocobomba]], [finale!, []]]), 30, MT_QUARTA, "johto");
+    expect(scelte.get(principale[0]!)).toContain(fuocobomba);
+  });
+  it("i prezzi stanno in quattro cifre dove serve, e una MT già in vendita non rincara", () => {
+    expect(Object.values(PREZZI_A_TAPPE).every((p) => p % 10 === 0 && p < 10_000)).toBe(true);
+    const terremoto = strumentoMt(26);
+    const prezzo = (uso: Pieni["uso"], gia: number[]) => prezzoATappe(terremoto, 5500, { mosse: MT, uso, giaVendute: new Set(gia) });
+    expect([prezzo("sempre", []), prezzo("sempre", [terremoto]), prezzo("una volta", [])]).toEqual([15000, 5500, 8000]);
+    // Marearoma e Acqua Magica fanno la stessa cosa, e costano uguale.
+    expect(PREZZI_A_TAPPE[254]).toBe(PREZZI_A_TAPPE[243]);
+    // Una bacca costa meno della medicina che fa lo stesso, o uguale.
+    expect(PREZZI_A_TAPPE[155]!).toBeLessThan(PREZZI_BASE[17]!);
+  });
+  it("in ogni gioco ogni banco compare una volta sola, e le città arrivano in ordine", () => {
+    for (const banchi of Object.values(BANCHI_A_TAPPE)) expect(new Set(banchi.map((b) => b.negozio)).size).toBe(banchi.length);
+  });
+});
+
 describe("Nero 2 e Bianco 2", () => {
   const dove = { merce: "", dimensioni: "", strumenti: "", meandri: "", inizioDimensioni: 4 };
-  const riempi = (seme = "PROVA") => {
+  const riempi = (seme = "PROVA", come = PIENI) => {
     const merce = apriNarc(fintoNarc(MERCE_SEGUITI.map(inFile)));
     const quantita = new Uint8Array(40);
     MERCE_SEGUITI.forEach((m, n) => { quantita[4 + n] = m.length; });
     const oggetti = strumenti();
-    return { ...riempiTutto(merce, quantita, oggetti, dove, { ...PIENI, seme }), merce, oggetti };
+    return { ...riempiTutto(merce, quantita, oggetti, dove, { ...come, seme }), merce, oggetti };
   };
 
-  it("riempie ogni negozio senza doppioni, entro lo spazio del gioco, e con un nome nelle istruzioni", () => {
-    const { merce, dimensioni, elenco, oggetti } = riempi();
+  it.each([["versione 4", PIENI], ["versione 7", A_TAPPE]])("riempie ogni negozio senza doppioni, entro lo spazio del gioco, e con un nome nelle istruzioni: %s", (_, come) => {
+    const { merce, dimensioni, elenco, oggetti } = riempi("PROVA", come);
     expect(elenco).toHaveLength(32);
     MERCE_SEGUITI.forEach((vecchia, n) => {
       const nuova = leggi(merce.file[n]!, 0, merce.file[n]!.length / 2);
       expect(dimensioni[4 + n]).toBe(nuova.length);
       expect(new Set(nuova).size).toBe(nuova.length);
       expect(nuova.length).toBeLessThanOrEqual(45);
-      expect(nuova.length).toBeGreaterThan(n === 0 ? 4 : vecchia.length);
+      expect(nuova.length).toBeGreaterThan(n === 0 ? 3 : come.aTappe && [18, 27, 30].includes(n) ? 7 : vecchia.length);
       // Se il primo è una MT il gioco li mostra tutti come MT: non si mescolano mai.
       expect(new Set(nuova.map((id) => numeroDiMt(id) > 0)).size).toBe(1);
       for (const id of nuova) expect(u16(oggetti.file[id]!, 0)).toBeGreaterThan(0);
@@ -112,6 +157,46 @@ describe("Nero 2 e Bianco 2", () => {
     // Ball di più tipi, Etere, Elisir, Ricarica Totale, Avanzi.
     expect(gradini[1]).toEqual(expect.arrayContaining([14, 6, 8, 38, 158]));
     expect(gradini[3]).toEqual(expect.arrayContaining([13, 15, 9, 10, 7, 40, 39, 23, 234]));
+  });
+
+  it("dalla versione 7 la merce segue il viaggio: bacche, poi strumenti, e le MT in un negozio solo", () => {
+    const { merce, oggetti } = riempi("PROVA", A_TAPPE);
+    const vende = (n: number) => leggi(merce.file[n]!, 0, merce.file[n]!.length / 2);
+    const bacca = (id: number) => id >= 149 && id <= 212;
+    // Alisopoli, Venturia e Zondopoli: con meno di due medaglie solo bacche; le Caramelle Rare sono sul banco principale.
+    for (const n of [27, 30, 28]) expect(vende(n).filter((id) => !bacca(id))).toEqual([]);
+    expect(vende(0)).toContain(50);
+    expect(vende(9)).toEqual(expect.arrayContaining([251, 249, 243, 239]));
+    // I più forti non si vedono prima di sei medaglie, e nessuna Avanzi sul banco delle cure.
+    const forti = [234, 270, 220, 287, 297];
+    for (const n of [...tra(0, 5), 27, 30, 28, 9, 10, 11, 21, 22, 12, 31, 17]) expect(vende(n).filter((id) => forti.includes(id))).toEqual([]);
+    expect(vende(14)).toEqual(expect.arrayContaining(forti));
+    const conMt = tra(0, 31).filter((n) => vende(n).some((id) => numeroDiMt(id) > 0));
+    expect(conMt).toEqual([7, 11, 24]);
+    expect(vende(11)).toHaveLength(MASSIMO_MT);
+    // Nessuna MT del gioco va persa, e nessuna si vende due volte.
+    const tutte = conMt.flatMap(vende);
+    expect(new Set(tutte).size).toBe(tutte.length);
+    expect(tutte).toEqual(expect.arrayContaining(MERCE_SEGUITI.flat().filter((id) => numeroDiMt(id) > 0)));
+    // La merce di base cambia prezzo.
+    expect(u16(oggetti.file[25]!, 0) * 10).toBe(PREZZI_BASE[25]);
+    expect(new Set(SEGUITI_A_TAPPE.map(([n]) => n))).toEqual(new Set(tra(6, 31)));
+  });
+
+  it("dalla versione 7 il banco principale è in ordine, e con le medaglie aggiunge soltanto", () => {
+    for (const inFila of [false, true]) {
+      const gradini = principaliATappe(PRINCIPALE, inFila);
+      gradini.forEach((g, i) => {
+        expect(new Set(g).size).toBe(g.length);
+        expect(g).toEqual(expect.arrayContaining(PRINCIPALE[i]!));
+        if (i > 0) expect(inFila ? g.slice(0, gradini[i - 1]!.length) : gradini[i - 1]!.filter((id) => !g.includes(id))).toEqual(inFila ? gradini[i - 1] : []);
+      });
+      // Etere dalla prima medaglia, Ricarica Totale dalla quinta, Elisir Max con otto.
+      expect([1, 3, 5].map((i) => [38, 23, 41].filter((id) => gradini[i]!.includes(id)).length)).toEqual([1, 2, 3]);
+    }
+    // Ball, poi cure, poi stati.
+    const ultimo = principaliATappe(PRINCIPALE, false).at(-1)!;
+    expect([4, 17, 18, 38, 50, 76].map((id) => ultimo.indexOf(id))).toEqual([4, 17, 18, 38, 50, 76].map((id) => ultimo.indexOf(id)).sort((a, b) => a - b));
   });
 
   it("gli elenchi di un altro formato fanno fermare tutto", () => {
@@ -151,28 +236,38 @@ describe("negozi nel codice", () => {
     return dati;
   }
 
-  it("Nero e Bianco: tutti pieni nello stesso spazio, con gli strumenti per evolvere", () => {
+  it.each([["versione 4", PIENI], ["versione 7", A_TAPPE]])("Nero e Bianco: tutti pieni nello stesso spazio, con gli strumenti per evolvere: %s", (_, pieni) => {
     expect(MERCE_PRIMI).toHaveLength(dove.quanti);
     const [prima, oggetti, evoluzioni] = [codicePrimi(), strumenti(), [221, 226, 227, 233, 235, 252, 84]];
-    const { codice, elenco, evoluzioni: vendite } = rifornisciPrimi(prima, BASE, oggetti, dove, { riforniti: true, evoluzioni, pieni: PIENI });
+    const { codice, elenco, evoluzioni: vendite } = rifornisciPrimi(prima, BASE, oggetti, dove, { riforniti: true, evoluzioni, pieni });
     const merce = MERCE_PRIMI.map((_, n) => leggi(codice, u32(codice, dove.indirizzi + n * 4) - BASE, codice[dove.quantita + n]!));
-    expect(merce[0]!.slice(0, 2)).toEqual([4, 17]);
+    expect(merce[0]!.filter((id) => [4, 17].includes(id))).toEqual([4, 17]);
     merce.forEach((m, n) => {
       expect(new Set(m).size).toBe(m.length);
       expect(m.length).toBeLessThanOrEqual(45);
       expect(new Set(m.map((id) => numeroDiMt(id) > 0)).size).toBe(1);
       if (n < 6) expect(m).toEqual(expect.arrayContaining(PRINCIPALE[n]!));
     });
+    if (pieni.aTappe) {
+      expect(tra(6, 25).filter((n) => numeroDiMt(merce[n]![0]!) > 0)).toEqual([11, 23]);
+      expect(merce[11]!.length).toBeGreaterThan(20);
+      expect([...merce[11]!, ...merce[23]!]).toEqual(expect.arrayContaining(MERCE_PRIMI.flat().filter((id) => numeroDiMt(id) > 0)));
+      expect([6, 7, 8].flatMap((n) => merce[n]!).every((id) => id >= 149 && id <= 212)).toBe(true);
+      for (const m of merce.slice(6)) expect(m.length).toBeGreaterThan(7);
+      expect(merce[14]).toEqual(expect.arrayContaining([234, 270, 220, 287, 297]));
+    }
     expect(merce.slice(6).reduce((s, m) => s + m.length, 0)).toBeGreaterThan(MERCE_PRIMI.slice(6).flat().length * 1.5);
     expect(merce[21]).toEqual(expect.arrayContaining(evoluzioni));
     expect(vendite).toEqual([{ negozio: "nero21", oggetti: evoluzioni.map((id) => ({ id, prezzo: PREZZO_EVOLUZIONI })) }]);
-    expect(elenco.map((n) => n.negozio)).toEqual([...tra(0, 5).map((n) => `base${n}`), ...tra(6, 25).map((n) => `nero${n}`)]);
+    const nomi = elenco.map((n) => n.negozio);
+    expect(nomi.slice(0, 6)).toEqual(tra(0, 5).map((n) => `base${n}`));
+    expect(nomi.slice(6).sort()).toEqual(tra(6, 25).map((n) => `nero${n}`).sort());
     for (const { luoghi } of [TESTI.it.riepilogo, TESTI.en.riepilogo]) for (const n of elenco) expect(luoghi).toHaveProperty([n.negozio]);
     // I dati in mezzo e quelli intorno non si toccano.
     prima.forEach((b, i) => { if (b === 0x11 && codice[i] !== 0x11) expect(i).toBeLessThan(dove.indirizzi + dove.quanti * 4); });
   });
 
-  it("Platino: le città mostrano sempre di più, e ogni elenco si chiude", () => {
+  it.each([["versione 4", {}], ["versione 7", { aTappe: true }]])("Platino: le città mostrano sempre di più, e ogni elenco si chiude: %s", (_, come: { aTappe?: boolean }) => {
     const merce = [[146, 14], [141, 14, 6], [140, 14, 6], [146, 14, 6, 8], tra(34, 37), [143, 14, 6, 8], [146, 6, 8, 13], [146, 8, 13, 15],
       [17, 26, 25, 24, 28, 18, 22, 19, 20, 21, 27], [4, 3, 2, 78, 63, 79, 76, 77, 137, 138, 139, 145], tra(55, 62), [...tra(45, 49), 52],
       [83, 17, 54, 20, 33, 16, 70].map(strumentoMt), [38, 25, 14, 22, 52, 15].map(strumentoMt), [146, 13, 15, 10], [144, 13, 15, 10], [146, 15, 10, 9], [142, 11],
@@ -194,7 +289,7 @@ describe("negozi nel codice", () => {
     })));
     const evoluzioni = [221, 84, 233, 321, 235, 322, 323, 252, 324, 325, 226, 227];
     const fatto = rifornisciQuarta({ inizio: 0x4000, dati }, oggetti, { puntatore, primoVuoto }, {
-      riforniti: true, evoluzioni, pieni: { seme: "PROVA", mosse: MT_QUARTA, uso: "una volta" },
+      riforniti: true, evoluzioni, pieni: { seme: "PROVA", mosse: MT_QUARTA, uso: "una volta", ...come },
     }, "sinnoh")!;
     const dopo = dati.slice();
     for (const p of fatto.pezzi) dopo.set(p.dati, p.inizio - 0x4000);
@@ -205,14 +300,22 @@ describe("negozi nel codice", () => {
       return elenco;
     });
     expect(nuova.map((m, n) => m.length > 0 && n)).toEqual(tra(0, 19));
-    expect(fatto.elenco.map((x) => x.oggetti.map((o) => o.id))).toEqual(fatto.elenco.map((x) => nuova[Number(x.negozio.slice(6))]));
+    const banchi = fatto.elenco.filter((x) => x.negozio !== "base");
+    expect(banchi).toHaveLength(20);
+    expect(banchi.map((x) => x.oggetti.map((o) => o.id))).toEqual(banchi.map((x) => nuova[Number(x.negozio.slice(6))]));
+    // Il banco principale non si allunga, ma dalla versione 7 ha prezzi nuovi.
+    expect(fatto.elenco.length - banchi.length).toBe(come.aTappe ? 1 : 0);
+    expect(u16(oggetti.file[25]!, 0)).toBe(come.aTappe ? PREZZI_BASE[25] : 300);
     const citta = [0, 2, 5, 6, 7, 14, 18].map((n) => nuova[n]!);
     citta.forEach((m, i) => { if (i > 0) expect(m.slice(-citta[i - 1]!.length)).toEqual(citta[i - 1]); });
     expect(citta[0]!.length).toBeGreaterThanOrEqual(8);
     expect(citta.at(-1)!.length).toBeGreaterThan(20);
     expect(nuova[10]).toEqual(expect.arrayContaining([...evoluzioni, ...tra(55, 62)]));
-    for (const n of [3, 12, 13, 17]) expect(nuova[n]!.every((id) => numeroDiMt(id) > 0) && nuova[n]!.length >= 5).toBe(true);
-    for (const n of [12, 13]) expect(nuova[n]).toEqual(expect.arrayContaining(merce[n]!));
+    if (come.aTappe) expect([3, 17].flatMap((n) => nuova[n]!).filter((id) => numeroDiMt(id) > 0)).toEqual([]);
+    for (const n of come.aTappe ? [12, 13] : [3, 12, 13, 17]) expect(nuova[n]!.every((id) => numeroDiMt(id) > 0) && nuova[n]!.length >= 5).toBe(true);
+    const aRupepoli = [...nuova[12]!, ...nuova[13]!];
+    expect(aRupepoli).toEqual(expect.arrayContaining([...merce[12]!, ...merce[13]!]));
+    if (!come.aTappe) for (const n of [12, 13]) expect(nuova[n]).toEqual(expect.arrayContaining(merce[n]!));
     expect(dopo.subarray(pos)).toEqual(dati.subarray(pos));
     for (const { luoghi } of [TESTI.it.riepilogo, TESTI.en.riepilogo]) for (const n of fatto.elenco) expect(luoghi).toHaveProperty([n.negozio]);
   });

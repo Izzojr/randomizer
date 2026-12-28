@@ -11,7 +11,9 @@ export const LIVELLI_LOTTE: readonly LivelloLotte[] = [0, 1, 2, 3, 4];
 export const LEGGENDARI_SCELTE = ["auto", "si", "no"] as const;
 export const VARIAZIONI_LIVELLI = [-10, 0, 10, 20, 30, 40, 50] as const;
 /** Pokémon in più per gli allenatori. "auto" dipende dalle Lotte. L'ordine conta: è nel codice. */
-export const AGGIUNTE_SCELTE = ["auto", "nessuno", "uno", "due", "crescente"] as const;
+/** Le ultime due esistono dalla versione 7. */
+export const AGGIUNTE_SCELTE = ["auto", "nessuno", "uno", "due", "crescente", "sorpresa", "piene"] as const;
+const AGGIUNTE_DA_7 = 5;
 /** L'ordine conta: è nel codice. Con "scelti" valgono i numeri in `starterScelti`. */
 export const STARTER_SCELTE = ["originali", "equilibrati", "sorpresa", "scelti"] as const;
 /** "auto": riforniti solo con le Lotte Hardcore. L'ordine conta: è nel codice. */
@@ -21,6 +23,9 @@ export const negoziRiforniti = (o: Pick<Opzioni, "negozi" | "lotte">) => o.negoz
 /** L'interruttore torna "auto" quando è come lo vuole la difficoltà, così i codici restano quelli di sempre. */
 export const negoziDa = (accesi: boolean, lotte: number): Opzioni["negozi"] => (
   accesi === (lotte === 4) ? "auto" : accesi ? "riforniti" : "originali");
+/** Soldi vinti lottando: l'ordine conta, è nel codice. Dalla versione 7; con "normali" il codice non ne parla. */
+export const PREMI_SCELTE = ["normali", "alti", "doppi", "tripli"] as const;
+export const VOLTE_PREMI: Readonly<Record<(typeof PREMI_SCELTE)[number], number>> = { normali: 1, alti: 1.5, doppi: 2, tripli: 3 };
 export const ESPERIENZA_SCELTE = ["normale", "veloce", "velocissima"] as const;
 
 /**
@@ -56,6 +61,8 @@ export interface Opzioni {
   livelli: (typeof VARIAZIONI_LIVELLI)[number];
   esperienza: (typeof ESPERIENZA_SCELTE)[number];
   negozi: (typeof NEGOZI_SCELTE)[number];
+  /** Quanto pagano gli allenatori sconfitti. */
+  premi: (typeof PREMI_SCELTE)[number];
   /** Un Pokémon in regalo ogni due palestre. */
   regali: boolean;
   starter: (typeof STARTER_SCELTE)[number];
@@ -75,11 +82,13 @@ export interface Opzioni {
  * prima (lo controlla `test/motore.test.ts`). 1: la prima; 2: la prima con le regole di "un solo tipo"; 3: avversari
  * che ragionano, squadre con mosse più furbe, selvatici più vari; 4: gli stessi Pokémon della 3, con tutti i negozi pieni; 5: come la 4,
  * ma chi all'inizio ha una mossa traditrice (Autodistruzione, Ira di Drago…) cede il posto a un altro; 6: prime zone più
- * diverse tra una partita e l'altra, in Hardcore allenatori normali meno innocui e un terzo Pokémon al rivale.
+ * diverse tra una partita e l'altra, in Hardcore allenatori normali meno innocui e un terzo Pokémon al rivale; 7: boss più duri in
+ * Difficile e soprattutto in Hardcore, ognuno con la sua forza voluta, e negozi riforniti che
+ * seguono il viaggio, con un negozio di sole MT.
  */
-export const MOTORE = 6;
+export const MOTORE = 7;
 /** Le versioni che la pagina sa ancora rifare identiche: per la sfida "un solo tipo" la prima non c'è più. */
-const VERSIONI: Record<"libera" | "tema", readonly number[]> = { libera: [1, 3, 4, 5, MOTORE], tema: [2, 3, 4, 5, MOTORE] };
+const VERSIONI: Record<"libera" | "tema", readonly number[]> = { libera: [1, 3, 4, 5, 6, MOTORE], tema: [2, 3, 4, 5, 6, MOTORE] };
 
 export const PREDEFINITE: Omit<Opzioni, "seme"> = {
   percorsi: 3,
@@ -90,6 +99,7 @@ export const PREDEFINITE: Omit<Opzioni, "seme"> = {
   livelli: 0,
   esperienza: "normale",
   negozi: "auto",
+  premi: "normali",
   regali: false,
   starter: "originali",
   starterScelti: [],
@@ -158,6 +168,7 @@ export function codiceDa(o: Opzioni): string {
     // Senza novità il codice resta quello di sempre.
     ...(o.extra.length > 0 ? [`C${NOMI_EXTRA.filter((e) => o.extra.includes(e)).map((e) => EXTRA[e]).join("")}`] : []),
     ...(o.tema !== null ? [`T${o.tema}`] : []),
+    ...(o.premi !== "normali" ? [`D${PREMI_SCELTE.indexOf(o.premi)}`] : []),
     ...(o.versione > 1 ? [`V${o.versione}`] : []),
     o.seme,
   ].join(".");
@@ -165,11 +176,12 @@ export function codiceDa(o: Opzioni): string {
 
 /** Nei codici più vecchi mancano "A", "N", "R" e "S": valgono come automatico, automatico, nessuno e originali. */
 export function opzioniDa(codice: string): Opzioni | null {
-  const m = /^P([1-6])\.L([0-4])\.E([01])\.G([0-2])\.W(-10|0|10|20|30|40|50)\.X([0-2])(?:\.A([0-4]))?(?:\.N([0-2]))?(?:\.R([01]))?(?:\.S([0-2]|3-\d{1,3}-\d{1,3}-\d{1,3}))?(?:\.C([A-Z]{1,26}))?(?:\.T(\d{1,2}))?(?:\.V\d{1,3})?\.([A-Za-z0-9]{1,20})$/
+  const m = /^P([1-6])\.L([0-4])\.E([01])\.G([0-2])\.W(-10|0|10|20|30|40|50)\.X([0-2])(?:\.A([0-6]))?(?:\.N([0-2]))?(?:\.R([01]))?(?:\.S([0-2]|3-\d{1,3}-\d{1,3}-\d{1,3}))?(?:\.C([A-Z]{1,26}))?(?:\.T(\d{1,2}))?(?:\.D([1-3]))?(?:\.V\d{1,3})?\.([A-Za-z0-9]{1,20})$/
     .exec(codice.trim());
   if (!m) return null;
   const [starter, ...scelti] = (m[10] ?? "0").split("-").map(Number);
   if (scelti.some((id) => id < 1 || id > ULTIMA_SPECIE) || new Set(scelti).size !== scelti.length) return null;
+  if ((Number(m[7] ?? 0) >= AGGIUNTE_DA_7 || m[13] !== undefined) && motoreDi(codice) < 7) return null;
   const extra = NOMI_EXTRA.filter((e) => m[11]?.includes(EXTRA[e]));
   const tema = m[12] === undefined ? null : Number(m[12]);
   // Una lettera sconosciuta viene da una versione più nuova della pagina.
@@ -183,12 +195,13 @@ export function opzioniDa(codice: string): Opzioni | null {
     esperienza: ESPERIENZA_SCELTE[Number(m[6])]!,
     aggiunte: AGGIUNTE_SCELTE[Number(m[7] ?? 0)]!,
     negozi: NEGOZI_SCELTE[Number(m[8] ?? 0)]!,
+    premi: PREMI_SCELTE[Number(m[13] ?? 0)]!,
     regali: m[9] === "1",
     starter: STARTER_SCELTE[starter!]!,
     starterScelti: scelti,
     extra,
     tema,
     versione: motoreDi(codice),
-    seme: m[13]!,
+    seme: m[14]!,
   };
 }

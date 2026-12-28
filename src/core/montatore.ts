@@ -38,6 +38,11 @@ export class Montatore {
   scrivi(r: number, base: number, distanza = 0) { return this.parola(0x6000 | distanza << 4 | base << 3 | r); }
   dallaPila(r: number, distanza: number) { return this.parola(0x9800 | r << 8 | distanza >> 2); }
   sullaPila(r: number, distanza: number) { return this.parola(0x9000 | r << 8 | distanza >> 2); }
+  moltiplica(a: number, b: number) { return this.parola(0x4340 | b << 3 | a); }
+  /** Posto in più sulla pila, in byte, e l'indirizzo di un suo punto. */
+  allargaPila(byte: number) { return this.parola(0xb080 | byte >> 2); }
+  restringiPila(byte: number) { return this.parola(0xb000 | byte >> 2); }
+  indirizzoPila(r: number, distanza: number) { return this.parola(0xa800 | r << 8 | distanza >> 2); }
   /** Mette da parte i registri indicati (r0-r7) e, se serve, il punto di ritorno. */
   daParte(registri: number[], ritorno = true) { return this.parola(registri.reduce((x, r) => x | 1 << r, ritorno ? 0xb500 : 0xb400)); }
   /** Li riprende; con `ritorna` la funzione finisce qui. */

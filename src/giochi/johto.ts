@@ -40,6 +40,17 @@ const LIMITI: LimitiSquadre = {
   ],
   fissi: [],
   temi: TEMI,
+  // Capopalestra, rivincita e allievi: prima Johto, poi Kanto. La palestra di Jasmine non ha allievi; quella di Blu è mista.
+  palestre: [
+    [
+      [VALERIO, 712, 50, 29], [RAFFAELLO, 713, 67, 68, 69, 10], [CHIARA, 714, 5, 70, 71, 22], [ANGELO, 715, 493, 494, 89, 46],
+      [FURIO, 718, 156, 157, 159, 251], [JASMINE, 717], [ALFREDO, 716, ...tra(480, 484)], [SANDRA, 719, 110, 111, 112, 117, 119],
+    ],
+    [
+      [BROCK, 720, 308, 685], [MISTY, 721, 676, 677, 678, 297, 298], [SURGE, 722, 396, 232, 337], [ERIKA, 723, 336, 326, 356, 346],
+      [NINA, 724, 83, 84, 183, 136], [SABRINA, 725, 368, 369, 230, 415], [BLAINE, 726, ...tra(689, 694)],
+    ],
+  ],
   rivali: [1, 2, 3, ...tra(263, 272), ...tra(285, 289), ...tra(489, 491), ...tra(495, 497), ...tra(735, 737)],
 };
 
@@ -65,14 +76,14 @@ const LUOGHI = {
   lega: [[67], [70], [43, 44, 46, 48], [...tra(30, 37), 84], [104], [132], [103], [110, 134, 135]],
 };
 const JOHTO: readonly Tappa[] = [
-  { nome: "Valerio", boss: [[VALERIO]], luoghi: LUOGHI.violapoli },
-  { nome: "Raffaello", boss: [[RAFFAELLO]], altri: [ROCKET.protonPozzo], luoghi: LUOGHI.azalina },
-  { nome: "Chiara", boss: [[CHIARA]], luoghi: LUOGHI.fiordoropoli },
-  { nome: "Angelo", boss: [[ANGELO]], luoghi: LUOGHI.amarantopoli },
-  { nome: "Furio", boss: [[FURIO]], luoghi: LUOGHI.fiorlisopoli },
-  { nome: "Jasmine", boss: [[JASMINE]], luoghi: LUOGHI.olivinopoli },
-  { nome: "Alfredo", boss: [[ALFREDO]], altri: [ROCKET.petrelBase, ROCKET.arianaBase], luoghi: LUOGHI.mogania },
-  { nome: "Sandra", boss: [[SANDRA]], altri: [ROCKET.protonTorre, ROCKET.petrelTorre, ROCKET.arianaTorre, ROCKET.archer], luoghi: LUOGHI.ebanopoli },
+  { nome: "Valerio", boss: [[VALERIO]], luoghi: LUOGHI.violapoli, hardcore: -0.7 },
+  { nome: "Raffaello", boss: [[RAFFAELLO]], altri: [ROCKET.protonPozzo], luoghi: LUOGHI.azalina, hardcore: -2.1 },
+  { nome: "Chiara", boss: [[CHIARA]], luoghi: LUOGHI.fiordoropoli, hardcore: -1.2 },
+  { nome: "Angelo", boss: [[ANGELO]], luoghi: LUOGHI.amarantopoli, hardcore: -1.8 },
+  { nome: "Furio", boss: [[FURIO]], luoghi: LUOGHI.fiorlisopoli, hardcore: -3.5 },
+  { nome: "Jasmine", boss: [[JASMINE]], luoghi: LUOGHI.olivinopoli, hardcore: -2.4 },
+  { nome: "Alfredo", boss: [[ALFREDO]], altri: [ROCKET.petrelBase, ROCKET.arianaBase], luoghi: LUOGHI.mogania, hardcore: -2.7 },
+  { nome: "Sandra", boss: [[SANDRA]], altri: [ROCKET.protonTorre, ROCKET.petrelTorre, ROCKET.arianaTorre, ROCKET.archer], luoghi: LUOGHI.ebanopoli, hardcore: -3.4 },
   { nome: "Superquattro", boss: [[PINO], [KOGA], [BRUNO], [KAREN]], luoghi: LUOGHI.lega, finale: "compagno", lega: true },
   { nome: "Lance", boss: [[LANCE]], luoghi: [], finale: "asso", culmine: true, lega: true },
 ];

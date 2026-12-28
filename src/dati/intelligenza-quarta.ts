@@ -6,7 +6,7 @@ import { ErroreRom } from "../core/errori.ts";
 import type { Rom } from "../core/nds.ts";
 import { cambiaOverlay, voceOverlay } from "../core/overlay.ts";
 import type { Pezzo } from "../core/patch.ts";
-import { cambiQuarta } from "./cambi.ts";
+import { cambiQuarta, cambiRagionatiQuarta } from "./cambi.ts";
 import { applica } from "./comodita.ts";
 import { assemblaBlocchi, assemblaParole, distribuisci, type Voce } from "./script.ts";
 import {
@@ -151,26 +151,31 @@ export function correggiScript(codice: Byte, ragionamento: readonly Voce[] | nul
 
 /** Lo script da solo occupa più di 40 KB: gli overlay più piccoli si saltano. */
 const MINIMO = 0xa000;
-/** Cerca lo script negli overlay, perché il numero cambia da un gioco all'altro. Null se non c'è o se non entra più al suo posto. */
+/**
+ * Cerca lo script negli overlay, perché il numero cambia da un gioco all'altro. Null se non c'è o se non entra più al suo posto.
+ * `riscriviCambi`: anche la decisione nuova su quando ritirarsi, dalla versione 7.
+ */
 export async function correggiIntelligenzaQuarta(
-  rom: Rom, ragionamento: readonly Voce[] | null = null,
-): Promise<{ id: number; dati: Byte; voce: Pezzo; ragiona: boolean; cambi: boolean } | null> {
+  rom: Rom, ragionamento: readonly Voce[] | null = null, riscriviCambi = false,
+): Promise<{ id: number; dati: Byte; voce: Pezzo; ragiona: boolean; cambi: boolean; cambiRagionati: boolean } | null> {
   const quanti = u32(rom.intestazione, 0x54) >> 5;
   for (let numero = 0; numero < quanti; numero++) {
     try {
       const { voce } = await voceOverlay(rom, numero);
       if (u32(voce, 8) < MINIMO) continue;
       let fatta: ReturnType<typeof correggiScript> = null;
-      let cambi = false;
+      let [cambi, cambiRagionati] = [false, false];
       const fatto = await cambiaOverlay(rom, numero, (codice) => {
         fatta = correggiScript(codice, ragionamento);
         if (!fatta || !ragionamento) return fatta?.codice ?? null;
-        const ritocchi = cambiQuarta(fatta.codice);
+        const nuovi = riscriviCambi ? cambiRagionatiQuarta(fatta.codice) : null;
+        cambiRagionati = nuovi !== null;
+        const ritocchi = nuovi ?? cambiQuarta(fatta.codice);
         cambi = ritocchi !== null;
         return applica(fatta.codice, ritocchi ?? []);
       });
       const { ragiona } = fatta ?? { ragiona: null };
-      if (fatto && ragiona !== null) return { ...fatto, ragiona, cambi };
+      if (fatto && ragiona !== null) return { ...fatto, ragiona, cambi, cambiRagionati };
     } catch (e) {
       if (!(e instanceof ErroreRom)) throw e;
     }

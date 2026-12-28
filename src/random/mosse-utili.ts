@@ -121,11 +121,14 @@ export function fileDellaForma(specie: number, forma: number, statistiche: Narc,
 /**
  * Gli allenatori senza mosse scritte usano quelle che la specie impara salendo di livello: si scrivono quelle del gioco
  * originale, così gli avversari restano esattamente gli stessi anche se i Pokémon di chi gioca imparano altro.
+ * `quali`: solo le squadre scritte in quel formato.
  */
-export function fermaAvversari(record: Narc, squadre: Narc, mosseApprese: Narc, fileDi: (specie: number, forma: number) => number): void {
+export function fermaAvversari(
+  record: Narc, squadre: Narc, mosseApprese: Narc, fileDi: (specie: number, forma: number) => number, quali?: number,
+): void {
   record.file.forEach((scheda, id) => {
     const squadra = squadre.file[id];
-    if (!squadra || scheda.length === 0 || scheda[0]! & CON_MOSSE) return;
+    if (!squadra || scheda.length === 0 || scheda[0]! & CON_MOSSE || (quali !== undefined && scheda[0] !== quali)) return;
     const posti = postiSquadra(scheda, squadra);
     if (posti.length === 0) return;
     squadre.file[id] = conMosse(squadra, scheda[0]!, posti.map((p) => (

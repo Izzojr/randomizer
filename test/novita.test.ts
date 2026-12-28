@@ -44,11 +44,11 @@ const metti = (d: Uint8Array, pos: number, testo: string) => d.set(esadecimale(t
 
 describe("codice da condividere", () => {
   it("resta quello di sempre senza novità, e con le novità si rilegge uguale", () => {
-    expect(codiceDa(opzioni({}))).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.V6.NOVITA");
+    expect(codiceDa(opzioni({}))).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.V7.NOVITA");
     // Un codice già condiviso si riscrive com'era.
     for (const c of ["P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.NOVITA", "P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CMIO.T10.V2.NOVITA"]) expect(codiceDa(opzioniDa(c)!)).toBe(c);
     const con = opzioni({ extra: ["mn", "testi", "oggetti"], tema: 10 });
-    expect(codiceDa(con)).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CMIO.T10.V6.NOVITA");
+    expect(codiceDa(con)).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CMIO.T10.V7.NOVITA");
     expect(opzioniDa(codiceDa(con))).toEqual(con);
     for (const e of NOMI_EXTRA) expect(opzioniDa(codiceDa(opzioni({ extra: [e] })))?.extra).toEqual([e]);
     expect(opzioniDa(codiceDa(opzioni({ extra: [...NOMI_EXTRA], tema: 0, starter: "scelti", starterScelti: [1, 4, 7] })))?.extra).toEqual(NOMI_EXTRA);
@@ -623,6 +623,17 @@ describe("sfida: un solo tipo", () => {
     expect(Math.min(...quanti)).toBeGreaterThan(3);
     expect(Math.max(...quanti)).toBeLessThanOrEqual(14);
     expect(ritmo("S1", 10, true).vuote.size).toBe(0); // sfida Acqua, dove si può nuotare
+  });
+
+  it("dalla versione 7 i Pokémon più ambiti arrivano dopo quelli comuni", () => {
+    const ambite = { ...famiglie, speciali: new Set([1, 3, 5, 7, 9, 11, 13, 15, 17, 19]) } as unknown as Famiglie;
+    const primi = (conCura: boolean) => Array.from({ length: 30 }, (_, s) => {
+      const r = preparaRitmo(9, viaggio, finte.slice(1), ambite, () => false, casuale(`S${s}`, "prova"), conCura);
+      r.entra(0, 5);
+      return [...ambite.speciali].filter((id) => r.arrivata(finte[id]!)).length;
+    }).reduce((x, y) => x + y);
+    expect(primi(false)).toBeGreaterThan(0);
+    expect(primi(true)).toBe(0);
   });
 
   it("le famiglie arrivano un po' alla volta, solo al livello giusto, e alla fine ci sono tutte", () => {

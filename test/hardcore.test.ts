@@ -12,6 +12,7 @@ import { generaRom } from "../src/random/genera.ts";
 import { curva, curvaSelvatici, livelloAllenatore } from "../src/random/livelli.ts";
 import { grandezza, mosseHardcore, REGOLE, regolePer, type Regole } from "../src/random/strategia.ts";
 import { generaLotte } from "../src/random/lotte.ts";
+import { fragilita } from "../src/random/studiate.ts";
 import { codiceDa, DIFFICOLTA, opzioniDa, PREDEFINITE, type Opzioni, VARIAZIONI_LIVELLI } from "../src/random/opzioni.ts";
 import { generaPercorsi } from "../src/random/percorsi.ts";
 import { testoRiepilogo } from "../src/random/riepilogo.ts";
@@ -143,6 +144,88 @@ describe("Hardcore", () => {
     for (const versione of [1, 5]) for (const lotte of [3, 4]) {
       expect(regolePer({ lotte, versione, extra: ["mosse"] })).toBe(regolePer({ lotte, versione }));
     }
+  });
+
+  it("dalla versione 7 i boss sono più duri, la Lega resta com'era e senza le mosse più utili c'è un po' di respiro", () => {
+    for (const lotte of [3, 4]) {
+      const [prima, adesso] = [6, 7].map((versione) => regolePer({ lotte, versione, extra: ["mosse"] })!) as [Regole, Regole];
+      // In Hardcore gli obiettivi non si possono confrontare: dalla 7 la stima conta anche forza media e debolezze in comune.
+      const media = (r: Regole) => r.obiettivi.reduce((t, x) => t + x, 0) / r.obiettivi.length;
+      if (lotte === 3) expect(media(adesso)).toBeLessThan(media(prima));
+      else expect(adesso).toMatchObject({ compagniPari: true, coperturaInPiu: true, cureInPiu: 2, cambiaPalestre: true });
+      for (const cosa of ["obiettiviLega", "cureLega", "cureCampione", "curva"] as const) expect(adesso[cosa]).toEqual(prima[cosa]);
+    }
+    const [senza, con] = [[], ["mosse"]].map((extra) => regolePer({ lotte: 4, versione: 7, extra })!) as [Regole, Regole];
+    expect(senza.respiro).toBeGreaterThan(0);
+    expect({ ...senza, respiro: undefined }).toEqual({ ...con, respiro: undefined });
+    for (const lotte of [0, 1, 2]) expect(regolePer({ lotte, versione: 7 })).toBe(regolePer({ lotte, versione: 6 }));
+  });
+
+  it("una squadra regge di più se è forte e se i suoi Pokémon non soffrono tutti lo stesso attacco", () => {
+    const finta = (forza: number, tipi: (typeof TIPI)[number][]) => {
+      const sue = tipi.map((t) => ({ forza, tipi: [tipo(t), tipo(t)] })) as unknown as Parameters<typeof fragilita>[1];
+      return fragilita(sue.map((_, specie) => ({ specie, livello: 60 })), sue);
+    };
+    const uguali = Array.from({ length: 6 }, () => "fuoco" as const), varia = ["fuoco", "acqua", "erba", "elettro", "acciaio", "buio"] as const;
+    expect(finta(540, [...varia])).toBeLessThan(finta(540, uguali));
+    expect(finta(580, uguali)).toBeLessThan(finta(500, uguali));
+  });
+
+  describe("il rivale dalla versione 7", () => {
+    // La stessa persona in sei lotte, sempre più in alto: la quarta è in coppia e lì porta pochi Pokémon.
+    const STARTER = [498, 498, 499, 499, 500, 500, 500], LIVELLI = [8, 16, 24, 30, 36, 45, 57];
+    const COMPAGNI = [[23], [23], [23, 44], [44], [23, 44, 70], [44, 70, 90], [23, 44, 70, 90]];
+    // Nei dati finti gli starter non si evolvono: qui sì, come nel gioco.
+    const evo = evoluzioni();
+    [[498, 17], [499, 36]].forEach(([da, livello]) => [4, livello!, da! + 1].forEach((x, k) => scriviU16(evo[da!]!, k * 2, x)));
+    const conStarter = leggiSpecie(narc(statistiche()), narc(evo));
+    const viaggio = (versione: number, seme: string) => {
+      const fatte = STARTER.map((starter, i) => {
+        const specieSue = [...COMPAGNI[i]!, starter];
+        const [scheda, squadra] = [new Uint8Array(20), new Uint8Array(specieSue.length * passo(0))];
+        [scheda[1], scheda[3]] = [145, specieSue.length];
+        specieSue.forEach((x, k) => { squadra[k * passo(0) + 2] = LIVELLI[i]!; scriviU16(squadra, k * passo(0) + 4, x); });
+        return { scheda, squadra };
+      });
+      const record = narc([new Uint8Array(20), ...fatte.map((x) => x.scheda), new Uint8Array(20).fill(6, 3, 4)]);
+      const boss = new Uint8Array(6 * passo(0));
+      for (let k = 0; k < 6; k++) { boss[k * passo(0) + 2] = 60; scriviU16(boss, k * passo(0) + 4, 100 + k); }
+      const squadre = narc([new Uint8Array(8), ...fatte.map((x) => x.squadra), boss]);
+      generaLotte(record, squadre, conStarter, opzioni({ versione, seme }), {
+        mosse, limiti: { primeLotte: [1], insieme: [4], boss: [8], fissi: [] },
+        appuntamenti: new Map([[8, { tappa: 7 }]]),
+        // Un giocatore finto per cui ogni squadra è troppo facile, ma alcune meno di altre.
+        sfidanti: () => (squadra) => 20 + (squadra.reduce((t, x, i) => t + JSON.stringify(x).length * (i + 3), 0) % 97) / 10,
+      });
+      return LIVELLI.map((_, i) => {
+        const [scheda, squadra] = [record.file[i + 1]!, squadre.file[i + 1]!];
+        const pos = postiSquadra(scheda, squadra);
+        return { specie: pos.map((x) => u16(squadra, x + 4)), livelli: pos.map((x) => squadra[x + 2]!), cure: u16(scheda, 4) };
+      });
+    };
+    const famiglia = analizzaFamiglie(conStarter).famiglia;
+    const semi = Array.from({ length: 12 }, (_, i) => `RIVALE${i}`);
+
+    it("tiene sempre lo starter e il compagno di spicco, ma ogni tanto cambia gli altri", () => {
+      let cambiati = 0;
+      for (const seme of semi) {
+        const importanti = viaggio(7, seme).filter((_, i) => LIVELLI[i]! >= 14 && i !== 3).map((x) => x.specie.map((s) => famiglia[s]!));
+        for (const f of importanti) expect(new Set(f).size).toBe(f.length);
+        const sempre = importanti.reduce((x, y) => x.filter((s) => y.includes(s)));
+        expect(sempre.length, `${seme}: ${JSON.stringify(importanti)}`).toBeGreaterThanOrEqual(2);
+        for (let i = 1; i < importanti.length; i++) cambiati += importanti[i - 1]!.filter((s) => !importanti[i]!.includes(s)).length;
+      }
+      expect(cambiati).toBeGreaterThan(semi.length);
+    });
+
+    it("si prepara come un boss, tranne all'inizio e nelle lotte in coppia", () => {
+      const [prima, adesso] = [6, 7].map((versione) => viaggio(versione, "RIVALE0"));
+      expect(adesso![0]).toEqual(prima![0]);
+      expect(prima!.map((x) => x.cure)).toEqual(LIVELLI.map(() => 0));
+      expect(adesso!.map((x) => x.cure > 0)).toEqual([false, true, true, false, true, true, true]);
+      expect(adesso!.map((x) => x.specie.length)).toEqual([2, 4, 5, 3, 6, 6, 6]);
+      for (const i of [1, 2, 4, 5, 6]) expect(Math.max(...adesso![i]!.livelli) - Math.min(...adesso![i]!.livelli)).toBeLessThanOrEqual(2);
+    });
   });
 
   it("squadre piene per i boss, limitate nelle lotte in più persone", () => {

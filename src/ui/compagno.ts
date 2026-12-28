@@ -6,7 +6,7 @@ import type { Atlante, Luogo } from "../random/atlante.ts";
 import { chiaveDi, LUNGHEZZA_NOME, type Cattura, type Origine, type Partita, type Stato } from "./partite.ts";
 
 /** Il prossimo boss e il suo Pokémon più forte: nella Nuzlocke è il livello massimo. Null se non ne restano. */
-export function prossimoBoss(p: Pick<Partita, "tappa">, a: Atlante): { tappa: number; nome: string; livello: number } | null {
+export function prossimoBoss(p: Pick<Partita, "tappa">, a: Atlante): { tappa: number; nome: string; livello: number; tipo?: number } | null {
   const da = a.tappe.findIndex((t) => t.nome === p.tappa) + 1;
   const tappa = a.tappe.findIndex((t, i) => i >= da && t.livello > 0);
   return tappa < 0 ? null : { tappa, ...a.tappe[tappa]! };

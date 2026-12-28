@@ -20,8 +20,13 @@ describe("guida", () => {
   });
   it.each(["it", "en"] as const)("%s: voci, esempi e nomi citati esistono", (lingua) => {
     const { manuale, ...resto } = TESTI[lingua];
+    const italiano = TESTI.it;
     expect(Object.keys(manuale.voci).sort()).toEqual(Object.keys(VOCI).sort());
     expect(Object.keys(manuale.esempi).sort()).toEqual(Object.entries(VOCI).filter(([, v]) => v.esempio).map(([nome]) => nome).sort());
+    for (const parte of ["voci", "esempi"] as const) {
+      expect(tutti(manuale[parte]).map((x) => x.split("\n").length)).toEqual(tutti(italiano.manuale[parte]).map((x) => x.split("\n").length));
+    }
+    expect(tutti(resto.differenze).map((x) => x.split("\n").length)).toEqual(tutti(italiano.differenze).map((x) => x.split("\n").length));
     const altrove = tutti(resto).concat(tutti(manuale.esempi)).join("\n").toLowerCase();
     for (const testo of tutti(manuale.voci)) {
       for (const [, citato] of testo.matchAll(/“([^”]+)”/g)) expect(altrove, citato).toContain(citato!.toLowerCase());

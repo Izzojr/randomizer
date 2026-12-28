@@ -13,24 +13,24 @@ export const PREZZI: Readonly<Record<number, number>> = {
   221: 2100, 226: 2100, 227: 2100, 233: 2100, 252: 2100,
 };
 
-const tra = (da: number, a: number) => Array.from({ length: a - da + 1 }, (_, i) => da + i);
-const tutti = (id: readonly number[], prezzo: number) => Object.fromEntries(id.map((x) => [x, prezzo]));
+export const tra = (da: number, a: number) => Array.from({ length: a - da + 1 }, (_, i) => da + i);
+export const tutti = (id: readonly number[], prezzo: number) => Object.fromEntries(id.map((x) => [x, prezzo]));
 
 /** Baccaliegia, Baccastagna, Baccapesca, Baccafrago, Baccaperina e Baccaki: una cura l'una. */
-const STATI = [...tra(149, 153), 156];
+export const STATI = [...tra(149, 153), 156];
 /** Bacche che dimezzano un colpo superefficace, una per tipo. */
 export const RESISTENZE = tra(184, 200);
 /** Bacche che danno una spinta quando restano pochi PS. */
-const SPINTE = tra(201, 205);
+export const SPINTE = tra(201, 205);
 /** Tolgono punti base e rendono più affezionati. */
-const DOLCI = tra(169, 174);
+export const DOLCI = tra(169, 174);
 /** Un tipo di attacco l'uno. Manca Metalcoperta, che serve per evolvere. */
-const RINFORZI = [251, 249, 243, 239, 242, 246, 241, 245, 237, 244, 248, 222, 238, 247, 250, 240];
-const BIJOU = tra(548, 564);
-const SCELTA = [220, 287, 297];
-const ROCCE_DEL_CLIMA = tra(282, 285);
+export const RINFORZI = [251, 249, 243, 239, 242, 246, 241, 245, 237, 244, 248, 222, 238, 247, 250, 240];
+export const BIJOU = tra(548, 564);
+export const SCELTA = [220, 287, 297];
+export const ROCCE_DEL_CLIMA = tra(282, 285);
 export const PIETRE = [82, 83, 84, 85, 80, 81];
-const PIETRE_TARDE = [107, 108, 109];
+export const PIETRE_TARDE = [107, 108, 109];
 const BALL = [14, 6, 8, 13, 15, 10, 9, 11, 7];
 
 /** Prezzi in tutti i negozi. Chi non è qui costa quanto prima. Rivendendo si prende la metà: nessuno fa guadagnare. */
@@ -76,7 +76,7 @@ export type Mondo = "unima" | "sinnoh" | "johto";
  * MT che non si vendono: quelle dei capipalestra, che perderebbero il gusto, e a Unima quelle che si ricevono parlando
  * con qualcuno, perché nella borsa ne entra una sola per tipo. Da `res/field/scripts` di pokebw2 e dai testi dei giochi.
  */
-const REGALATE: Readonly<Record<Mondo, readonly number[]>> = {
+export const REGALATE: Readonly<Record<Mondo, readonly number[]>> = {
   unima: [83, 9, 67, 76, 72, 78, 62, 79, 82, 55, 8, 18, 19, 21, 24, 27, 40, 54, 57, 59, 70, 86, 89, 95],
   sinnoh: [76, 86, 60, 55, 65, 91, 72, 57],
   johto: [51, 89, 45, 30, 1, 23, 7, 59, 80, 3, 34, 19, 84, 48, 50, 92],
@@ -217,9 +217,15 @@ const MASSIMO_CITTA = 45;
 
 export type Ripiano = "citta" | "medicine" | "ball" | "lotta" | "vitamine" | "erbe" | "aromi" | "bacche" | "mt" | "altro";
 /** Un banco secondario: che cosa vende e, per città e MT, a che punto del viaggio si arriva lì. */
-export interface BancoNelCodice { negozio: number; ripiano: Ripiano; tappa: number }
+export interface BancoNelCodice {
+  negozio: number;
+  ripiano: Ripiano;
+  tappa: number;
+  /** Che cosa ci si vendeva prima, se dalla versione 7 il ripiano è un altro. */
+  era?: Ripiano;
+}
 
-const messaggio = (id: number) => id >= 137 && id <= 148;
+export const messaggio = (id: number) => id >= 137 && id <= 148;
 const speciale = (id: number) => id >= 1 && id <= 16;
 /** Che cosa ci deve essere in origine su quel ripiano: se non torna, il negozio non è quello previsto e non si tocca. */
 const RICONOSCI: Record<Ripiano, (merce: readonly number[]) => boolean> = {
@@ -235,9 +241,9 @@ const RICONOSCI: Record<Ripiano, (merce: readonly number[]) => boolean> = {
   altro: () => true,
 };
 /** Il ripiano giusto per quella merce: "altro", cioè merce di sempre, se non è quella prevista. */
-export const ripianoDi = ({ ripiano }: BancoNelCodice, merce: readonly number[]): Ripiano => (
+export const ripianoDi = ({ ripiano, era }: BancoNelCodice, merce: readonly number[]): Ripiano => (
   // Un banco di MT può nascere anche dove prima c'erano messaggi e Ball.
-  RICONOSCI[ripiano](merce) || (ripiano === "mt" && RICONOSCI.citta(merce)) ? ripiano : "altro");
+  RICONOSCI[era ?? ripiano](merce) || (ripiano === "mt" && RICONOSCI.citta(merce)) ? ripiano : "altro");
 
 export interface Richiesta {
   banchi: readonly (BancoNelCodice & { merce: readonly number[] })[];
@@ -322,9 +328,9 @@ export function sistema(elenchi: ReadonlyMap<number, readonly number[]>, spazi: 
   return posizioni;
 }
 /** Prova con tutta la merce, poi con sempre meno, finché ci sta. `chiusura`: quello che il gioco vuole in fondo a ogni elenco. */
-export function riempiSpazi(richiesta: Richiesta, spazi: readonly Spazio[], chiusura: readonly number[] = []) {
+export function riempiSpazi(richiesta: Richiesta, spazi: readonly Spazio[], chiusura: readonly number[] = [], componi: typeof merceDi = merceDi) {
   for (let quota = 1; quota > 0.1; quota -= 0.04) {
-    const merce = merceDi(richiesta, quota);
+    const merce = componi(richiesta, quota);
     const posizioni = sistema(new Map([...merce].map(([n, voci]) => [n, [...voci, ...chiusura]])), spazi);
     if (posizioni) return { merce, posizioni };
   }

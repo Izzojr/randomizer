@@ -57,6 +57,7 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it", link = ""): 
     }),
     riempi(t.negozi, { valore: r.negozi.length > 0 ? testi.negoziScelte.riforniti : testi.negoziScelte.originali }),
     riempi(t.esperienza, { valore: testi.esperienzaScelte[o.esperienza] }),
+    riempi(t.premi, { valore: testi.premiScelte[r.premi === false ? "normali" : o.premi] }),
     "",
   ];
 
@@ -71,13 +72,20 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it", link = ""): 
     righe.push(t.limiti, ...r.limiti.map((l) => riempi(t.limite, { ...l, nome: tappa(l.nome) })), "");
   }
   if (r.attaccoMigliore) righe.push(r.ragiona ? t.ragiona : t.attaccoMigliore, "");
-  if (r.cambi !== null) righe.push(r.cambi ? t.cambi : t.cambiAssenti, "");
+  if (r.palestre.length > 0) {
+    righe.push(t.palestre, ...r.palestre.map((p) => riempi(t.palestra, {
+      capo: r.allenatori.get(p.capo) ?? `${t.allenatore} ${p.capo}`, da: testi.tipi[p.da]!, a: testi.tipi[p.a]!,
+    })), "");
+  }
+  if (r.cambi !== null) righe.push(r.cambi === "ragionati" ? t.cambiRagionati : r.cambi ? t.cambi : t.cambiAssenti, "");
+  if (r.allenati !== null) righe.push(r.allenati ? t.allenati : t.allenatiAssenti, "");
   if (r.lotte.squadre.some((s) => s.strategia)) righe.push(r.aperture ? t.strategie : t.strategieSemplici, "");
   if (r.regali.length > 0) {
     righe.push(riempi(!r.regaliConMt ? t.regalo : r.regaliConBox ? t.regaloConBox : t.regaloConMt, { elenco: r.regali.map((x) => tappa(x.tappa)).join(", ") }), "");
   } else if (o.regali) {
     righe.push(t.regaliAssenti, "");
   }
+  if (r.premi === false) righe.push(t.premiAssenti, "");
   if (r.negozi.length > 0) {
     const luoghi: Record<string, string> = t.luoghi;
     righe.push(t.merce);

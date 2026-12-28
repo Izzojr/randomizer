@@ -7,6 +7,8 @@ import { apriNarc, salvaNarc, type Narc } from "../core/narc.ts";
 import { idDi, leggiFile, type Rom } from "../core/nds.ts";
 import { idFile, overlayCompresso, segnaOverlay, voceCompressa, voceNonCompressa, voceOverlay } from "../core/overlay.ts";
 import { costruisciRom, margine, puoCrescere, type Pezzo } from "../core/patch.ts";
+import { FORMATO_LIBERO, puntiAllenamento, ritocchiAllenamento } from "../dati/allenamento.ts";
+import { alzaPremiQuarta, alzaPremiQuinta } from "../dati/premi.ts";
 import { CON_MOSSE, CON_STRUMENTO, postiSquadra } from "../dati/allenatori.ts";
 import { apriArchivi, apriArchivio, narcOppureNiente } from "../dati/archivi.ts";
 import { posti } from "../dati/incontri.ts";
@@ -44,11 +46,13 @@ import { luoghiPerTappa, preparaSfidanti } from "./giocatore.ts";
 import { livelloAllenatore } from "./livelli.ts";
 import { generaLotte, tipoDiSquadra, type RiepilogoLotte } from "./lotte.ts";
 import { fermaAvversari, fileDellaForma, mossePiuUtili, type MosseDiSpecie } from "./mosse-utili.ts";
-import { codiceDa, negoziRiforniti, NOMI_EXTRA, type Extra, type Opzioni } from "./opzioni.ts";
+import { codiceDa, negoziRiforniti, NOMI_EXTRA, VOLTE_PREMI, type Extra, type Opzioni } from "./opzioni.ts";
+import { cambiaPalestre, type PalestraCambiata } from "./palestre.ts";
 import { scegliRegali } from "./regali.ts";
 import { scegliStarter } from "./starter.ts";
+import { grandezza, regolePer } from "./strategia.ts";
 import { apriStoria, cambiaStarterQuarta, codiceEMappe, mettiRegaliQuarta, salvaStoria } from "./storia-quarta.ts";
-import { generaPercorsi, type ZonaCambiata } from "./percorsi.ts";
+import { generaPercorsi, poolSpecie, type ZonaCambiata } from "./percorsi.ts";
 import type { Appuntamento } from "./studiate.ts";
 
 export interface Riepilogo {
@@ -72,6 +76,8 @@ export interface Riepilogo {
   negozi: NegozioNuovo[];
   /** Vero se i negozi andavano riforniti ma in questa ROM non è stato possibile. */
   negoziAssenti: boolean;
+  /** Vero se gli allenatori pagano di più; null se non era previsto. */
+  premi: boolean | null;
   /** Dove si comprano gli strumenti per le evoluzioni senza scambi. */
   venditaEvoluzioni: NegozioNuovo[];
   /** Gli avversari in vantaggio preferiscono l'attacco più forte. */
@@ -79,7 +85,9 @@ export interface Riepilogo {
   /** Vero se in questa ROM gli avversari ragionano sulla situazione, non solo sul danno. */
   ragiona: boolean;
   /** Vero se sanno anche ritirare un Pokémon per mandare il compagno giusto; null se non era previsto. */
-  cambi: boolean | null;
+  cambi: boolean | "ragionati" | null;
+  /** Vero se anche i Pokémon degli avversari hanno punti allenamento; null se non era previsto. */
+  allenati: boolean | null;
   /** Vero se gli avversari sanno anche preparare il campo con le mosse, non solo con le abilità. */
   aperture: boolean;
   /** Pokémon in regalo e dopo quale boss arrivano. */
@@ -92,6 +100,8 @@ export interface Riepilogo {
   mosseUtili: { ultima: number; elenchi: MosseDiSpecie[] } | null;
   /** Livello del Pokémon più forte di ogni capopalestra; vuoto se le lotte sono originali. */
   limiti: { nome: string; livello: number }[];
+  /** Palestre che hanno cambiato tipo: numero del capopalestra, tipo di prima e di adesso. */
+  palestre: PalestraCambiata[];
   /** Specie selvatiche che possono imparare le mosse per avanzare. */
   mn: { taglio: number; surf: number; forza: number };
   /** Squadre complete dei boss della storia, per il file con le anticipazioni; vuoto se sono originali. */
@@ -154,13 +164,16 @@ export async function generaRom(
   };
   const tappe = archivi.zoneNote ? profilo.tappe : profilo.tappe.map((t) => ({ ...t, luoghi: [] }));
   const luoghi = luoghiPerTappa(tappe, incontri, (t) => Math.max(...t.boss.map(([id]) => livelloDi(id!))));
+  const tipoDi = (id: number) => profilo.limiti.temi?.[id]
+    ?? tipoDiSquadra(schierati(record.file[id], squadre.file[id]).flatMap((p) => specie[p.specie] ?? []));
+  const regole = regolePer(o);
+  const palestre = regole?.cambiaPalestre && profilo.limiti.palestre ? cambiaPalestre(profilo.limiti.palestre, {
+    tipoDi, livelloDi: (id) => livelloAllenatore(livelloDi(id), o.lotte, o.livelli), quantiDi: (id) => grandezza(regole, "boss", livelloDi(id)),
+    pool: poolSpecie(specie, false), famiglie, seme: o.seme,
+  }) : null;
+  const limitiLotte = palestre ? { ...profilo.limiti, temi: { ...profilo.limiti.temi, ...palestre.temi } } : profilo.limiti;
   /** Tipo usato da ogni boss: serve solo se la tappa ne ha uno. */
-  const tipi = profilo.tappe.map(({ boss }) => {
-    const noto = boss.length === 1 ? profilo.limiti.temi?.[boss[0]![0]!] : undefined;
-    if (noto !== undefined) return noto;
-    const squadra = boss.length === 1 ? schierati(record.file[boss[0]![0]!], squadre.file[boss[0]![0]!]) : [];
-    return tipoDiSquadra(squadra.flatMap((p) => specie[p.specie] ?? []));
-  });
+  const tipi = profilo.tappe.map(({ boss }) => (boss.length === 1 ? palestre?.temi[boss[0]![0]!] ?? tipoDi(boss[0]![0]!) : null));
   const speciali = quarta && archivi.zoneNote ? await apriSpeciali(rom, quarta.profilo, incontri, quarta.mappe) : null;
   const quanteZone = incontri.file.length;
   const zoneSpeciali = new Map(speciali?.zone.map((z, i) => [quanteZone + i, z]));
@@ -185,7 +198,7 @@ export async function generaRom(
   // Prima della versione 3 gli avversari cercavano solo il danno più alto: i codici già condivisi restano così.
   const ragionamento = o.lotte >= 3 && o.versione >= 3
     ? scriviRagionamento(profilo.generazione, mosseImprecise(datiMosse, mosse.file.length)) : null;
-  const nelCodice = !quinta && o.lotte >= 3 ? await correggiIntelligenzaQuarta(rom, ragionamento) : null;
+  const nelCodice = !quinta && o.lotte >= 3 ? await correggiIntelligenzaQuarta(rom, ragionamento, o.versione >= 7) : null;
   const intelligenza = scelte ? correggiIntelligenza(scelte, ragionamento && assemblaByte(ragionamento))
     : { attaccoMigliore: nelCodice !== null, aperture: nelCodice !== null, ragiona: nelCodice?.ragiona ?? false };
   // Con "Mosse più utili" chi gioca colpisce meglio: i boss di Difficile e Hardcore scelgono la squadra sapendolo, altrimenti
@@ -194,21 +207,29 @@ export async function generaRom(
   const mosseDiChiGioca = o.extra.includes("mosse") && o.lotte >= 3
     ? leggiMosse(utiliPer(ultimaPrimaDellaLega(profilo.tappe, (id) => livelloAllenatore(livelloDi(id), o.lotte, o.livelli))).mosseApprese, mosse, generazione)
     : datiMosse;
+  // Se gli avversari avranno punti allenamento si decide prima: chi prepara le squadre deve saperlo.
+  const codicePerSquadre = regole?.allenati && toccaCodice ? quarta?.codice ?? await leggiCodice(rom) : null;
+  const puntiNelCodice = codicePerSquadre && puntiAllenamento(codicePerSquadre.dati, profilo.generazione);
+  const ritocchiSquadre = puntiNelCodice && ritocchiAllenamento(puntiNelCodice);
   const lotte = generaLotte(record, squadre, specie, o, {
-    mosse: datiMosse, limiti: profilo.limiti, starter: terna,
+    mosse: datiMosse, limiti: limitiLotte, starter: terna,
     sfidanti: luoghi.length === 0 ? null
       : preparaSfidanti(incontri, luoghi, specie, famiglie, mosseDiChiGioca, terna, o.seme),
-    appuntamenti: appuntamentiDi(profilo), aperture: intelligenza.aperture, generazione,
+    appuntamenti: appuntamentiDi(profilo), aperture: intelligenza.aperture, allenati: ritocchiSquadre !== null, generazione,
     avanza: (parte) => avanza(PRIMA_DELLE_LOTTE + parte * (DOPO_LE_LOTTE - PRIMA_DELLE_LOTTE)),
   });
   const rivaleDopo = primi();
+  const fileDi = (id: number, forma: number) => fileDellaForma(id, forma, archivi.statistiche, profilo.generazione);
+  // Chi è rimasto com'era e usa il formato che serve libero: gli si scrivono le mosse che avrebbe usato comunque.
+  if (ritocchiSquadre) fermaAvversari(record, squadre, mosseApprese, fileDi, FORMATO_LIBERO);
   velocizzaEsperienza(esperienza, o.esperienza);
   // Le mosse che si imparano cambiano solo adesso: tutte le scelte, dai selvatici agli avversari, sono già fatte su quelle originali.
   const ultima = ultimaPrimaDellaLega(profilo.tappe, livelloDi);
   const mosseUtili = o.extra.includes("mosse") ? utiliPer(ultima) : null;
   if (mosseUtili) {
-    fermaAvversari(record, squadre, mosseApprese, (id, forma) => fileDellaForma(id, forma, archivi.statistiche, profilo.generazione));
+    fermaAvversari(record, squadre, mosseApprese, fileDi);
   }
+  if (generazione.premioInScheda && o.premi !== "normali") alzaPremiQuinta(record, VOLTE_PREMI[o.premi]);
   const cambiate = o.evoluzioniSenzaScambi ? senzaScambi(evoluzioni, generazione.senzaLuoghi) : [];
 
   const modifiche = archivi.salva();
@@ -217,8 +238,11 @@ export async function generaRom(
     for (const [id, dati] of speciali.salva(incontri.file.slice(quanteZone))) modifiche.set(id, dati);
   }
   const altri: Pezzo[] = [];
-  /** Modifiche al codice principale della quarta generazione. */
+  /** Modifiche al codice principale. */
   const nelCodicePrincipale: Pezzo[] = [];
+  // Il posto della funzione nuova è libero solo se nessuna squadra usa quel formato.
+  const allenati = ritocchiSquadre !== null && !record.file.some((f) => f[3]! > 0 && f[0] === FORMATO_LIBERO);
+  if (allenati) nelCodicePrincipale.push(...ritocchiSquadre.map(([pos, dati]) => ({ inizio: codicePerSquadre!.inizio + pos, dati: dati as Byte })));
   const regali: (Regalo & { medaglia: number })[] = [];
   let regaliConBox = false;
   const voluti = !o.regali ? [] : scegliRegali(
@@ -251,8 +275,9 @@ export async function generaRom(
     modifiche.set(nelCodice.id, nelCodice.dati);
     altri.push(nelCodice.voce);
   }
-  const ritirate = quinta && ragionamento ? await correggiCambiQuinta(rom, { modifiche, altri }) : null;
+  const ritirate = quinta && ragionamento ? await correggiCambiQuinta(rom, { modifiche, altri }, o.versione >= 7) : null;
   if (ritirate) segnaOverlay(ritirate, modifiche, altri);
+  const cambiRagionati = ritirate?.ragionati ?? nelCodice?.cambiRagionati ?? false;
 
   let negozi: NegozioNuovo[] = [];
   let venditaEvoluzioni: NegozioNuovo[] = [];
@@ -261,6 +286,7 @@ export async function generaRom(
   // Fino alla versione 3 si riempivano solo i banchi secondari delle città: i codici già condivisi restano così.
   const pieni: Pieni | undefined = riforniti && o.versione >= 4 && prova === 0 ? {
     seme: o.seme, mosse: generazione.mt, uso: quinta ? "sempre" : o.extra.includes("mt") ? "infinite" : "una volta",
+    ...(o.versione >= 7 ? { aTappe: true } : {}),
   } : undefined;
   const voluta: MerceVoluta = { riforniti, evoluzioni: perEvolvere, ...(pieni ? { pieni } : {}) };
   if (quarta) {
@@ -316,7 +342,7 @@ export async function generaRom(
   const aTerra = o.extra.includes("oggetti") ? await cambiaATerra(contesto, datiMosse) : null;
   if (aTerra) nelCodicePrincipale.push(...aTerra.nelCodice);
   // Il codice principale si apre solo se serve: è grande.
-  const codice = quarta?.codice ?? (o.extra.some((e) => e === "mn" || e === "testi" || e === "corsa") ? await leggiCodice(rom) : null);
+  const codice = quarta?.codice ?? codicePerSquadre ?? (o.extra.some((e) => e === "mn" || e === "testi" || e === "corsa") ? await leggiCodice(rom) : null);
   const comodita = codice ? await mettiComodita(rom, profilo, codice, o.extra, modifiche, altri, toccaCodice)
     : { fatte: [], mancate: [], nelCodice: [] };
   if (o.extra.includes("uova")) comodita.fatte.push("uova");
@@ -331,6 +357,8 @@ export async function generaRom(
     comodita.fatte.push(...messe);
     comodita.mancate.push(...voluteEsperienza.filter((e) => !messe.includes(e)));
   }
+  // Prima di Nero i premi stanno nel codice della lotta: si cambiano per ultimi, sopra alle altre modifiche.
+  const premi = o.premi === "normali" ? null : quinta ? true : await alzaPremiQuarta(rom, VOLTE_PREMI[o.premi], modifiche, altri);
   if (codice) {
     const chiusi = chiudiCodice(codice, [...nelCodicePrincipale, ...comodita.nelCodice]);
     if (!chiusi) return generaRom(blob, o, avanza, pieni ? 1 : 2);
@@ -352,6 +380,7 @@ export async function generaRom(
       profilo, specie: specie.slice(0, generazione.ultimaSpecie + 1), famiglia: famiglie.famiglia, incontri, evoluzioni, livelloDi,
       squadraDi: (id) => schierati(record.file[id], squadre.file[id]), viaggio, numeri: numeriDeiLuoghi, nomiLuoghi: nomiDeiLuoghi,
       speciali: zoneSpeciali, nomi, nomiStrumenti: strumenti, nomiMosse, allenatori, vendita: venditaEvoluzioni, starter: terna, regali: ricevuti,
+      palestre: palestre?.cambiate ?? [],
       ...(mosseUtili ? { apprese: mosseUtili.elenchi } : {}),
     }),
     rom: await costruisciRom(rom, modifiche, altri),
@@ -372,15 +401,18 @@ export async function generaRom(
       regione: quarta?.profilo.regione ?? null,
       negozi,
       negoziAssenti: riforniti && negozi.length === 0,
+      premi,
       venditaEvoluzioni,
       attaccoMigliore: intelligenza.attaccoMigliore,
       ragiona: intelligenza.ragiona,
-      cambi: ragionamento ? ritirate !== null || (nelCodice?.cambi ?? false) : null,
+      cambi: ragionamento ? cambiRagionati ? "ragionati" : ritirate !== null || (nelCodice?.cambi ?? false) : null,
+      allenati: regole?.allenati ? allenati : null,
       aperture: intelligenza.aperture,
       regali: ricevuti,
       regaliConMt: !quinta,
       regaliConBox,
       limiti,
+      palestre: palestre?.cambiate ?? [],
       mn: contaMn(incontri, specie, generazione.mn),
       boss: o.lotte === 0 ? [] : profilo.tappe.flatMap((t) => t.boss.flatMap(([id]) => {
         const pokemon = schierati(record.file[id!], squadre.file[id!]);
@@ -442,10 +474,10 @@ export function appuntamentiDi(profilo: Pick<Profilo, "tappe" | "limiti">): Map<
   const ultima = profilo.tappe.length - 1;
   const mappa = new Map<number, Appuntamento>(profilo.limiti.boss.map((id) => [id, { tappa: ultima, finale: "compagno" }]));
   profilo.tappe.forEach((t, tappa) => {
-    for (const id of t.altri ?? []) mappa.set(id, { tappa });
+    for (const id of t.altri ?? []) mappa.set(id, { tappa, altro: true, ...(t.hardcore !== undefined ? { hardcore: t.hardcore } : {}) });
     for (const id of t.boss.flat()) mappa.set(id, {
       tappa, ...(t.finale ? { finale: t.finale } : {}), ...(t.lega ? { lega: true } : {}), ...(t.culmine ? { culmine: true } : {}),
-      ...(t.comeTappa !== undefined ? { comeTappa: t.comeTappa } : {}),
+      ...(t.comeTappa !== undefined ? { comeTappa: t.comeTappa } : {}), ...(t.hardcore !== undefined ? { hardcore: t.hardcore } : {}),
     });
   });
   return mappa;
