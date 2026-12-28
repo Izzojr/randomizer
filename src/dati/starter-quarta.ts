@@ -73,6 +73,8 @@ const NOMI = [
   { firma: [0x4290, 0xd101, 0x3203, 0xe003, 0x1cd1, 0x4288, 0xd100, 0x3206, 0x1c10, 0xbd08], giro: [0, 1, 2] },
   { firma: [0x4290, 0xd101, 0x3206, 0xe003, 0x1cd1, 0x4288, 0xd000, 0x3203, 0x1c10, 0xbd08], giro: [0, 2, 1] },
 ];
+/** "Aggiungi n al registro 2" si può scrivere in due modi: Diamante e Perla usano il primo, Platino il secondo. */
+const stessa = (h: number, attesa: number) => h === attesa || (attesa >> 8 === 0x32 && h === (0x1c12 | (attesa & 7) << 6));
 /** Se è X torna Y, se è Y torna Z, altrimenti X: i tre numeri si leggono in fondo alla funzione. */
 const NUOVA_FUNZIONE = [0xa304, 0x8919, 0x895a, 0x4288, 0xd002, 0x4290, 0xd101, 0x885a, 0x1c11, 0x1c08, 0xbd08];
 
@@ -81,7 +83,7 @@ export function cambiaNomi(codice: Uint8Array, inizio: number, nuovi: Terna): Pe
   const pezzi: Pezzo[] = [];
   for (const { firma, giro } of NOMI) {
     const pos = unica(codice.length - 40, 4, (p) => u16(codice, p) === 0xb508 && u16(codice, p + 2) === 0x4907 && u16(codice, p + 8) === 0x4a06 &&
-      firma.every((h, i) => u16(codice, p + 10 + i * 2) === h) && u32(codice, p + 36) === STARTER_QUARTA[0]);
+      firma.every((h, i) => stessa(u16(codice, p + 10 + i * 2), h)) && u32(codice, p + 36) === STARTER_QUARTA[0]);
     if (pos < 0) return null;
     const dati = codice.slice(pos + 8, pos + 40);
     NUOVA_FUNZIONE.forEach((h, i) => scriviU16(dati, i * 2, h));

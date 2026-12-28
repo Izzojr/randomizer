@@ -1,4 +1,4 @@
-// Avversari allenati (Hardcore, dalla versione 7 dei codici; nei giochi veri entrano dalla 8, vedi `Riconosci`). Nel gioco originale solo i Pokémon di chi gioca guadagnano
+// Avversari allenati (Hardcore, dalla versione 7 dei codici; nei giochi veri entrano dalla 8, e in Nero, Bianco e seguiti dalla 9: vedi `Riconosci`). Nel gioco originale solo i Pokémon di chi gioca guadagnano
 // punti allenamento, cioè qualche punto in più in ogni statistica: quelli degli allenatori ne hanno sempre zero.
 // Qui ne ricevono anche loro, in base al livello e a quanto è bravo l'allenatore (gli stessi valori da 0 a 31 di sempre).
 // Il gioco prepara le squadre con quattro giri quasi uguali, uno per ogni modo di scriverle. Il terzo ("strumenti, ma mosse
@@ -76,10 +76,10 @@ function candidati(chiamate: readonly Chiamata[]): number[] {
 /** Le due uscite di una funzione: `pop {…, pc}`, oppure `bx r3` se all'inizio ha messo da parte anche i suoi argomenti. */
 const [ESCE, ESCE_CON_ARGOMENTI] = [0xbd, 0x4718];
 /** Dove finisce la funzione che comincia in `da`: subito dopo la prima uscita. */
-function fineDi(codice: Uint8Array, da: number, massimo: number, comeLaSette = false): number {
+function fineDi(codice: Uint8Array, da: number, massimo: number, ancheConArgomenti = true): number {
   for (let p = da; p + 2 <= Math.min(codice.length, da + massimo); p += 2) {
     const x = u16(codice, p);
-    if (x >> 8 === ESCE || (!comeLaSette && x === ESCE_CON_ARGOMENTI)) return p + 2;
+    if (x >> 8 === ESCE || (ancheConArgomenti && x === ESCE_CON_ARGOMENTI)) return p + 2;
   }
   return -1;
 }
@@ -89,8 +89,8 @@ function inizioDi(codice: Uint8Array, pos: number, massimo: number): number {
   return -1;
 }
 const con = (c: ChiamataLetta, dato: number) => c.valori[1].base === "" && c.valori[1].n === dato;
-const leggiFunzione = (codice: Uint8Array, da: number, massimo: number, comeLaSette = false) => {
-  const fine = fineDi(codice, da, massimo, comeLaSette);
+const leggiFunzione = (codice: Uint8Array, da: number, massimo: number, ancheConArgomenti = true) => {
+  const fine = fineDi(codice, da, massimo, ancheConArgomenti);
   return fine < 0 ? [] : traccia(codice, da, fine, ["pokemon"]).chiamate;
 };
 
@@ -98,31 +98,41 @@ const leggiFunzione = (codice: Uint8Array, da: number, massimo: number, comeLaSe
 const elenca = (chiamate: readonly ChiamataLetta[]) => chiamate.map((c) => (
   `${c.arrivo.toString(16)}${c.valori[1].base === "" ? `:${c.valori[1].n}` : ""}`)).join(" ") || "nessuna chiamata";
 
-/** Vero se da fuori nessuno salta dentro lo spazio e nessuno ci legge un numero. */
-function spazioLibero(codice: Uint8Array, [da, a]: readonly [number, number], inizio: number, fine: number): boolean {
+/**
+ * Il tratto più lungo dello spazio che agli altri non serve. In mezzo il gioco può tenere dei numeri letti anche dagli altri giri
+ * (succede in Nero, Bianco e seguiti): quelli restano dove sono. Se da fuori ci si salta dentro, dice da dove.
+ */
+function trattoLibero(codice: Uint8Array, [da, a]: readonly [number, number], inizio: number, fine: number): { tratto: readonly [number, number]; numeri: number } | { salto: number } {
   const dentro = (p: number) => p >= da && p < a;
+  const letti = new Set<number>();
   for (let p = inizio; p < fine; p += 2) {
     if (dentro(p)) continue;
     const x = u16(codice, p);
-    if (x >> 11 === 9 && dentro(((p + 4) & ~3) + (x & 255) * 4)) return false;
-    if (x >> 12 === 13 && (x >> 8 & 15) < 14 && dentro(p + 4 + ((x & 255) << 24 >> 23))) return false;
-    if (x >> 11 === 28 && dentro(p + 4 + ((x & 0x7ff) << 21 >> 20))) return false;
+    const vicino = ((p + 4) & ~3) + (x & 255) * 4;
+    if (x >> 11 === 9 && dentro(vicino)) letti.add(vicino);
+    // Di una tabella si conosce solo l'inizio, non quanto è lunga.
+    if (x >> 11 === 20 && dentro(vicino)) return { salto: p };
+    if (x >> 12 === 13 && (x >> 8 & 15) < 14 && dentro(p + 4 + ((x & 255) << 24 >> 23))) return { salto: p };
+    if (x >> 11 === 28 && dentro(p + 4 + ((x & 0x7ff) << 21 >> 20))) return { salto: p };
   }
-  return true;
+  const confini = [...letti].sort((x, y) => x - y);
+  const tratti = [da, ...confini.map((p) => p + 4)].map((inizia, i) => [inizia, confini[i] ?? a] as const);
+  return { tratto: tratti.reduce((x, y) => (y[1] - y[0] > x[1] - x[0] ? y : x)), numeri: letti.size };
 }
 
 export interface Riconosci {
   /** Riceve ogni motivo per cui un punto è stato scartato. */
   perche?: (motivo: string) => void;
   /**
-   * I codici della versione 7 riconoscevano il pezzo in modo più rigido, e nei giochi veri non lo trovavano quasi mai: per
-   * loro resta così, perché la stessa partita deve uscire sempre uguale.
+   * Versione del codice della partita; se manca vale la regola più nuova. La 7 nei giochi veri non trovava quasi mai il pezzo, la 8 rinunciava se in mezzo c'erano
+   * dei numeri: per loro resta così, perché la stessa partita deve uscire sempre uguale.
    */
-  comeLaSette?: boolean;
+  versione?: number;
 }
 
 /** Riconosce il pezzo che prepara le squadre; null se non c'è, se qualcosa non torna o se ce n'è più di uno. */
-export function puntiAllenamento(codice: Uint8Array, generazione: 4 | 5, { perche = () => {}, comeLaSette = false }: Riconosci = {}): PuntiAllenamento | null {
+export function puntiAllenamento(codice: Uint8Array, generazione: 4 | 5, { perche = () => {}, versione = Infinity }: Riconosci = {}): PuntiAllenamento | null {
+  const comeLaSette = versione < 8;
   const chiamate = chiamateTra(codice, 0, codice.length);
   const inizi = candidati(chiamate);
   // Un finale più corto è anche l'inizio di uno più lungo: dove si è già trovato quello lungo, l'altro aggancerebbe il punto sbagliato.
@@ -136,7 +146,7 @@ export function puntiAllenamento(codice: Uint8Array, generazione: 4 | 5, { perch
     }));
     if (comeLaSette && trovati.length > 1) break;
     // Nei giochi della quinta generazione anche una funzione di grafica ha, per caso, la stessa forma: si guarda dentro a tutte.
-    const buoni = trovati.flatMap((giri) => esamina(codice, generazione, chiamate, giri, perche, comeLaSette) ?? []);
+    const buoni = trovati.flatMap((giri) => esamina(codice, generazione, chiamate, giri, perche, versione) ?? []);
     if (buoni.length === 1) return buoni[0]!;
     if (buoni.length > 1 || (comeLaSette && trovati.length === 1)) break;
   }
@@ -146,7 +156,7 @@ export function puntiAllenamento(codice: Uint8Array, generazione: 4 | 5, { perch
 
 /** Un punto con i quattro giri è quello che prepara le squadre solo se anche le funzioni che chiama fanno ciò che devono. */
 function esamina(
-  codice: Uint8Array, generazione: 4 | 5, chiamate: readonly Chiamata[], giri: Map<Giro, Chiamata[]>, perche: (motivo: string) => void, comeLaSette: boolean,
+  codice: Uint8Array, generazione: 4 | 5, chiamate: readonly Chiamata[], giri: Map<Giro, Chiamata[]>, perche: (motivo: string) => void, versione: number,
 ): PuntiAllenamento | null {
   const no = (motivo: string) => { perche(`${motivo} (giri da ${[...giri.values()][0]![0]!.pos.toString(16)})`); return null; };
   const [terzo, quarto] = [giri.get("CP")!, giri.get("CPM")!];
@@ -156,10 +166,13 @@ function esamina(
   const precedente = tutti[tutti.indexOf(terzo) - 1];
   // Dalla prima chiamata del terzo giro: da lì in poi si resta dentro il giro fino all'ultima.
   const prima = precedente ? chiamate.find((c) => c.pos >= fine(precedente))! : terzo[0]!;
-  const spazio = [(prima.pos + 3) & ~3, fine(terzo)] as const;
+  const intero = [(prima.pos + 3) & ~3, fine(terzo)] as const;
   const [inizio, uscita] = [inizioDi(codice, tutti[0]![0]!.pos, 0x200), fineDi(codice, fine(tutti[3]!), 0x100)];
   if (inizio < 0 || uscita < 0) return no("inizio o fine della funzione non trovati");
-  if (!spazioLibero(codice, spazio, inizio, uscita)) return no("lo spazio del terzo giro è usato da altri");
+  const libero = trattoLibero(codice, intero, inizio, uscita);
+  if ("salto" in libero) return no(`nello spazio del terzo giro si salta da ${libero.salto.toString(16)}`);
+  if (versione < 9 && libero.numeri > 0) return no(`nello spazio del terzo giro ci sono ${libero.numeri} numeri che servono ad altri`);
+  const spazio = libero.tratto;
 
   if (generazione === 5) {
     const gancio = quarto.at(-2)!;
@@ -170,7 +183,7 @@ function esamina(
     return { generazione, gancio, spazio, leggi, scrivi, ricalcola: null };
   }
   // Chi crea il Pokémon finisce ricalcolando le statistiche: riscrive il livello, poi legge valori e punti di ognuna.
-  const creazione = leggiFunzione(codice, crea.arrivo, 0x200, comeLaSette);
+  const creazione = leggiFunzione(codice, crea.arrivo, 0x200, versione >= 8);
   const ricalcola = creazione.at(-1);
   const passi = ricalcola ? leggiFunzione(codice, ricalcola.arrivo, 0x100) : [];
   if (!ricalcola || !passi.some((c) => c.arrivo === scrive.arrivo && con(c, DATO.livello[4]))) {

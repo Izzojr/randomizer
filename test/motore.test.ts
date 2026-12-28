@@ -34,6 +34,8 @@ const sesta = (codice: string) => terza(codice).replace(".V3.", ".V6.");
 const settima = (codice: string) => terza(codice).replace(".V3.", ".V7.");
 /** La 8 è la 7 con gli avversari allenati anche nei giochi veri: dove quel pezzo non c'è, come qui, i Pokémon sono gli stessi. */
 const ottava = (codice: string) => terza(codice).replace(".V3.", ".V8.");
+/** La 9 è la 8 con gli avversari allenati anche in Nero, Bianco e seguiti. */
+const nona = (codice: string) => terza(codice).replace(".V3.", ".V9.");
 const HARDCORE = "P6.L4.E1.G0.W10.X1.A0.N0.R0.S0.CODICE";
 
 /** Impronta di ciò che si incontra in quella partita: specie e livelli di selvatici e allenatori. */
@@ -70,8 +72,8 @@ describe("codici già condivisi", () => {
   });
 
   it("la pagina sa ancora rifare i codici di prima, tranne i primi con un solo tipo", () => {
-    for (const c of [NORMALE, DIFFICILE, UN_TIPO, terza(NORMALE), terza(UN_TIPO), quarta(NORMALE), quarta(UN_TIPO), quinta(NORMALE), quinta(UN_TIPO), sesta(NORMALE), sesta(UN_TIPO), settima(NORMALE), settima(UN_TIPO), ottava(NORMALE), ottava(UN_TIPO)]) expect(codiceAttuale(c), c).toBe(true);
-    for (const c of [UN_TIPO.replace(".V2", ""), terza(NORMALE).replace("V3", "V9")]) expect(codiceAttuale(c), c).toBe(false);
+    for (const c of [NORMALE, DIFFICILE, UN_TIPO, terza(NORMALE), terza(UN_TIPO), quarta(NORMALE), quarta(UN_TIPO), quinta(NORMALE), quinta(UN_TIPO), sesta(NORMALE), sesta(UN_TIPO), settima(NORMALE), settima(UN_TIPO), ottava(NORMALE), ottava(UN_TIPO), nona(NORMALE), nona(UN_TIPO)]) expect(codiceAttuale(c), c).toBe(true);
+    for (const c of [UN_TIPO.replace(".V2", ""), terza(NORMALE).replace("V3", "V10")]) expect(codiceAttuale(c), c).toBe(false);
   });
 
   it.each([
@@ -99,6 +101,13 @@ describe("codici già condivisi", () => {
     ["Nero 2", ottava(NORMALE), "79b75b6e41fd34b1"], ["Nero 2", ottava(HARDCORE).replace("N0", "N1"), "f0046b32a9fafb4e"], ["Platino", ottava(HARDCORE), "8af367e803cd6e1f"],
     ["Platino", ottava(DIFFICILE), "1323bd5e5e8307ae"], ["HeartGold", ottava(NORMALE), "6347d8d3becfc24d"], ["HeartGold", ottava(HARDCORE).replace(".V8", ".CL.V8"), "b29830b37cb311da"],
   ] as const)("%s, %s: la versione 8 ha gli stessi Pokémon della 7", async (gioco, codice, attesa) => {
+    expect(await impronta(gioco, codice)).toBe(attesa);
+  });
+
+  it.each([
+    ["Nero 2", nona(NORMALE), "79b75b6e41fd34b1"], ["Nero 2", nona(HARDCORE).replace("N0", "N1"), "f0046b32a9fafb4e"], ["Platino", nona(HARDCORE), "8af367e803cd6e1f"],
+    ["HeartGold", nona(HARDCORE).replace(".V9", ".CL.V9"), "b29830b37cb311da"],
+  ] as const)("%s, %s: anche la versione 9", async (gioco, codice, attesa) => {
     expect(await impronta(gioco, codice)).toBe(attesa);
   });
 

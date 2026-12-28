@@ -28,9 +28,11 @@ export function overlayScelta(seguente = 0x2681): Byte {
   return d;
 }
 /** Le due funzioni che dicono quale starter hanno rivale e altro protagonista. */
-export function funzioniNomi(): Byte {
+/** `platino`: "aggiungi 3" e "aggiungi 6" scritti nell'altro modo, come fa Platino. */
+export function funzioniNomi(platino = false): Byte {
   const d = new Uint8Array(80);
-  [[0x3203, 0xd100, 0x3206], [0x3206, 0xd000, 0x3203]].forEach(([a, salto, b], i) => {
+  const [tre, sei] = platino ? [0x1cd2, 0x1d92] : [0x3203, 0x3206];
+  [[tre, 0xd100, sei], [sei, 0xd000, tre]].forEach(([a, salto, b], i) => {
     d.set(parole(0xb508, 0x4907, ...chiamata(4, 0x20), 0x4a06, 0x4290, 0xd101, a!, 0xe003, 0x1cd1, 0x4288, salto!, b!, 0x1c10, 0xbd08, 0), i * 40);
     scriviU32(d, i * 40 + 32, 0x4030);
     scriviU32(d, i * 40 + 36, 387);

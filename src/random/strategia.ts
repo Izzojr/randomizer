@@ -420,11 +420,28 @@ export interface Ricerca {
 }
 
 /** Chi può stare in una squadra di quel livello: evoluto quanto basta, non troppo forte e senza abilità dannose. */
-export function possibiliIn(r: Pick<Ricerca, "grado" | "livello" | "campo" | "leggendario" | "evolcondensa">, pool: readonly Specie[], famiglie: Famiglie): Specie[] {
-  return pool.filter((s) => !BABY.has(s.id) && !incompleto(s, r.livello, r.evolcondensa) && !zavorrato(s, r.campo?.clima ?? 0) &&
+export function possibiliIn(
+  r: Pick<Ricerca, "grado" | "livello" | "campo" | "leggendario" | "evolcondensa">, pool: readonly Specie[], famiglie: Famiglie,
+): readonly Specie[] {
+  return unaVolta(pool, `possibili ${chiaveDi(r)}`, () => pool.filter((s) => !BABY.has(s.id) && !incompleto(s, r.livello, r.evolcondensa) && !zavorrato(s, r.campo?.clima ?? 0) &&
     (r.leggendario === undefined || (LEGGENDARI.has(s.id) && s.forza <= r.leggendario)) &&
     famiglie.livelloMinimo[s.id]! <= r.livello + (r.grado === "boss" ? 3 : 0) &&
-    s.forza <= tettoForza(r.livello) + (r.grado === "boss" && r.livello > POCHE_RISORSE ? 40 : 0));
+    s.forza <= tettoForza(r.livello) + (r.grado === "boss" && r.livello > POCHE_RISORSE ? 40 : 0)));
+}
+const chiaveDi = (r: Pick<Ricerca, "grado" | "livello" | "campo" | "leggendario" | "evolcondensa">) =>
+  `${r.grado === "boss"} ${r.livello} ${r.campo?.clima ?? 0} ${r.leggendario} ${r.evolcondensa}`;
+
+/**
+ * Elenchi ricavati da un elenco di partenza. Chi prepara i boss chiede centinaia di volte lo stesso, cambiando solo chi è
+ * già in squadra: il resto si conta una volta sola. Vale finché vive l'elenco di partenza, che è di una partita sola.
+ */
+const ELENCHI = new WeakMap<readonly Specie[], Map<string, readonly Specie[]>>();
+export function unaVolta(da: readonly Specie[], chiave: string, calcola: () => readonly Specie[]): readonly Specie[] {
+  let fatti = ELENCHI.get(da);
+  if (!fatti) ELENCHI.set(da, fatti = new Map());
+  let elenco = fatti.get(chiave);
+  if (!elenco) fatti.set(chiave, elenco = calcola());
+  return elenco;
 }
 
 /** Un Pokémon forte per il suo livello: tra i migliori per i boss, buono per tutti gli altri. */
@@ -432,15 +449,24 @@ export function scegliHardcore(
   r: Ricerca, pool: readonly Specie[], famiglie: Famiglie, caso: Casuale, dati: DatiMosse, regole: Regole,
 ): number {
   const conMt = usaMt(r.livello);
-  const possibili = possibiliIn(r, pool, famiglie).filter((s) => !r.usati.has(s.id) && haAttacchi(s, r.livello, dati));
-  const nemici = r.tipo === null ? [] : debolezze(r.tipo);
-  const copre = (s: Specie) => nemici.some((n) => efficacia(n, s.tipi) < 1 &&
-    attacchiNoti(s, r.livello, dati, conMt).some((a) => efficacia(a.tipo, [n]) > 1));
-  const adatti = possibili.filter((s) => r.tipo === null || (r.copre ? copre(s) : s.tipi.includes(r.tipo)));
-  const vari = adatti.filter((s) => r.tipo !== null || !s.tipi.some((t) => r.tipiUsati.has(t)));
-  const base = vari.length >= 8 ? vari : adatti.length > 0 ? adatti : possibili.length > 0 ? possibili : pool;
-  const voti = new Map(base.map((s) => [s.id, pericolo(s, r.livello, dati, conMt, r.campo)]));
-  const ordinati = [...base].sort((a, b) => voti.get(b.id)! - voti.get(a.id)! || a.id - b.id);
+  /** Dal più pericoloso. Togliere qualcuno da un elenco ordinato lo lascia ordinato: si ordina una volta sola. */
+  const inOrdine = (elenco: readonly Specie[]) => {
+    const voti = new Map(elenco.map((s) => [s.id, pericolo(s, r.livello, dati, conMt, r.campo)]));
+    return [...elenco].sort((a, b) => voti.get(b.id)! - voti.get(a.id)! || a.id - b.id);
+  };
+  const chiave = `${chiaveDi(r)} ${r.campo?.distorta ?? false}`;
+  const tutti = unaVolta(pool, `ordinati ${chiave}`, () => inOrdine(possibiliIn(r, pool, famiglie).filter((s) => haAttacchi(s, r.livello, dati))));
+  const delTipo = r.tipo === null ? tutti : unaVolta(pool, `ordinati ${chiave} ${r.tipo} ${r.copre}`, () => {
+    const nemici = debolezze(r.tipo!);
+    const copre = (s: Specie) => nemici.some((n) => efficacia(n, s.tipi) < 1 &&
+      attacchiNoti(s, r.livello, dati, conMt).some((a) => efficacia(a.tipo, [n]) > 1));
+    return tutti.filter((s) => (r.copre ? copre(s) : s.tipi.includes(r.tipo!)));
+  });
+  const nuovi = (elenco: readonly Specie[]) => elenco.filter((s) => !r.usati.has(s.id));
+  const adatti = nuovi(delTipo);
+  const vari = r.tipo !== null ? adatti : adatti.filter((s) => !s.tipi.some((t) => r.tipiUsati.has(t)));
+  let ordinati = vari.length >= 8 ? vari : adatti.length > 0 ? adatti : nuovi(tutti);
+  if (ordinati.length === 0) ordinati = inOrdine(pool);
   const quota = (x: number) => Math.ceil(ordinati.length * x);
   const presto = r.livello < LIVELLO_AVVIATI;
   let [da, a] = r.grado === "scelto" && presto ? [quota(0.15), Math.max(12, quota(0.5))] : [0, Math.max(8, quota(0.2))];

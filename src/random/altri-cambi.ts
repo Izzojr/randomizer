@@ -12,7 +12,7 @@ import { conScriptDelBox, numeriDelFile, puntiBox, scriptDelPc, tastoYConBox, ty
 import { applica, type Ritocco } from "../dati/comodita.ts";
 import type { DatiMosse } from "../dati/mosse.ts";
 import { leggiOggetti, scriviOggetti } from "../dati/oggetti.ts";
-import { cambiaDialoghi, leggiScambi, scriviScambio, siPuoCambiare, type Scambio } from "../dati/scambi.ts";
+import { cambiaDialoghi, leggiScambi, scriviScambio, siPuoCambiare, type Cambio } from "../dati/scambi.ts";
 import type { Specie } from "../dati/specie.ts";
 import { leggiTesto } from "../dati/testo.ts";
 import { righeQuarta, senzaFine } from "../dati/testo-quarta.ts";
@@ -27,7 +27,7 @@ import { mescolaScambi } from "./scambi.ts";
 
 export interface AltriCambi {
   /** Null se spenti, vuoto se in questa ROM non è stato possibile. */
-  scambi: { elenco: { prima: Scambio; dopo: Scambio }[]; nomiVecchi: boolean } | null;
+  scambi: { elenco: Cambio[]; nomiVecchi: boolean } | null;
   oggetti: { quanti: number; mt: MtSpostata[] } | null;
 }
 export interface Banco {
@@ -142,18 +142,20 @@ export async function cambiaScambi(
   for (const { prima, dopo } of cambi) scriviScambio(archivio, script, dove, prima, dopo);
   modifiche.set(id, salvaNarc(archivio));
   if (conScript) modifiche.set(conScript[0], salvaNarc(conScript[1]));
+  const elenco = cambi.filter((c) => !dove.maiUsate?.includes(c.prima.voce))
+    .map((c): Cambio => (dove.qualsiasi?.includes(c.prima.voce) ? { ...c, qualsiasi: true } : c));
   // Nero e Bianco prendono i nomi dal numero del Pokémon, che negli script è già cambiato.
-  if (dove.dialoghi.length === 0) return { elenco: cambi, nomiVecchi: false };
+  if (dove.dialoghi.length === 0) return { elenco, nomiVecchi: false };
 
   const quinta = profilo.generazione === 5;
   const elencoNomi = testi.file[profilo.testi.specie];
   const nomi = !elencoNomi ? null : quinta ? leggiTesto(elencoNomi).map((r) => [...r].map((c) => c.charCodeAt(0))) : righeQuarta(elencoNomi)?.map(senzaFine);
   const storia = await apriAdesso(banco, quinta ? profilo.regali.storia : profilo.archivi.testi);
-  if (!nomi || !storia) return { elenco: cambi, nomiVecchi: true };
-  const { file, trovati } = cambiaDialoghi(storia[1], nomi, cambi, dove, profilo.generazione);
+  if (!nomi || !storia) return { elenco, nomiVecchi: true };
+  const { file, trovati } = cambiaDialoghi(storia[1], nomi, elenco.filter((c) => !c.qualsiasi), dove, profilo.generazione);
   file.forEach((dati, numero) => { storia[1].file[numero] = dati; });
   const pronto = salvaNarc(storia[1]);
   const entra = file.size === 0 || await puoCrescere(rom, storia[0], pronto.length);
   if (entra && file.size > 0) modifiche.set(storia[0], pronto);
-  return { elenco: cambi, nomiVecchi: !entra || cambi.some((c) => !trovati.has(c.prima.voce)) };
+  return { elenco, nomiVecchi: !entra || elenco.some((c) => !c.qualsiasi && !trovati.has(c.prima.voce)) };
 }

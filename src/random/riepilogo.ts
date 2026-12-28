@@ -209,7 +209,7 @@ function novita(r: Riepilogo, testi: Testi, nome: (id: number) => string): strin
   if (no.length > 0) righe.push(riempi(nonMesse, { elenco: elenco(no) }), "");
   const { scambi, oggetti } = r.altri;
   if (scambi && scambi.elenco.length > 0) {
-    righe.push(t.scambi, ...scambi.elenco.map(({ prima, dopo }) => riempi(prima.chiesto === dopo.chiesto ? t.scambio : t.scambioNuovo, {
+    righe.push(t.scambi, ...scambi.elenco.map(({ prima, dopo, qualsiasi }) => riempi(qualsiasi ? t.scambioQualsiasi : prima.chiesto === dopo.chiesto ? t.scambio : t.scambioNuovo, {
       chiesto: nome(dopo.chiesto), dato: nome(dopo.dato), prima: nome(prima.dato), chiestoPrima: nome(prima.chiesto),
     })), ...(scambi.nomiVecchi ? [t.scambiNomi] : []), "");
   }

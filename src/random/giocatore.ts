@@ -129,29 +129,23 @@ export function preparaSfidanti(
   return (tappa, livello, stile) => {
     const gruppi = scatoleDi(stile).map((partita) => partita[Math.min(tappa, luoghi.length - 1)]!
       .map((s) => cresciuto(s, livello)));
+    // Ogni Pokémon conta una volta sola, anche se è in più partite: i gruppi dicono solo che posto ha nell'elenco.
+    const diversi = [...new Set(gruppi.flat())];
+    const indici = gruppi.map((gruppo) => gruppo.map((id) => diversi.indexOf(id)));
     // Da una prova all'altra cambia di solito un avversario solo: gli scontri con gli altri si ricordano.
-    const scontri = new Map<Combattente, { campo: Campo; fatti: Map<number, Coppia> }>();
+    const scontri = new Map<Combattente, { campo: Campo; coppie: Coppia[] }>();
     return (suoi, cure, campi) => {
       const colonne = suoi.map((suo, j) => {
         const campo = campi?.[j] ?? LIBERO;
         let colonna = scontri.get(suo);
-        if (colonna?.campo !== campo) scontri.set(suo, colonna = { campo, fatti: new Map() });
-        return { suo, ...colonna! };
-      });
-      const righe = new Map<number, Coppia[]>();
-      const riga = (id: number) => {
-        let r = righe.get(id);
-        if (!r) {
-          righe.set(id, r = colonne.map(({ suo, campo, fatti }) => {
-            let c = fatti.get(id);
-            if (!c) fatti.set(id, c = confronto(pronto(id, livello, tappa, campo), suo, campo));
-            return c;
-          }));
+        if (colonna?.campo !== campo) {
+          scontri.set(suo, colonna = { campo, coppie: diversi.map((id) => confronto(pronto(id, livello, tappa, campo), suo, campo)) });
         }
-        return r;
-      };
-      const totale = gruppi.reduce((t, gruppo) => {
-        const coppie = gruppo.map(riga);
+        return colonna!.coppie;
+      });
+      const righe = diversi.map((_, i) => colonne.map((colonna) => colonna[i]!));
+      const totale = indici.reduce((t, gruppo) => {
+        const coppie = gruppo.map((i) => righe[i]!);
         const sei = stile === "nuzlocke" ? scegliSei(coppie).map((i) => coppie[i]!) : coppie;
         return t + esitoLotta(sei, suoi, cure);
       }, 0);

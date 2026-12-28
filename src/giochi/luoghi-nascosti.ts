@@ -55,6 +55,10 @@ export interface DatiScambi {
   sesso?: number;
   /** Condizione sul sesso di quello chiesto. */
   sessoChiesto?: number;
+  /** Voci rimaste nei dati, che nessun personaggio propone. */
+  maiUsate?: readonly number[];
+  /** Voci in cui il personaggio accetta qualsiasi Pokémon, senza dire quale vuole né quale dà. */
+  qualsiasi?: readonly number[];
   /** File con ciò che dicono i personaggi. */
   dialoghi: readonly number[];
   /** Nero e Bianco: i due Pokémon stanno anche negli script. File -> coppie [chiesto, dato]. */
@@ -84,8 +88,9 @@ export function scambiDi(codice: string): DatiScambi {
     };
     case "IPK": case "IPG": return {
       ...SINNOH, archivio: "a/1/1/2", salta: [6, 7], // la posta di Kenya e il Pokémon in prestito
-      dialoghi: lettera === "J" ? [554, 588, 599, 625, 337, 456, 527, 528, 45, 529]
-        : lettera === "K" ? [557, 591, 603, 629, 339, 458, 530, 531, 46, 532] : [562, 596, 608, 634, 344, 463, 535, 536, 47, 537],
+      maiUsate: [4], qualsiasi: [5], // Gloom per Rapidash, e lo Steelix di Jasmine
+      dialoghi: lettera === "J" ? [554, 588, 599, 625, 337, 338, 456, 527, 528, 45, 529]
+        : lettera === "K" ? [557, 591, 603, 629, 339, 340, 458, 530, 531, 46, 532] : [562, 596, 608, 634, 344, 345, 463, 535, 536, 47, 537],
     };
     case "IRB": return { ...PRIMI, salta: [1, 3, 7, 8, 9, 10, 11, 12], script: SCRIPT_PRIMI };
     case "IRA": return { ...PRIMI, salta: [0, 2, 7, 8, 9, 10, 11, 12], script: SCRIPT_PRIMI };

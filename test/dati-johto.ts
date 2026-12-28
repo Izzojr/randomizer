@@ -171,6 +171,7 @@ const strumenti = (): Byte[] => Array.from({ length: 514 }, (_, id) => {
 /** Una ROM finta completa. `margine`: byte che avanzano nel codice compresso. `alberi`: per provarne di sbagliati. `pietra`: nome della Pietraidrica. */
 export function romJohto(profilo: ProfiloQuarta, {
   margine = 2000, alberi = alberiJohto(), coda = 0x100000, pietra = "", aperti = {} as Record<number, Byte>, altriTesti = {} as Record<number, Byte>,
+  altriArchivi = {} as Record<string, readonly Byte[]>,
 } = {}): Byte {
   const { record, squadre } = squadreJohto();
   const nomi: Record<keyof ProfiloQuarta["testi"], string[]> = {
@@ -231,6 +232,7 @@ export function romJohto(profilo: ProfiloQuarta, {
     [profilo.negozi.strumenti]: fintoNarc(strumenti()), [profilo.mappe.elenco]: new Uint8Array(MAPPE * 16),
     [profilo.script]: fintoNarc(scriptJohto(capi)),
     [speciali.alberi]: fintoNarc(alberi), [speciali.safari]: fintoNarc(safariJohto()), [speciali.gara]: garaJohto(),
+    ...Object.fromEntries(Object.entries(altriArchivi).map(([p, f]) => [p, fintoNarc([...f])])),
   }, {
     codice: profilo.codice, coda, capienza: 6,
     overlay: Array.from({ length: 80 }, (_, i) => (i === SCHERMATA ? chiudiBlz(schermata) : aperti[i] ? chiudiBlz(aperti[i]) : new Uint8Array(4))),

@@ -360,6 +360,7 @@
       "comoda": "- {nome}: {testo}",
       "scambi": "IN-GAME TRADES",
       "scambio": "For {chiesto} you now get {dato} (it was {prima}).",
+      "scambioQualsiasi": "For any Pokémon at all you now get {dato} (it was {prima}).",
       "scambioNuovo": "For {chiesto} you now get {dato} (it used to ask for {chiestoPrima} and give {prima}).",
       "scambiNomi": "Some dialogue may still mention the previous Pokémon.",
       "oggetti": "ITEMS ON THE GROUND CHANGED: {quanti}. The ones the story needs are still in their place.",

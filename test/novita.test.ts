@@ -44,11 +44,11 @@ const metti = (d: Uint8Array, pos: number, testo: string) => d.set(esadecimale(t
 
 describe("codice da condividere", () => {
   it("resta quello di sempre senza novità, e con le novità si rilegge uguale", () => {
-    expect(codiceDa(opzioni({}))).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.V8.NOVITA");
+    expect(codiceDa(opzioni({}))).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.V9.NOVITA");
     // Un codice già condiviso si riscrive com'era.
     for (const c of ["P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.NOVITA", "P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CMIO.T10.V2.NOVITA"]) expect(codiceDa(opzioniDa(c)!)).toBe(c);
     const con = opzioni({ extra: ["mn", "testi", "oggetti"], tema: 10 });
-    expect(codiceDa(con)).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CMIO.T10.V8.NOVITA");
+    expect(codiceDa(con)).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CMIO.T10.V9.NOVITA");
     expect(opzioniDa(codiceDa(con))).toEqual(con);
     for (const e of NOMI_EXTRA) expect(opzioniDa(codiceDa(opzioni({ extra: [e] })))?.extra).toEqual([e]);
     expect(opzioniDa(codiceDa(opzioni({ extra: [...NOMI_EXTRA], tema: 0, starter: "scelti", starterScelti: [1, 4, 7] })))?.extra).toEqual(NOMI_EXTRA);

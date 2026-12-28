@@ -360,6 +360,7 @@
       "comoda": "- {nome}: {testo}",
       "scambi": "SCAMBI CON I PERSONAGGI",
       "scambio": "Per {chiesto} ora ricevi {dato} (prima {prima}).",
+      "scambioQualsiasi": "In cambio di un Pokémon qualsiasi ora ricevi {dato} (prima {prima}).",
       "scambioNuovo": "Per {chiesto} ora ricevi {dato} (prima chiedeva {chiestoPrima} e dava {prima}).",
       "scambiNomi": "Qualche dialogo potrebbe ancora nominare i Pokémon di prima.",
       "oggetti": "OGGETTI A TERRA CAMBIATI: {quanti}. Quelli che servono alla storia sono rimasti al loro posto.",

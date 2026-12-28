@@ -209,7 +209,7 @@ export async function generaRom(
     : datiMosse;
   // Se gli avversari avranno punti allenamento si decide prima: chi prepara le squadre deve saperlo.
   const codicePerSquadre = regole?.allenati && toccaCodice ? quarta?.codice ?? await leggiCodice(rom) : null;
-  const puntiNelCodice = codicePerSquadre && puntiAllenamento(codicePerSquadre.dati, profilo.generazione, { comeLaSette: o.versione < 8 });
+  const puntiNelCodice = codicePerSquadre && puntiAllenamento(codicePerSquadre.dati, profilo.generazione, { versione: o.versione });
   const ritocchiSquadre = puntiNelCodice && ritocchiAllenamento(puntiNelCodice);
   const lotte = generaLotte(record, squadre, specie, o, {
     mosse: datiMosse, limiti: limitiLotte, starter: terna,

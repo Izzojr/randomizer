@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { u16, u32, uguali, type Byte } from "../src/core/binario.ts";
+import { scriviU32, u16, u32, uguali, type Byte } from "../src/core/binario.ts";
 import { apriBlz } from "../src/core/compressione.ts";
 import { leggiCodice } from "../src/core/codice.ts";
 import { apriNarc } from "../src/core/narc.ts";
@@ -14,6 +14,7 @@ import { PROFILI_JOHTO } from "../src/giochi/johto.ts";
 import { generaRom } from "../src/random/genera.ts";
 import { opzioniDa } from "../src/random/opzioni.ts";
 import { testoBoss, testoRiepilogo } from "../src/random/riepilogo.ts";
+import { cifraQuarta } from "./dati-quarta.ts";
 import { mtDi, PRIMA_PALESTRA, romJohto, SCHERMATA, TANA, TESTI_PALESTRA, VERSI } from "./dati-johto.ts";
 import { esegui, type Partita } from "./storia-quarta.ts";
 
@@ -239,4 +240,40 @@ describe("ROM inglesi con i testi tradotti", () => {
       // Quattro palestre, più la Tana del Drago: Sandra consegna la MT lì.
       expect(testi.file.filter((t) => t.length > 4 && leggiTestoQuarta(t).some((r) => r.includes(regalo)))).toHaveLength(5);
     });
+});
+
+describe("scambi di Johto", () => {
+  // Come nel gioco: la voce 4 non la propone nessuno, Jasmine (5) accetta tutti, Lt. Surge (10) chiede e dà lo stesso Pokémon.
+  const VOCI = [[69, 95], [96, 66], [98, 100], [148, 85], [44, 78], [208, 208], [21, 21], [213, 213], [50, 82], [93, 178], [25, 25], [438, 111], [205, 374]] as const;
+  const scambi = VOCI.map(([chiesto, dato]) => {
+    const d = new Uint8Array(84);
+    scriviU32(d, 0, dato);
+    scriviU32(d, 0x4c, chiesto);
+    return d;
+  });
+  const DIALOGHI = { 0: 562, 1: 596, 2: 608, 3: 634, 8: 344, 9: 463, 10: 535, 11: 47, 12: 537 };
+  const frasi = ([chiesto, dato]: readonly [number, number]) => cifraQuarta([`Cerco SPECIE ${chiesto}.`, `Offro SPECIE ${dato}.`]);
+  const altriTesti = Object.fromEntries([...Object.entries(DIALOGHI).map(([voce, file]) => [file, frasi(VOCI[Number(voce)]!)]), [345, frasi(VOCI[8])]]);
+  it("istruzioni e dialoghi dicono solo ciò che succede davvero", async () => {
+    const { rom, riepilogo } = await genera(ORO, "P3.L2.E1.G0.W0.X0.R0.S0.CS.SEME", romJohto(ORO, { altriTesti, altriArchivi: { "a/1/1/2": scambi } }));
+    const { elenco, nomiVecchi } = riepilogo.altri.scambi!;
+    expect(nomiVecchi).toBe(false);
+    expect(elenco.map((c) => c.prima.voce)).toEqual([0, 1, 2, 3, 5, 8, 9, 10, 11, 12]);
+    expect(elenco.filter((c) => c.qualsiasi).map((c) => c.prima.voce)).toEqual([5]);
+    const testi = await archivio(rom, ORO.archivi.testi);
+    const nuovi = await archivio(rom, "a/1/1/2");
+    // Un nome più lungo può mandare a capo la frase: gli spazi non contano.
+    const dette = (file: number) => leggiTestoQuarta(testi.file[file]!).map((r) => r.replace(/\s+/g, ""));
+    for (const { prima, dopo } of elenco.filter((c) => !c.qualsiasi)) {
+      const file = DIALOGHI[prima.voce as keyof typeof DIALOGHI];
+      expect([u32(nuovi.file[prima.voce]!, 0x4c), u32(nuovi.file[prima.voce]!, 0)]).toEqual([dopo.chiesto, dopo.dato]);
+      // Con lo stesso nome due volte si dice quello da portare: sbagliarlo bloccherebbe lo scambio.
+      expect(dette(file)).toEqual([`CercoSPECIE${dopo.chiesto}.`, `OffroSPECIE${prima.voce === 10 ? dopo.chiesto : dopo.dato}.`]);
+    }
+    expect(dette(345)).toEqual(dette(344));
+    const jasmine = elenco.find((c) => c.qualsiasi)!;
+    const istruzioni = testoRiepilogo(riepilogo);
+    expect(istruzioni.toLowerCase()).toContain(`in cambio di un pokémon qualsiasi ora ricevi specie ${jasmine.dopo.dato} (prima specie 208).`);
+    expect(istruzioni).not.toContain("Qualche dialogo potrebbe ancora");
+  }, 30_000);
 });

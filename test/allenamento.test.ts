@@ -1,6 +1,6 @@
 // Punti allenamento agli avversari: il pezzo di gioco si riconosce solo se è tutto come previsto, e la modifica resta al suo posto.
 import { describe, expect, it } from "vitest";
-import { scriviU32, u16 } from "../src/core/binario.ts";
+import { scriviU32, u16, u32 } from "../src/core/binario.ts";
 import { leggiCodice } from "../src/core/codice.ts";
 import { apriRom } from "../src/core/nds.ts";
 import { arrivoDi, chiamateTra } from "../src/core/thumb.ts";
@@ -52,8 +52,22 @@ describe("avversari allenati", () => {
     // In quinta generazione il pezzo di grafica si scarta dicendo perché.
     expect(motivi).toHaveLength(generazione === 5 ? 1 : 0);
     expect(ritocchiAllenamento(p)).not.toBeNull();
-    expect(puntiAllenamento(codice, generazione, { comeLaSette: true })).toBeNull();
-    expect(puntiAllenamento(squadreFinte(forma).codice, generazione, { comeLaSette: true })).not.toBeNull();
+    expect(puntiAllenamento(codice, generazione, { versione: 7 })).toBeNull();
+    expect(puntiAllenamento(squadreFinte(forma).codice, generazione, { versione: 7 })).not.toBeNull();
+  });
+
+  it("in Nero, Bianco e seguiti il gioco tiene dei numeri in mezzo al terzo giro: restano dove sono, e si usa il tratto dopo", () => {
+    const { codice, fini } = squadreFinte("unima", { vera: true, numeri: 6 });
+    const p = puntiAllenamento(codice, 5)!;
+    const nuovo = codice.slice();
+    for (const [pos, dati] of ritocchiAllenamento(p)!) nuovo.set(dati, pos);
+    const numeriDi = (c: Uint8Array) => Array.from({ length: c.length / 4 }, (_, i) => [i * 4, u32(c, i * 4)] as const).filter(([, n]) => n >= 0x1234_5678 && n < 0x1234_567e);
+    expect(numeriDi(codice)).toHaveLength(6);
+    expect(numeriDi(nuovo)).toEqual(numeriDi(codice));
+    expect(p.spazio).toEqual([numeriDi(codice).at(-1)![0] + 4, fini.get("CP")]);
+    // I codici della versione 8, già condivisi, lì rinunciavano: devono dare ancora la stessa partita.
+    expect(puntiAllenamento(codice, 5, { versione: 8 })).toBeNull();
+    expect(puntiAllenamento(squadreFinte("unima", { vera: true }).codice, 5, { versione: 8 })).not.toBeNull();
   });
 
   it("due pezzi buoni sono troppi: non si sa quale sia quello giusto", () => {
@@ -77,7 +91,7 @@ describe("avversari allenati", () => {
     };
     expect(motivo(squadreFinte("johto", { estranea: true }).codice, 4)).toContain("non si trovano");
     expect(motivo(squadreFinte("diamante", { livello: 158 }).codice, 4)).toContain("ricalcolo");
-    expect(motivo(squadreFinte("platino", { salto: true }).codice, 4)).toContain("usato da altri");
+    expect(motivo(squadreFinte("platino", { salto: true }).codice, 4)).toContain("nello spazio del terzo giro si salta da");
     expect(motivo(squadreFinte("johto").codice, 5)).toContain("non si trovano");
     expect(motivo(new Uint8Array(0), 5)).toContain("non si trovano");
   });

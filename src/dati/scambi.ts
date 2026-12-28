@@ -46,11 +46,13 @@ export function scriviScambio(archivio: Narc, script: Narc | null, dove: DatiSca
   }
 }
 
-export interface Cambio { prima: Scambio; dopo: Scambio }
+/** `qualsiasi`: il personaggio accetta qualunque Pokémon, quindi quello chiesto non conta. */
+export interface Cambio { prima: Scambio; dopo: Scambio; qualsiasi?: true }
 type Nomi = readonly (readonly [number[], number[]])[];
 
 /**
  * Cambia i nomi in ciò che dicono i personaggi. Di ogni file si capisce di quale scambio parla dai nomi che contiene.
+ * Se chiede e dà lo stesso Pokémon (il Pikachu di Lt. Surge) i due nomi non si distinguono: si scrive quello da portare.
  * Restituisce i file nuovi e gli scambi di cui si è trovata almeno una frase.
  */
 export function cambiaDialoghi(
@@ -64,7 +66,8 @@ export function cambiaDialoghi(
     const frasi = !dati ? null : generazione === 4 ? righeQuarta(dati)?.map(senzaFine) : leggiTesto(dati).map((r) => [...r].map((c) => c.charCodeAt(0)));
     if (!dati || !frasi) continue;
     const prove = cambi.map(({ prima, dopo }) => {
-      const coppie: Nomi = ([[prima.dato, dopo.dato], [prima.chiesto, dopo.chiesto]] as const)
+      const chiesto = [prima.chiesto, dopo.chiesto] as const;
+      const coppie: Nomi = (prima.dato === prima.chiesto ? [chiesto] : [[prima.dato, dopo.dato] as const, chiesto])
         .filter(([da, a]) => da !== a && nomi[da]?.length && nomi[a]?.length).map(([da, a]) => [[...nomi[da]!], [...nomi[a]!]]);
       const nominati = [prima.dato, prima.chiesto].filter((s) => frasi.some((f) => (
         nomi[s]?.length && cambiaNomiNellaFrase(f, [[nomi[s]!, nomi[s]!]], codici, base)))).length;

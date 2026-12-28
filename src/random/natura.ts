@@ -34,24 +34,30 @@ const FEMMINILI_JOHTO: ReadonlySet<number> = new Set([
   1, 3, 5, 7, 8, 10, 13, 17, 18, 21, 22, 25, 26, 30, 33, 35, 36, 40, 43, 45, 47, 50, 54, 56, 61, 62, 67, 70, 74, 76, 77, 80,
   82, 84, 85, 87, 88, 90, 92, 94, 96, 99, 101, 103, 105, 106, 107, 114, 126,
 ]);
+/** Il gioco ripete lo stesso conto tante volte quante dice la classe: qui si fa una moltiplicazione e una somma sola. */
+const GIRI: (readonly [per: number, piu: number])[] = [[1, 0]];
+function giri(quanti: number): readonly [per: number, piu: number] {
+  while (GIRI.length <= quanti) {
+    const [per, piu] = GIRI.at(-1)!;
+    GIRI.push([Math.imul(per, 1103515245), (Math.imul(piu, 1103515245) + 24691) | 0]);
+  }
+  return GIRI[quanti]!;
+}
 /** Quarta generazione: altro generatore di numeri, stessa idea. */
 const calcolo = (femminili: ReadonlySet<number>): CalcoloNatura => (byteValori, livello, specie, allenatore, classe) => {
-  let stato = byteValori + livello + specie + allenatore;
-  let caso = 0;
-  for (let i = 0; i < classe; i++) {
-    stato = (Math.imul(stato, 1103515245) + 24691) >>> 0;
-    caso = stato >>> 16;
-  }
+  const [per, piu] = giri(classe);
+  const caso = classe === 0 ? 0 : (Math.imul(byteValori + livello + specie + allenatore, per) + piu) >>> 16;
   return (caso * 256 + (femminili.has(classe) ? 120 : 136)) % 25;
 };
 export const naturaQuarta = calcolo(FEMMINILI_SINNOH);
 export const naturaJohto = calcolo(FEMMINILI_JOHTO);
 
 /** Attacco, difesa, velocità, attacco speciale, difesa speciale. */
-export function effetto(numero: number): number[] {
+export const effetto = (numero: number): readonly number[] => EFFETTI[numero]!;
+const EFFETTI = Array.from({ length: 25 }, (_, numero) => {
   const [su, giu] = [Math.floor(numero / 5), numero % 5];
   return [0, 1, 2, 3, 4].map((i) => (su === giu ? 1 : i === su ? 1.1 : i === giu ? 0.9 : 1));
-}
+});
 
 /** Byte dei valori con lo stesso effetto pratico (30 o 31 su 31). */
 const PIENI = [255, 254, 253, 252, 251, 250, 249, 248, 247];
@@ -59,12 +65,16 @@ const PIENI = [255, 254, 253, 252, 251, 250, 249, 248, 247];
 /** Il byte che dà la natura migliore, secondo quanto conta ogni statistica. */
 export function byteMigliore(
   pesi: readonly number[], livello: number, specie: number, allenatore: number, classe: number, calcolo: CalcoloNatura = natura,
-): { byte: number; natura: number[] } {
-  let [meglio, alto] = [{ byte: 255, natura: effetto(calcolo(255, livello, specie, allenatore, classe)) }, -Infinity];
+): { byte: number; natura: readonly number[] } {
+  let [meglio, alto] = [PIENI[0]!, -Infinity];
   for (const byte of PIENI) {
     const e = effetto(calcolo(byte, livello, specie, allenatore, classe));
-    const voto = e.reduce((t, x, i) => t + (x - 1) * pesi[i]!, 0);
-    if (voto > alto) [meglio, alto] = [{ byte, natura: e }, voto];
+    let voto = 0;
+    for (let i = 0; i < 5; i++) voto += (e[i]! - 1) * pesi[i]!;
+    if (voto > alto) {
+      meglio = byte;
+      alto = voto;
+    }
   }
-  return meglio;
+  return { byte: meglio, natura: effetto(calcolo(meglio, livello, specie, allenatore, classe)) };
 }

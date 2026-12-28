@@ -344,6 +344,8 @@ describe("starter della quarta generazione", () => {
     const xyz = pezzi.map(({ dati }) => [28, 30, 22].map((pos) => u16(dati, pos)));
     expect(xyz).toEqual([[11, 22, 33], [11, 33, 22]]);
     expect(pezzi.every(({ dati }) => u32(dati, 24) === 0x4030)).toBe(true);
+    // Platino scrive le stesse somme in un altro modo: il risultato non cambia.
+    expect(cambiaNomi(funzioniNomi(true), 1000, [11, 22, 33])).toEqual(pezzi);
   });
   it("gli script riconoscono i nuovi, gli altri numeri restano", () => {
     const script = narc(scriptQuarta([]));

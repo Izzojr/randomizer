@@ -17,15 +17,18 @@ const nero = PROFILI.find((p) => p.codice === "IRBI")!;
 
 describe("rapporto di controllo", () => {
   it("arriva in fondo anche se nella ROM mancano dei dati", async () => {
-    const titoli: string[] = [];
-    const { gioco, testo } = await scriviRapporto(new Blob([romDiGioco(nero)]), (t) => { titoli.push(t); });
+    const { gioco, testo, errori, avvisi } = await scriviRapporto(new Blob([romDiGioco(nero)]));
     expect(gioco).toBe("IRBI");
     expect(testo).toContain("OK     CRC dell'intestazione");
     expect(testo).toContain("Partita di prova: hardcore");
     expect(testo).toContain("Palestre e regali"); // qui i regali non entrano, quindi si guarda come sono le palestre
     expect(testo).not.toContain("ATTENZIONE");
-    expect(testo.trim().split("\n").at(-1)).toMatch(/^Fine: \d+ errori, \d+ avvisi\.$/);
-    expect(titoli.length).toBeGreaterThan(4);
+    expect(testo.trim().split("\n").at(-1)).toBe(`Fine: ${errori} errori, ${avvisi} avvisi, in ${testo.match(/in (\d+) secondi/)![1]} secondi.`);
+    // Nella pagina le parti vanno insieme, ma nel rapporto restano sempre in quest'ordine e dicono quanto sono durate.
+    const titoli = testo.split("\n").filter((riga) => /\[\d+\.\d s\]$/.test(riga)).map((riga) => riga.replace(/ \[.*/, ""));
+    expect(titoli).toEqual(["Archivi", "Dati di gioco", "Partita di prova: normale", "Partita di prova: hardcore", "Palestre e regali", "Novità"]);
+    expect(testo.match(/^ERRORE/gm)?.length ?? 0).toBe(errori);
+    expect(testo.match(/^AVVISO/gm)?.length ?? 0).toBe(avvisi);
   });
 
   it("avvisa se la ROM è già passata da un altro randomizer", async () => {

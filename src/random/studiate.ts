@@ -17,7 +17,7 @@ import type { Opzioni } from "./opzioni.ts";
 import { casuale, type Casuale } from "./rng.ts";
 import { combattente, LIBERO, STRUMENTI, type Campo, type Combattente, type Membro } from "./stima.ts";
 import {
-  abilitaMigliore, curaDaBoss, grandezza, possibiliIn, LEGGENDARI_MAGGIORI, LEGGENDARI_MINORI, mosseHardcore, scegliHardcore,
+  abilitaMigliore, curaDaBoss, grandezza, possibiliIn, LEGGENDARI_MAGGIORI, LEGGENDARI_MINORI, mosseHardcore, scegliHardcore, unaVolta,
   strumentoComune, strumentoHardcore, usaMt, type Finezze, type Grado, type Regole,
 } from "./strategia.ts";
 import {
@@ -219,7 +219,7 @@ function scegliUno(
     const daUsare = delTipo.length > 0 ? delTipo : quanti >= 5 ? scelte : [];
     if (daUsare.length > 0) return scegliHardcore({ ...ricerca, tipo: delTipo.length > 0 ? tipo : null, copre: false }, daUsare, m.famiglie, caso, m.mosse, m.regole);
   } else if (struttura && i >= quanti - quantiSfruttano(quanti)) {
-    const adatti = tra.filter((s) => (tipo === null || s.tipi.includes(tipo)) && sfrutta(struttura, s, livello, m.mosse));
+    const adatti = unaVolta(tra, `sfrutta ${struttura.nome} ${tipo} ${livello}`, () => tra.filter((s) => (tipo === null || s.tipi.includes(tipo)) && sfrutta(struttura, s, livello, m.mosse)));
     if (possibiliIn(ricerca, adatti, m.famiglie).some((s) => !usati.has(s.id))) return scegliHardcore(ricerca, adatti, m.famiglie, caso, m.mosse, m.regole);
   }
   return scegliHardcore(ricerca, tra, m.famiglie, caso, m.mosse, m.regole);
@@ -312,7 +312,7 @@ function arma(
         m.generazione.ultimoStrumento,
       );
     let byte = grado === "boss" ? valoriBoss ?? 255 : grado === "normale" ? (livello < 13 ? inizio : normali) : forti;
-    let natura: number[] | undefined;
+    let natura: readonly number[] | undefined;
     if (grado === "boss" && valoriBoss === null) ({ byte, natura } = byteMigliore(pesiNatura(m.mosse, mosse, campo.distorta), livello, numero, id, classe, m.generazione.natura));
     const valori = Math.floor(byte * 31 / 255);
     return {

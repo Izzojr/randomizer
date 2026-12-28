@@ -15,8 +15,9 @@ const GIRI_DELLA_GRAFICA = [["B", "F", "N"], ["B", "X", "F", "N"], ["B", "A", "F
  * `R` ricalcola le statistiche, `N` ne fa i conti, `G` legge un dato, `X` è una funzione che non c'entra.
  * `vera`: come nei giochi in commercio. Nella quarta generazione chi crea il Pokémon esce in un altro modo e dopo di lui comincia
  * subito un'altra funzione; nella quinta c'è anche un pezzo di grafica con gli stessi quattro giri.
+ * `numeri`: quanti numeri stanno in mezzo al terzo giro e servono al primo, come in Nero, Bianco e seguiti.
  */
-export function squadreFinte(forma: Forma, { ordine = ["C", "CM", "CP", "CPM"], livello = 161, estranea = false, salto = false, vera = false } = {}) {
+export function squadreFinte(forma: Forma, { ordine = ["C", "CM", "CP", "CPM"], livello = 161, estranea = false, salto = false, vera = false, numeri = 0 } = {}) {
   const codice = new Uint8Array(0x6000) as Byte;
   for (let i = 0, n = 99; i < codice.length; i += 2) {
     n = (Math.imul(n, 1103515245) + 12345) >>> 0;
@@ -50,8 +51,17 @@ export function squadreFinte(forma: Forma, { ordine = ["C", "CM", "CP", "CPM"], 
   }
   const m = new Montatore(PREPARA).daParte([4, 5, 6, 7]).chiama(f("X"));
   const fini = new Map<string, number>();
+  for (let i = 0; i < numeri; i++) m.leggiQui(1, `numero ${i}`);
   for (const giro of ordine) {
-    for (let i = 0; i < 6; i++) m.metti(0, i).chiama(f("X")).somma(1, 0, 1).somma(2, 2, 1).somma(3, 3, 1).somma(5, 5, 1).somma(6, 6, 1);
+    for (let i = 0; i < 6; i++) {
+      // Il giro li scavalca con un salto.
+      if (numeri > 0 && giro === "CP" && i === 2) {
+        m.salta("oltre");
+        for (let n = 0; n < numeri; n++) m.spazio(`numero ${n}`, 0x1234_5678 + n);
+        m.qui("oltre");
+      }
+      m.metti(0, i).chiama(f("X")).somma(1, 0, 1).somma(2, 2, 1).somma(3, 3, 1).somma(5, 5, 1).somma(6, 6, 1);
+    }
     for (const lettera of giro + FINALE[forma]) m.copia(0, 5).copia(1, 4).chiama(f(estranea && giro === "CPM" && lettera === "M" ? "X" : lettera));
     fini.set(giro, PREPARA + m.lunghezza);
   }
