@@ -84,11 +84,12 @@ export interface Opzioni {
  * ma chi all'inizio ha una mossa traditrice (Autodistruzione, Ira di Drago…) cede il posto a un altro; 6: prime zone più
  * diverse tra una partita e l'altra, in Hardcore allenatori normali meno innocui e un terzo Pokémon al rivale; 7: boss più duri in
  * Difficile e soprattutto in Hardcore, ognuno con la sua forza voluta, e negozi riforniti che
- * seguono il viaggio, con un negozio di sole MT.
+ * seguono il viaggio, con un negozio di sole MT; 8: come la 7, ma in Hardcore i Pokémon degli avversari sono allenati anche nei
+ * giochi veri, dove la 7 non trovava il punto giusto.
  */
-export const MOTORE = 7;
+export const MOTORE = 8;
 /** Le versioni che la pagina sa ancora rifare identiche: per la sfida "un solo tipo" la prima non c'è più. */
-const VERSIONI: Record<"libera" | "tema", readonly number[]> = { libera: [1, 3, 4, 5, 6, MOTORE], tema: [2, 3, 4, 5, 6, MOTORE] };
+const VERSIONI: Record<"libera" | "tema", readonly number[]> = { libera: [1, 3, 4, 5, 6, 7, MOTORE], tema: [2, 3, 4, 5, 6, 7, MOTORE] };
 
 export const PREDEFINITE: Omit<Opzioni, "seme"> = {
   percorsi: 3,

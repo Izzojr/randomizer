@@ -43,6 +43,27 @@ describe("avversari allenati", () => {
     expect(u16(nuovo, p.spazio[0])).toBe(0xb570);
   });
 
+  it.each(forme)("nei giochi in commercio il pezzo è un po' diverso: dalla versione 8 lo trova, la 7 resta com'era (%s)", (forma) => {
+    const generazione = forma === "unima" ? 5 : 4;
+    const { codice, posti } = squadreFinte(forma, { vera: true });
+    const motivi: string[] = [];
+    const p = puntiAllenamento(codice, generazione, { perche: (m) => motivi.push(m) })!;
+    expect([p.leggi.arrivo, p.scrivi.arrivo, p.ricalcola?.arrivo]).toEqual([posti.G, posti.P, generazione === 4 ? posti.R : undefined]);
+    // In quinta generazione il pezzo di grafica si scarta dicendo perché.
+    expect(motivi).toHaveLength(generazione === 5 ? 1 : 0);
+    expect(ritocchiAllenamento(p)).not.toBeNull();
+    expect(puntiAllenamento(codice, generazione, { comeLaSette: true })).toBeNull();
+    expect(puntiAllenamento(squadreFinte(forma).codice, generazione, { comeLaSette: true })).not.toBeNull();
+  });
+
+  it("due pezzi buoni sono troppi: non si sa quale sia quello giusto", () => {
+    const { codice } = squadreFinte("unima");
+    const doppio = new Uint8Array(codice.length * 2);
+    doppio.set(codice);
+    doppio.set(codice, codice.length);
+    expect(puntiAllenamento(doppio, 5)).toBeNull();
+  });
+
   it("i giri possono stare in un altro ordine", () => {
     expect(puntiAllenamento(squadreFinte("platino", { ordine: ["C", "CP", "CPM", "CM"] }).codice, 4)).not.toBeNull();
     expect(puntiAllenamento(squadreFinte("unima", { ordine: ["CP", "C", "CM", "CPM"] }).codice, 5)).not.toBeNull();
@@ -51,7 +72,7 @@ describe("avversari allenati", () => {
   it("se qualcosa è diverso non tocca niente e dice che cosa", () => {
     const motivo = (codice: Uint8Array, generazione: 4 | 5) => {
       let perche = "";
-      expect(puntiAllenamento(codice, generazione, (m) => { perche = m; })).toBeNull();
+      expect(puntiAllenamento(codice, generazione, { perche: (m) => { perche = m; } })).toBeNull();
       return perche;
     };
     expect(motivo(squadreFinte("johto", { estranea: true }).codice, 4)).toContain("non si trovano");
@@ -96,6 +117,12 @@ describe("avversari allenati", () => {
       for (const [pos, dati] of ritocchiAllenamento(puntiAllenamento(attesi, forma === "unima" ? 5 : 4)!)!) attesi.set(dati, pos);
       expect(dopo.subarray(dove, dove + attesi.length)).toEqual(attesi);
       expect(dopo.length).toBe(prima.length);
+    });
+
+    it("con la forma dei giochi in commercio entra dalla versione 8 e non cambia la 7", async () => {
+      const rom = () => romQuarta(PLATINO, (codice) => { codice.set(squadreFinte("platino", { vera: true }).codice, DOVE); });
+      expect((await gioca(rom(), HARDCORE.replace("V7", "V8"))).riepilogo.allenati).toBe(true);
+      expect((await gioca(rom(), HARDCORE)).riepilogo.allenati).toBe(false);
     });
 
     it("se il pezzo non c'è, la partita si crea lo stesso e le istruzioni lo dicono", async () => {

@@ -21,7 +21,7 @@ import { analizzaFamiglie, pisoForza, tettoForza, tettoPotenza } from "../src/ra
 import { scala } from "../src/random/livelli.ts";
 import { mosseStudiate } from "../src/random/mosse-studiate.ts";
 import { generaLotte, quantiDallaSette, quantiInPiu, tipoDiSquadra } from "../src/random/lotte.ts";
-import { codiceDa, LIVELLI, opzioniDa, PREDEFINITE, type Opzioni } from "../src/random/opzioni.ts";
+import { codiceDa, LIVELLI, MOTORE, opzioniDa, PREDEFINITE, type Opzioni } from "../src/random/opzioni.ts";
 import { LIVELLO_SPECIALI, generaPercorsi, MASSIMO_ZONE, utileContro } from "../src/random/percorsi.ts";
 import { testoBoss, testoRiepilogo } from "../src/random/riepilogo.ts";
 import { nuovaSfida, sfidaDi } from "../src/random/sfide.ts";
@@ -442,7 +442,7 @@ describe("Pokémon in più", () => {
     for (const aggiunte of ["sorpresa", "piene"] as const) {
       const codice = codiceDa({ ...PREDEFINITE, aggiunte, seme: "PROVA" });
       expect(opzioniDa(codice)?.aggiunte).toBe(aggiunte);
-      expect(opzioniDa(codice.replace(".V7.", ".V6."))).toBeNull();
+      expect(opzioniDa(codice.replace(`.V${MOTORE}.`, ".V6."))).toBeNull();
     }
   });
 

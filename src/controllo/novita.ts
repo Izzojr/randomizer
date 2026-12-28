@@ -11,7 +11,7 @@ import { apertureDelBox, CI_SONO, numeriDelFile, puntiBox, SCRIPT_NON_ORA, scrip
 import { puntiAllenamento, ritocchiAllenamento } from "../dati/allenamento.ts";
 import { cambiRagionatiQuarta, cambiRagionatiQuinta, contiDelleStatistiche, correggiCambiQuinta, overlayDellaLotta } from "../dati/cambi.ts";
 import { CONDIVIDI_ESPERIENZA, puntiEsperienza } from "../dati/esperienza.ts";
-import { puntiEsperienzaQuarta } from "../dati/esperienza-quarta.ts";
+import { puntiEsperienzaQuarta, ritocchiEsperienzaQuarta } from "../dati/esperienza-quarta.ts";
 import { correggiIntelligenzaQuarta } from "../dati/intelligenza-quarta.ts";
 import { scriviRagionamento } from "../dati/ragionamento.ts";
 import { eventi, passeggiata, puntiQuarta } from "../giochi/comodita.ts";
@@ -48,11 +48,11 @@ export async function controllaNovita(
   verifica("Cambi di Pokémon degli avversari", cambi !== null, cambi?.ragionati ? "decisione nuova" : "solo i ritocchi semplici", true);
   if (!cambi?.ragionati) await studiaCambi(rom, profilo.generazione, nota);
   const principale = (await leggiCodice(rom)).dati;
-  let perche = "";
-  const punti = puntiAllenamento(principale, profilo.generazione, (motivo) => { perche = motivo; });
+  const motivi: string[] = [];
+  const punti = puntiAllenamento(principale, profilo.generazione, { perche: (motivo) => motivi.push(motivo) });
   const allenati = punti !== null && ritocchiAllenamento(punti) !== null;
-  verifica("Avversari allenati", allenati, allenati ? `${punti.spazio[1] - punti.spazio[0]} byte liberi` : perche || "il codice nuovo non entra", true);
-  if (!allenati) nota(`       Avversari allenati: ${chiamateTipiche(principale)}`);
+  verifica("Avversari allenati", allenati, allenati ? `${punti.spazio[1] - punti.spazio[0]} byte liberi` : punti ? "il codice nuovo non entra" : "", true);
+  if (!allenati) for (const motivo of motivi.slice(0, 6)) nota(`       Avversari allenati: ${motivo}`);
   verifica("Soldi dalle lotte", r.premi === true, r.premi ? "" : "tabella dei premi non trovata", true);
   const no = mancate(r);
   const dettagli: Partial<Record<(typeof accese)[number], string>> = {
@@ -77,26 +77,6 @@ export async function controllaNovita(
     const punti = [...(no.includes("mt") && mt !== null ? [mt] : []), ...(no.includes("mn") ? mn : [])];
     for (const p of punti) nota(`       ${p.toString(16)}: ${esadecimale(dati.subarray(Math.max(0, p - PRIMA), p + DOPO))}`);
   }
-}
-/**
- * Le chiamate attorno al pezzo che prepara le squadre, se non è come previsto: si cerca il punto in cui la stessa funzione
- * viene chiamata con più regolarità quattro volte di fila. Solo distanze e indirizzi, nessuna istruzione del gioco.
- */
-function chiamateTipiche(codice: Uint8Array): string {
-  const chiamate = chiamateTra(codice, 0, codice.length);
-  const viste = new Map<number, number[]>();
-  chiamate.forEach(({ arrivo }, i) => { const x = viste.get(arrivo); if (x) x.push(i); else viste.set(arrivo, [i]); });
-  const punti = [...viste.values()].flatMap((dove) => dove.flatMap((i, k) => {
-    const quarto = dove[k + 3];
-    // Quattro giri con almeno due chiamate in comune alla stessa distanza dopo quella ripetuta.
-    if (quarto === undefined || quarto - i < 12 || quarto - i > 70 || dove[k + 4] === quarto + 1) return [];
-    const comuni = [1, 2, 3].filter((d) => new Set([0, 1, 2, 3].map((q) => chiamate[dove[k + q]! - d]?.arrivo)).size === 1).length;
-    return comuni === 3 ? [{ da: i - 3, a: quarto + 12 }] : [];
-  }));
-  return punti.slice(0, 4).map(({ da, a }) => {
-    const pezzo = chiamate.slice(Math.max(0, da), a);
-    return `${pezzo[0]!.pos.toString(16)}: ${pezzo.map((c) => `${(c.pos - pezzo[0]!.pos).toString(16)}>${c.arrivo.toString(16)}`).join(" ")}`;
-  }).join(" | ") || "nessun punto simile";
 }
 async function cambiEntrano(rom: Rom, generazione: 4 | 5): Promise<{ ragionati: boolean } | null> {
   if (generazione === 5) return await correggiCambiQuinta(rom, { modifiche: new Map(), altri: [] }, true);
@@ -139,7 +119,7 @@ async function studiaEsperienzaQuarta(rom: Rom, profilo: Profilo, nota: (testo: 
   for (const numero of await overlayDellaLotta(rom)) {
     const { dati, base } = await apriOverlay(rom, numero);
     const punti = puntiEsperienzaQuarta(dati, base, (motivo) => nota(`       Esperienza: overlay ${numero}, base ${base.toString(16)}, manca: ${motivo}`));
-    if (punti) nota(`       Esperienza: overlay ${numero}, tutto riconosciuto (${punti.divide.spazio} e ${punti.punti.spazio} byte), ma il codice nuovo non entra al suo posto`);
+    if (punti) nota(`       Esperienza: overlay ${numero}, tutto riconosciuto (${punti.divide.spazio} e ${punti.punti.spazio} byte); il codice nuovo ${ritocchiEsperienzaQuarta(punti, base, { condividi: true, cattura: true }) ? "entra: manca la voce nelle opzioni o lo spazio per i testi" : "non entra al suo posto"}`);
   }
 }
 /** Quinta generazione: come risponde il gioco al tasto Y. Dice quali pezzi si riconoscono e mostra l'inizio di quelli diversi. */

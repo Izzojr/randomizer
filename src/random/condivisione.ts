@@ -53,7 +53,7 @@ export function voceNelleOpzioni(testi: Narc, fileStrumenti: number, lingua: str
 
 /**
  * La schermata Opzioni della quarta generazione: quante righe ha, la voce "Audio", le sue due scelte e, da copiare al loro posto,
- * "sì" e "no" delle scene di lotta. Solo Platino spiega ogni voce. In ordine: Diamante e Perla, Platino, HeartGold e SoulSilver.
+ * "sì" e "no" delle scene di lotta. Solo Platino spiega ogni voce, in un riquadro di due righe. In ordine: Diamante e Perla, Platino, HeartGold e SoulSilver.
  */
 const SCHERMATE = [
   { quante: 42, voce: 6, scelte: [17, 18], siNo: [13, 14], spiega: null },
@@ -62,7 +62,7 @@ const SCHERMATE = [
 ] as const;
 /** "Stereo" e "Mono" si scrivono quasi uguali in tutte le lingue: è così che si riconosce la schermata. */
 const [STEREO, MONO] = [/^(E?STEREO|ステレオ|스테레오)$/, /^(MONO|モノラル|모노|모노럴)$/];
-const [A_CAPO_QUARTA, FINE_QUARTA] = [0xe000, 0xffff];
+const FINE_QUARTA = 0xffff;
 const semplice = (riga: string | undefined) => (riga ?? "").normalize("NFKD").replace(/\p{M}/gu, "").normalize("NFKC").trim().toUpperCase();
 
 export function schermataOpzioniQuarta(testi: Narc): { numero: number; forma: (typeof SCHERMATE)[number] } | null {
@@ -71,7 +71,7 @@ export function schermataOpzioniQuarta(testi: Narc): { numero: number; forma: (t
     const forma = SCHERMATE.find((s) => s.quante === (dati.length < 4 ? 0 : u16(dati, 0)));
     const righe = forma && leggiTestoQuarta(dati);
     const [stereo, mono] = forma ? forma.scelte.map((i) => semplice(righe![i])) : [];
-    return forma && STEREO.test(stereo!) && MONO.test(mono!) && [forma.voce, ...forma.siNo].every((i) => piena(righe![i])) ? [{ numero, forma }] : [];
+    return forma && STEREO.test(stereo!) && MONO.test(mono!) && [forma.voce, ...forma.siNo, ...(forma.spiega === null ? [] : [forma.spiega])].every((i) => piena(righe![i])) ? [{ numero, forma }] : [];
   });
   return trovate.length === 1 ? trovate[0]! : null;
 }
@@ -89,7 +89,6 @@ export function voceNelleOpzioniQuarta(testi: Narc, fileStrumenti: number, lingu
   nuove[forma.voce] = [...senzaFine(nome), FINE_QUARTA];
   forma.scelte.forEach((r, i) => { nuove[r] = [...righe[forma.siNo[i]!]!]; });
   if (forma.spiega !== null) {
-    if (!righe[forma.spiega]!.includes(A_CAPO_QUARTA)) return false;
     nuove[forma.spiega] = codificaQuarta(spiegazione.join("\n"), [], spazioDi(righe));
   }
   testi.file[numero] = componiQuarta(nuove, semeQuarta(vecchio));

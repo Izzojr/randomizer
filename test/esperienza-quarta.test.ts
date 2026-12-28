@@ -14,7 +14,7 @@ import { SPIEGAZIONI, voceNelleOpzioniQuarta } from "../src/random/condivisione.
 import { generaRom } from "../src/random/genera.ts";
 import { PREDEFINITE, type Extra, type Opzioni } from "../src/random/opzioni.ts";
 import { testoRiepilogo } from "../src/random/riepilogo.ts";
-import { cifraQuarta, codiciDi, elenco, romQuarta } from "./dati-quarta.ts";
+import { cifraQuarta, elenco, romQuarta } from "./dati-quarta.ts";
 import { romJohto } from "./dati-johto.ts";
 import { fintoNarc } from "./finta-rom.ts";
 import { lottaFintaQuarta } from "./lotta-finta-quarta.ts";
@@ -81,8 +81,8 @@ describe.each([["Diamante e Perla", false], ["Platino, HeartGold e SoulSilver", 
 /** Le schermate Opzioni inventate, con le righe che contano al loro posto. */
 type Riga = string | readonly number[];
 const schermata = (quante: number, righe: Record<number, Riga>): Riga[] => Array.from({ length: quante }, (_, i) => righe[i] ?? `Riga ${i}`);
-const A_CAPO = 0xe000;
-const SPIEGA = [...codiciDi("Scegli il suono"), A_CAPO, ...codiciDi("che preferisci.")];
+/** Nel gioco vero la spiegazione dell'audio è l'unica, con quella della cornice, che sta su una riga sola. */
+const SPIEGA = "Scegli il suono.";
 const SCHERMATE = {
   diamante: schermata(42, { 6: "AUDIO", 13: "SÌ", 14: "NO", 17: "STEREO", 18: "MONO" }),
   platino: schermata(53, { 6: "AUDIO", 13: "SÌ", 14: "NO", 17: "STÉRÉO", 18: "MONO", 46: SPIEGA }),
@@ -109,7 +109,7 @@ describe("la voce nelle opzioni della quarta generazione", () => {
     }
   });
   it("se le righe sono diverse dal previsto non tocca niente", () => {
-    for (const opzioni of [SCHERMATE.platino.slice(1), SCHERMATE.platino.with(17, "FORTE"), SCHERMATE.platino.with(46, "Una riga sola"), SCHERMATE.diamante.with(13, "")]) {
+    for (const opzioni of [SCHERMATE.platino.slice(1), SCHERMATE.platino.with(17, "FORTE"), SCHERMATE.platino.with(46, ""), SCHERMATE.diamante.with(13, "")]) {
       const testi = archivio(opzioni);
       const prima = testi.file[1]!.slice();
       expect(voceNelleOpzioniQuarta(testi, 2, "italiano")).toBe(false);

@@ -1,4 +1,4 @@
-// Avversari allenati (Hardcore, dalla versione 7 dei codici). Nel gioco originale solo i Pokémon di chi gioca guadagnano
+// Avversari allenati (Hardcore, dalla versione 7 dei codici; nei giochi veri entrano dalla 8, vedi `Riconosci`). Nel gioco originale solo i Pokémon di chi gioca guadagnano
 // punti allenamento, cioè qualche punto in più in ogni statistica: quelli degli allenatori ne hanno sempre zero.
 // Qui ne ricevono anche loro, in base al livello e a quanto è bravo l'allenatore (gli stessi valori da 0 a 31 di sempre).
 // Il gioco prepara le squadre con quattro giri quasi uguali, uno per ogni modo di scriverle. Il terzo ("strumenti, ma mosse
@@ -73,9 +73,14 @@ function candidati(chiamate: readonly Chiamata[]): number[] {
   return [...viste.values()].flatMap((dove) => dove.filter((i, k) => dove[k + 3] !== undefined && dove[k + 3]! - i <= massimo));
 }
 
-/** Dove finisce la funzione che comincia in `da`: subito dopo il primo `pop {…, pc}`. */
-function fineDi(codice: Uint8Array, da: number, massimo: number): number {
-  for (let p = da; p + 2 <= Math.min(codice.length, da + massimo); p += 2) if (u16(codice, p) >> 8 === 0xbd) return p + 2;
+/** Le due uscite di una funzione: `pop {…, pc}`, oppure `bx r3` se all'inizio ha messo da parte anche i suoi argomenti. */
+const [ESCE, ESCE_CON_ARGOMENTI] = [0xbd, 0x4718];
+/** Dove finisce la funzione che comincia in `da`: subito dopo la prima uscita. */
+function fineDi(codice: Uint8Array, da: number, massimo: number, comeLaSette = false): number {
+  for (let p = da; p + 2 <= Math.min(codice.length, da + massimo); p += 2) {
+    const x = u16(codice, p);
+    if (x >> 8 === ESCE || (!comeLaSette && x === ESCE_CON_ARGOMENTI)) return p + 2;
+  }
   return -1;
 }
 /** Dove comincia quella che contiene `pos`: l'ultimo `push {…, lr}` prima. */
@@ -84,10 +89,14 @@ function inizioDi(codice: Uint8Array, pos: number, massimo: number): number {
   return -1;
 }
 const con = (c: ChiamataLetta, dato: number) => c.valori[1].base === "" && c.valori[1].n === dato;
-const leggiFunzione = (codice: Uint8Array, da: number, massimo: number) => {
-  const fine = fineDi(codice, da, massimo);
+const leggiFunzione = (codice: Uint8Array, da: number, massimo: number, comeLaSette = false) => {
+  const fine = fineDi(codice, da, massimo, comeLaSette);
   return fine < 0 ? [] : traccia(codice, da, fine, ["pokemon"]).chiamate;
 };
+
+/** Per il rapporto di controllo: dove portano le chiamate di una funzione e con quale numero. Nessuna istruzione del gioco. */
+const elenca = (chiamate: readonly ChiamataLetta[]) => chiamate.map((c) => (
+  `${c.arrivo.toString(16)}${c.valori[1].base === "" ? `:${c.valori[1].n}` : ""}`)).join(" ") || "nessuna chiamata";
 
 /** Vero se da fuori nessuno salta dentro lo spazio e nessuno ci legge un numero. */
 function spazioLibero(codice: Uint8Array, [da, a]: readonly [number, number], inizio: number, fine: number): boolean {
@@ -102,19 +111,44 @@ function spazioLibero(codice: Uint8Array, [da, a]: readonly [number, number], in
   return true;
 }
 
-/** Riconosce il pezzo che prepara le squadre; null se qualcosa non torna. `perche` riceve il primo motivo. */
-export function puntiAllenamento(codice: Uint8Array, generazione: 4 | 5, perche: (motivo: string) => void = () => {}): PuntiAllenamento | null {
-  const no = (motivo: string) => { perche(motivo); return null; };
+export interface Riconosci {
+  /** Riceve ogni motivo per cui un punto è stato scartato. */
+  perche?: (motivo: string) => void;
+  /**
+   * I codici della versione 7 riconoscevano il pezzo in modo più rigido, e nei giochi veri non lo trovavano quasi mai: per
+   * loro resta così, perché la stessa partita deve uscire sempre uguale.
+   */
+  comeLaSette?: boolean;
+}
+
+/** Riconosce il pezzo che prepara le squadre; null se non c'è, se qualcosa non torna o se ce n'è più di uno. */
+export function puntiAllenamento(codice: Uint8Array, generazione: 4 | 5, { perche = () => {}, comeLaSette = false }: Riconosci = {}): PuntiAllenamento | null {
   const chiamate = chiamateTra(codice, 0, codice.length);
   const inizi = candidati(chiamate);
-  let giri: Map<Giro, Chiamata[]> | null = null;
+  // Un finale più corto è anche l'inizio di uno più lungo: dove si è già trovato quello lungo, l'altro aggancerebbe il punto sbagliato.
+  const visti = new Set<number>();
   for (const finale of FINALI[generazione]) {
-    const trovati = inizi.flatMap((i) => ORDINI.flatMap((ordine) => quattroGiri(chiamate, i, finale, ordine) ?? []));
-    if (trovati.length > 1) return no(`giri ${finale} trovati ${trovati.length} volte`);
-    if (trovati.length === 1) { giri = trovati[0]!; break; }
+    const nuovi = inizi.filter((i) => !visti.has(i));
+    const trovati = nuovi.flatMap((i) => ORDINI.flatMap((ordine) => {
+      const giri = quattroGiri(chiamate, i, finale, ordine);
+      if (giri) visti.add(i);
+      return giri ?? [];
+    }));
+    if (comeLaSette && trovati.length > 1) break;
+    // Nei giochi della quinta generazione anche una funzione di grafica ha, per caso, la stessa forma: si guarda dentro a tutte.
+    const buoni = trovati.flatMap((giri) => esamina(codice, generazione, chiamate, giri, perche, comeLaSette) ?? []);
+    if (buoni.length === 1) return buoni[0]!;
+    if (buoni.length > 1 || (comeLaSette && trovati.length === 1)) break;
   }
-  if (!giri) return no("i quattro giri non si trovano");
+  if (visti.size === 0) perche("i quattro giri non si trovano");
+  return null;
+}
 
+/** Un punto con i quattro giri è quello che prepara le squadre solo se anche le funzioni che chiama fanno ciò che devono. */
+function esamina(
+  codice: Uint8Array, generazione: 4 | 5, chiamate: readonly Chiamata[], giri: Map<Giro, Chiamata[]>, perche: (motivo: string) => void, comeLaSette: boolean,
+): PuntiAllenamento | null {
+  const no = (motivo: string) => { perche(`${motivo} (giri da ${[...giri.values()][0]![0]!.pos.toString(16)})`); return null; };
   const [terzo, quarto] = [giri.get("CP")!, giri.get("CPM")!];
   const [crea, scrive] = [quarto[0]!, quarto[1]!];
   const fine = (g: readonly Chiamata[]) => g.at(-1)!.pos + 4;
@@ -132,20 +166,23 @@ export function puntiAllenamento(codice: Uint8Array, generazione: 4 | 5, perche:
     const dentro = leggiFunzione(codice, gancio.arrivo, 0x200);
     const leggi = dentro.find((c) => con(c, DATO.specie));
     const scrivi = dentro.find((c) => con(c, DATO.amicizia));
-    if (!leggi || scrivi?.arrivo !== scrive.arrivo || leggi.arrivo === scrivi.arrivo) return no("lettura e scrittura dei dati non riconosciute");
+    if (!leggi || scrivi?.arrivo !== scrive.arrivo || leggi.arrivo === scrivi.arrivo) return no(`lettura e scrittura dei dati non riconosciute: ${elenca(dentro)}`);
     return { generazione, gancio, spazio, leggi, scrivi, ricalcola: null };
   }
   // Chi crea il Pokémon finisce ricalcolando le statistiche: riscrive il livello, poi legge valori e punti di ognuna.
-  const ricalcola = leggiFunzione(codice, crea.arrivo, 0x200).at(-1);
+  const creazione = leggiFunzione(codice, crea.arrivo, 0x200, comeLaSette);
+  const ricalcola = creazione.at(-1);
   const passi = ricalcola ? leggiFunzione(codice, ricalcola.arrivo, 0x100) : [];
-  if (!ricalcola || !passi.some((c) => c.arrivo === scrive.arrivo && con(c, DATO.livello[4]))) return no("il ricalcolo delle statistiche non si trova");
+  if (!ricalcola || !passi.some((c) => c.arrivo === scrive.arrivo && con(c, DATO.livello[4]))) {
+    return no(`il ricalcolo delle statistiche non si trova: ${elenca(creazione)}; poi ${elenca(passi)}`);
+  }
   const leggi = passi.flatMap((passo) => {
     const letture = traccia(codice, passo.arrivo, passo.arrivo + 0x140, ["pokemon"]).chiamate;
     const x = letture.find((c) => con(c, DATO.valoriPs));
     const tutte = [DATO.livello[4], DATO.primiPunti, DATO.primiPunti + DATO.statistiche - 1, DATO.valoriPs + DATO.statistiche - 1];
     return x && tutte.every((dato) => letture.some((c) => con(c, dato) && c.arrivo === x.arrivo)) ? [x] : [];
   })[0];
-  if (!leggi || leggi.arrivo === scrive.arrivo) return no("la lettura dei dati non si trova");
+  if (!leggi || leggi.arrivo === scrive.arrivo) return no(`la lettura dei dati non si trova: ${elenca(passi)}`);
   return { generazione, gancio: quarto.at(-1)!, spazio, leggi, scrivi: scrive, ricalcola };
 }
 
