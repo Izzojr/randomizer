@@ -402,7 +402,7 @@
   "primaRom": "Si sblocca dopo aver scelto la ROM.",
   "partenza": "Quanto vuoi soffrire?",
   "partenzaAiuto": "Basta un tocco per impostare tutto. Te ne penti? Nei prossimi passi puoi cambiare ogni dettaglio.",
-  "percorsiAiuto": "Quelli che saltano fuori dall'erba, dalle grotte e dall'acqua appena finisci i Repellenti. 🌿",
+  "percorsiAiuto": "Quelli che saltano fuori dall'erba, dalle grotte e dall'acqua appena finisci i Repellenti. 🌿 Se li cambi, nelle prime zone nessuno ti esplode in faccia: niente Autodistruzione né Ira di Drago finché i livelli sono bassi.",
   "lotteAiuto": "Incroci uno sguardo e parte la lotta: qui decidi con quale squadra ti aspettano. ⚔️",
   "altreScelte": "Altre opzioni",
   "altreScelteAiuto": "Per chi ama smanettare. 🔧 Se hai dubbi lasciale così: vanno già bene.",
@@ -695,8 +695,8 @@
       "comodita": {
         "titolo": "Comodità",
         "voci": {
-          "sinnoh johto": "Le puoi accendere tutte. MT infinite e barre dei PS veloci si notano soprattutto qui, dove mancavano.",
-          "unima unima2": "MT infinite e barre dei PS veloci ci sono già nel gioco originale. Le altre si accendono tutte."
+          "sinnoh johto": "MT infinite e barre dei PS veloci si notano soprattutto qui, dove mancavano. Condividi Esperienza moderno ed Esperienza anche se catturi per ora non ci sono.",
+          "unima unima2": "MT infinite e barre dei PS veloci ci sono già nel gioco originale. Condividi Esperienza moderno si spegne dalle Opzioni: prende il posto della voce sul salvataggio prima degli infrarossi."
         }
       },
       "unTipo": {
@@ -1117,6 +1117,7 @@
     "accese": "Attive: {quante}",
     "nessuna": "Nessuna",
     "giaCosi": "In questo gioco è già così, senza toccare niente. 😎",
+    "nonQui": "Per ora c'è solo da Nero in poi. Qui arriverà più avanti. 🔧",
     "mancate": "In questa ROM non è stato possibile aggiungere: {elenco}. Il resto c'è tutto.",
     "voci": {
       "mn": {
@@ -1157,11 +1158,19 @@
       },
       "abilita": {
         "nome": "Abilità casuali",
-        "testo": "Ogni famiglia di Pokémon ha abilità nuove, avversari compresi. 🧠 Le leggi nella scheda del Pokémon e, tutte insieme, nelle istruzioni."
+        "testo": "Ogni famiglia di Pokémon ha abilità nuove, avversari compresi. 🧠 Le leggi nella scheda del Pokémon e, tutte insieme, nelle istruzioni. Magidifesa resta solo a Shedinja: su altri sarebbe imbattibile."
       },
       "tipi": {
         "nome": "Tipi casuali",
         "testo": "Un Magikarp di tipo Fuoco? Può succedere, e vale anche per gli avversari. 🔥 I tipi nuovi sono nella scheda del Pokémon e, tutti insieme, nelle istruzioni."
+      },
+      "condividi": {
+        "nome": "Condividi Esperienza moderno",
+        "testo": "Chi lotta prende tutta l'esperienza, il resto della squadra la metà: niente strumento da far tenere. 🎓 Lo spegni e lo riaccendi quando vuoi dalle Opzioni del gioco, nell'ultima voce."
+      },
+      "cattura": {
+        "nome": "Esperienza anche se catturi",
+        "testo": "Prendi un Pokémon e la squadra guadagna esperienza, come se l'avesse battuto. 🎯"
       }
     },
     "aprireIlBox": {

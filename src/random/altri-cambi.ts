@@ -39,7 +39,7 @@ export interface Banco {
 }
 
 /** Un archivio com'è adesso, con le modifiche già fatte; null se manca o se ha un'altra forma. */
-async function apriAdesso({ rom, modifiche }: Pick<Banco, "rom" | "modifiche">, percorso: string): Promise<[number, Narc] | null> {
+export async function apriAdesso({ rom, modifiche }: Pick<Banco, "rom" | "modifiche">, percorso: string): Promise<[number, Narc] | null> {
   const id = rom.percorsi.get(percorso);
   if (id === undefined) return null;
   try {

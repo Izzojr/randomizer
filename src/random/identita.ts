@@ -3,6 +3,7 @@
 import { u16, type Byte } from "../core/binario.ts";
 import type { Narc } from "../core/narc.ts";
 import { leggiEvoluzioni } from "../dati/specie.ts";
+import { efficacia } from "../dati/tipi.ts";
 import { QUANTI_TIPI, type Opzioni } from "./opzioni.ts";
 import { casuale, type Casuale } from "./rng.ts";
 
@@ -45,6 +46,10 @@ const VIETATE = new Set([
   54, 112, 129, 103, 100, // Pigrone, Lentoinizio, Sconforto, Impaccio, Rallentatore
   150, 141, // Sosia, Altalena
 ]);
+/** Magidifesa: colpisce solo ciò che è superefficace. Con pochi punti deboli chi la possiede sarebbe imbattibile. */
+const MAGIDIFESA = 25;
+const DEBOLEZZE_MINIME = 4;
+const debolezze = (tipi: readonly number[]) => Array.from({ length: QUANTI_TIPI }, (_, t) => t).filter((t) => efficacia(t, tipi) > 1).length;
 /** Raddoppiano l'attacco: solo a chi ne ha poco. */
 const FORZUTE = new Set([37, 74]);
 const ATTACCO_BASSO = 60;
@@ -127,6 +132,13 @@ export function mescolaIdentita(statistiche: Narc, evoluzioni: Narc, o: Opzioni,
     if (conTipi && id !== ARCEUS) {
       const prima = tipiPrima(id);
       const tipi = tipiDi(prima, padre === null ? null : tipiPrima(padre), padre === null ? [] : nuova.tipi.get(padre) ?? tipiPrima(padre), pesca);
+      if (o.versione >= 5 && abilitaPrima(id).includes(MAGIDIFESA) && debolezze(tipi) < DEBOLEZZE_MINIME) {
+        // Si cambia solo un tipo che non viene dalla famiglia: quanti ne ha resta uguale.
+        const posto = prima.findIndex((t) => padre === null || !tipiPrima(padre).includes(t));
+        const adatti = Array.from({ length: QUANTI_TIPI }, (_, t) => t)
+          .filter((t) => !tipi.includes(t) && debolezze(tipi.with(posto, t)) >= DEBOLEZZE_MINIME);
+        if (posto >= 0 && adatti.length > 0) tipi[posto] = casuale(o.seme, "tipi/magidifesa").scegli(adatti);
+      }
       nuova.tipi.set(id, tipi);
     }
     if (conAbilita && !abilitaPrima(id).some((a) => LEGATE.has(a))) {

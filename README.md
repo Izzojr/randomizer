@@ -53,7 +53,7 @@ Per aggiungere un gioco o una lingua si parte dalle tabelle in `src/giochi/profi
 ## Crediti e licenza
 - Codici dei giochi, percorsi dei file, numeri dei testi, tabella dei caratteri, posizioni nel codice, scambi, oggetti a terra e punti da cambiare per quasi tutte le comodità: [Universal Pokémon Randomizer FVX](https://github.com/upr-fvx/universal-pokemon-randomizer-fvx) (GPL-3.0).
 - Posizioni, controlli e forma dei Pokémon nei salvataggi: [PKHeX](https://github.com/kwsch/PKHeX) (GPL-3.0).
-- Comandi degli script, scelta delle mosse avversarie, regali e colori delle iconcine: decompilazione [pokebw2](https://github.com/fuddlesworth/pokebw2) (GPL-3.0). Per Nero e Bianco i comandi sono confrontati con [aletheia](https://github.com/Project-Holon/aletheia) (MIT).
+- Comandi degli script, scelta delle mosse avversarie, regali, esperienza e colori delle iconcine: decompilazione [pokebw2](https://github.com/fuddlesworth/pokebw2) (GPL-3.0). Per Nero e Bianco comandi ed esperienza sono confrontati con [aletheia](https://github.com/Project-Holon/aletheia) (MIT).
 - Funzionamento di script, starter, palestre e scelte degli avversari nella quarta generazione: consultate le decompilazioni [pokediamond](https://github.com/pret/pokediamond), [pokeplatinum](https://github.com/pret/pokeplatinum) e [pokeheartgold](https://github.com/pret/pokeheartgold), senza copiarne codice o dati.
 - Illustrazione e disegni della pagina sono originali. Le iconcine dei Pokémon non sono qui: la pagina le legge dalla ROM di chi gioca e non le manda da nessuna parte. Caratteri: [Gabarito](https://github.com/naipefoundry/gabarito) e [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), licenza SIL OFL 1.1 (`public/licenze-caratteri.txt`).
 

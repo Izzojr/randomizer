@@ -6,15 +6,17 @@ import { ispeziona } from "../core/ispezione.ts";
 import { apriNarc } from "../core/narc.ts";
 import { idDi, leggiFile, type Rom } from "../core/nds.ts";
 import { apriOverlay } from "../core/overlay.ts";
-import { arrivoDi, modello, trovaTutti } from "../core/thumb.ts";
+import { arrivoDi, chiamateTra, modello, trovaTutti } from "../core/thumb.ts";
 import { apertureDelBox, CI_SONO, numeriDelFile, puntiBox, SCRIPT_NON_ORA, scriptDelPc, type CodiceCaricato } from "../dati/box-quinta.ts";
 import { contiDelleStatistiche, correggiCambiQuinta, overlayDellaLotta } from "../dati/cambi.ts";
+import { CONDIVIDI_ESPERIENZA, puntiEsperienza } from "../dati/esperienza.ts";
 import { correggiIntelligenzaQuarta } from "../dati/intelligenza-quarta.ts";
 import { scriviRagionamento } from "../dati/ragionamento.ts";
 import { eventi, passeggiata, puntiQuarta } from "../giochi/comodita.ts";
 import type { ProfiloQuinta } from "../giochi/profili.ts";
+import { fileDelleOpzioni } from "../random/condivisione.ts";
 import { generaRom } from "../random/genera.ts";
-import { DIFFICOLTA, giaCosi, NOMI_EXTRA, PREDEFINITE, type Opzioni } from "../random/opzioni.ts";
+import { DIFFICOLTA, giaCosi, nonQui, NOMI_EXTRA, PREDEFINITE, type Opzioni } from "../random/opzioni.ts";
 import { mancate } from "../random/riepilogo.ts";
 import { TESTI } from "../i18n/lingua.ts";
 import type { Verifica } from "./formati.ts";
@@ -35,7 +37,7 @@ export async function controllaNovita(
 ): Promise<void> {
   const { rom, profilo } = await ispeziona(file);
   const voci = TESTI.it.novita.voci;
-  const accese = NOMI_EXTRA.filter((e) => !giaCosi(e, profilo.generazione));
+  const accese = NOMI_EXTRA.filter((e) => !giaCosi(e, profilo.generazione) && !nonQui(e, profilo.generazione));
   const opzioni: Opzioni = { ...PREDEFINITE, ...DIFFICOLTA.normale, extra: accese, starter, regali: true, seme: "0000C0DE" };
   const { rom: nuova, riepilogo: r } = await generaRom(file, opzioni);
   verifica("Creata e riletta con tutte le novità", (await ispeziona(nuova)).profilo.codice === profilo.codice, `${nuova.size} byte`);
@@ -51,6 +53,7 @@ export async function controllaNovita(
   for (const e of accese) verifica(voci[e].nome, !no.includes(e), dettagli[e] ?? "", true);
   if (no.length === 0) return;
   if (profilo.generazione === 5 && no.includes("box")) await studiaTastoY(rom, profilo, nota);
+  if (profilo.generazione === 5 && (no.includes("condividi") || no.includes("cattura"))) await studiaEsperienza(rom, profilo, nota);
 
   const { dati } = await leggiCodice(rom);
   nota(`       Codice principale: ${dati.length} byte, caricato a ${u32(rom.intestazione, 0x28).toString(16)}`);
@@ -75,6 +78,23 @@ async function studiaCambi(rom: Rom, nota: (testo: string) => void): Promise<voi
     const punti = contiDelleStatistiche(dati);
     nota(`       Cambi: overlay ${numero}, ${dati.length} byte, base ${base.toString(16)}, punti ${punti.length}`);
     for (const p of punti.slice(0, 3)) nota(`       ${p.toString(16)}: ${esadecimale(dati.subarray(Math.max(0, p - 24), p + 48))}`);
+  }
+}
+/** Quinta generazione: quale pezzo dell'esperienza è diverso dal previsto, e le chiamate che ci sono in quel punto. */
+async function studiaEsperienza(rom: Rom, profilo: ProfiloQuinta, nota: (testo: string) => void): Promise<void> {
+  const testi = apriNarc(await leggiFile(rom, idDi(rom, profilo.archivi.testi)));
+  nota(`       Esperienza: testi delle opzioni nel file ${fileDelleOpzioni(testi) ?? "non trovato"}`);
+  for (const numero of await overlayDellaLotta(rom)) {
+    const { dati, base } = await apriOverlay(rom, numero);
+    const punti = puntiEsperienza(dati, (motivo) => nota(`       Esperienza: overlay ${numero}, base ${base.toString(16)}, manca: ${motivo}`));
+    if (punti) {
+      nota(`       Esperienza: overlay ${numero}, tutto riconosciuto (${punti.spazio} byte), ma il codice nuovo non entra al suo posto`);
+      continue;
+    }
+    const [primo] = trovaTutti(dati, modello(`BL ${CONDIVIDI_ESPERIENZA.toString(16)} 28`));
+    if (primo === undefined) continue;
+    const da = Math.max(0, primo - 0xa0);
+    nota(`       chiamate da ${da.toString(16)}: ${chiamateTra(dati, da, da + 0x340).map((c) => `${(c.pos - da).toString(16)}>${c.arrivo.toString(16)}${c.arm ? "a" : ""}`).join(" ")}`);
   }
 }
 /** Quinta generazione: come risponde il gioco al tasto Y. Dice quali pezzi si riconoscono e mostra l'inizio di quelli diversi. */

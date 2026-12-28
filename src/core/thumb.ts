@@ -39,3 +39,25 @@ export function chiama(pos: number, arrivo: number): Byte {
   const [alta, bassa] = [0xf000 | ((salto >> 12) & 0x7ff), 0xf800 | ((salto >> 1) & 0x7ff)];
   return new Uint8Array([alta & 0xff, alta >> 8, bassa & 0xff, bassa >> 8]);
 }
+/** Una chiamata a una funzione scritta con istruzioni da quattro byte (ARM): si parte da un multiplo di quattro. */
+export function chiamaArm(pos: number, arrivo: number): Byte {
+  const salto = arrivo - ((pos + 4) & ~3);
+  const [alta, bassa] = [0xf000 | ((salto >> 12) & 0x7ff), 0xe800 | ((salto >> 1) & 0x7fe)];
+  return new Uint8Array([alta & 0xff, alta >> 8, bassa & 0xff, bassa >> 8]);
+}
+
+export interface Chiamata { pos: number; arrivo: number; arm: boolean }
+/** Tutte le chiamate tra due posizioni, nell'ordine in cui sono scritte. */
+export function chiamateTra(codice: Uint8Array, da: number, a: number): Chiamata[] {
+  const trovate: Chiamata[] = [];
+  for (let pos = da; pos + 4 <= Math.min(a, codice.length); pos += 2) {
+    if (codice[pos + 1]! >> 3 !== 0x1e) continue;
+    const seconda = codice[pos + 3]! >> 3;
+    if (seconda !== 0x1f && seconda !== 0x1d) continue;
+    const arm = seconda === 0x1d;
+    const arrivo = arrivoDi(codice, pos);
+    trovate.push({ pos, arrivo: arm ? arrivo & ~3 : arrivo, arm });
+    pos += 2;
+  }
+  return trovate;
+}

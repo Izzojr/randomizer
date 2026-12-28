@@ -27,7 +27,7 @@ import type { Famiglie } from "../src/random/famiglie.ts";
 import { generaRom } from "../src/random/genera.ts";
 import { mescolaIdentita, STATISTICHE_QUARTA, STATISTICHE_QUINTA, uovaRapide } from "../src/random/identita.ts";
 import { mescolaOggetti, numeroMt } from "../src/random/oggetti.ts";
-import { CAOS, codiceAttuale, codiceDa, COMODITA, EXTRA, giaCosi, NOMI_EXTRA, opzioniDa, PREDEFINITE, type Extra, type Opzioni } from "../src/random/opzioni.ts";
+import { CAOS, codiceAttuale, codiceDa, COMODITA, EXTRA, giaCosi, NOMI_EXTRA, nonQui, opzioniDa, PREDEFINITE, type Extra, type Opzioni } from "../src/random/opzioni.ts";
 import { mancate, testoRiepilogo } from "../src/random/riepilogo.ts";
 import { casuale } from "../src/random/rng.ts";
 import { preparaRitmo, quantiDelTipo } from "../src/random/un-tipo.ts";
@@ -43,11 +43,11 @@ const metti = (d: Uint8Array, pos: number, testo: string) => d.set(esadecimale(t
 
 describe("codice da condividere", () => {
   it("resta quello di sempre senza novità, e con le novità si rilegge uguale", () => {
-    expect(codiceDa(opzioni({}))).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.V4.NOVITA");
+    expect(codiceDa(opzioni({}))).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.V5.NOVITA");
     // Un codice già condiviso si riscrive com'era.
     for (const c of ["P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.NOVITA", "P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CMIO.T10.V2.NOVITA"]) expect(codiceDa(opzioniDa(c)!)).toBe(c);
     const con = opzioni({ extra: ["mn", "testi", "oggetti"], tema: 10 });
-    expect(codiceDa(con)).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CMIO.T10.V4.NOVITA");
+    expect(codiceDa(con)).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CMIO.T10.V5.NOVITA");
     expect(opzioniDa(codiceDa(con))).toEqual(con);
     for (const e of NOMI_EXTRA) expect(opzioniDa(codiceDa(opzioni({ extra: [e] })))?.extra).toEqual([e]);
     expect(opzioniDa(codiceDa(opzioni({ extra: [...NOMI_EXTRA], tema: 0, starter: "scelti", starterScelti: [1, 4, 7] })))?.extra).toEqual(NOMI_EXTRA);
@@ -62,6 +62,8 @@ describe("codice da condividere", () => {
     expect(new Set(Object.values(EXTRA)).size).toBe(NOMI_EXTRA.length);
     expect(giaCosi("mt", 5) && giaCosi("barre", 5)).toBe(true);
     expect(giaCosi("mt", 4) || giaCosi("mn", 5)).toBe(false);
+    expect(NOMI_EXTRA.filter((e) => nonQui(e, 4))).toEqual(["condividi", "cattura"]);
+    expect(NOMI_EXTRA.some((e) => nonQui(e, 5))).toBe(false);
   });
 });
 
@@ -500,7 +502,7 @@ function platinoFinto(guasta: (codice: Byte) => void = () => {}): Blob {
 }
 
 describe("una ROM intera con tutte le novità", () => {
-  const tutto = opzioni({ extra: [...NOMI_EXTRA], regali: true, starter: "equilibrati" });
+  const tutto = opzioni({ extra: NOMI_EXTRA.filter((e) => !nonQui(e, 4)), regali: true, starter: "equilibrati" });
   it("Platino: tutto entra, si rilegge e le istruzioni lo sanno", async () => {
     const originale = platinoFinto();
     const { rom, riepilogo } = await generaRom(originale, tutto);
@@ -541,7 +543,7 @@ describe("una ROM intera con tutte le novità", () => {
       const { novita, riepilogo: scritte, tipi } = TESTI[lingua];
       const testo = testoRiepilogo(riepilogo, lingua);
       expect(testo).not.toMatch(/undefined|\{\w+\}/);
-      for (const e of COMODITA) expect(testo).toContain(novita.voci[e].nome);
+      for (const e of COMODITA) expect(testo.includes(novita.voci[e].nome), e).toBe(!nonQui(e, 4));
       expect(testo).toContain(novita.aprireIlBox.sinnoh);
       expect(testo).toContain(`${scritte.novita.sigla}${String(riepilogo.altri.oggetti!.mt[0]!.a + 1).padStart(2, "0")} (`);
       const { specie, tipi: suoi, abilita } = riepilogo.identita[0]!;
@@ -564,11 +566,11 @@ describe("una ROM intera con tutte le novità", () => {
   });
   it("senza gli archivi giusti la ROM si crea lo stesso, per ogni gioco della quinta", async () => {
     for (const profilo of PROFILI.filter((p) => p.codice.endsWith("I"))) {
-      const { riepilogo } = await generaRom(new Blob([cinque.romDiGioco(profilo)]), opzioni({ extra: tutto.extra }));
-      expect(riepilogo.comodita).toEqual({ fatte: ["uova"], mancate: ["mn", "corsa", "testi", "box"] });
+      const { riepilogo } = await generaRom(new Blob([cinque.romDiGioco(profilo)]), opzioni({ extra: [...NOMI_EXTRA] }));
+      expect(riepilogo.comodita).toEqual({ fatte: ["uova"], mancate: ["mn", "corsa", "testi", "box", "condividi", "cattura"] });
       expect(riepilogo.altri).toEqual({ scambi: { elenco: [], nomiVecchi: false }, oggetti: { quanti: 0, mt: [] } });
       expect(riepilogo.identita.length).toBe(649);
-      expect(mancate(riepilogo)).toEqual(["mn", "corsa", "testi", "box", "scambi", "oggetti"]);
+      expect(mancate(riepilogo)).toEqual(["mn", "corsa", "testi", "box", "condividi", "cattura", "scambi", "oggetti"]);
       const testo = testoRiepilogo(riepilogo);
       expect(testo).not.toMatch(/undefined|\{\w+\}/);
       expect(testo).toContain("In questa ROM non è stato possibile aggiungere: MN dimenticabili, ");

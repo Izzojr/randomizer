@@ -35,6 +35,7 @@ import { mettiComodita, type EsitoComodita } from "./comodita.ts";
 import { mescolaIdentita, STATISTICHE_QUARTA, STATISTICHE_QUINTA, uovaRapide } from "./identita.ts";
 import { cambiaATerra, cambiaScambi, mettiBox, type AltriCambi } from "./altri-cambi.ts";
 import type { DatiStarter, NegoziNelCodice, Profilo, ProfiloQuarta, ProfiloQuinta, Regione } from "../giochi/profili.ts";
+import { mettiEsperienza } from "./condivisione.ts";
 import { componiAtlante, type Atlante } from "./atlante.ts";
 import { velocizzaEsperienza } from "./esperienza.ts";
 import { senzaScambi, strumentiPerEvolvere, type EvoluzioneCambiata } from "./evoluzioni.ts";
@@ -160,12 +161,12 @@ export async function generaRom(
   const quanteZone = incontri.file.length;
   const zoneSpeciali = new Map(speciali?.zone.map((z, i) => [quanteZone + i, z]));
   incontri.file.push(...[...zoneSpeciali.values()].map((z) => z.dati));
+  const datiMosse = leggiMosse(mosseApprese, mosse, generazione);
   const zone = generaPercorsi(
     incontri, specie, o, luoghi.map((tratto, i) => ({ zone: tratto.flat(), luoghi: tratto, tipo: tipi[i]! })),
-    new Set([...zoneSpeciali].flatMap(([zona, { premio }]) => (premio ? [zona] : []))),
+    new Set([...zoneSpeciali].flatMap(([zona, { premio }]) => (premio ? [zona] : []))), datiMosse,
   );
   avanza(PRIMA_DELLE_LOTTE);
-  const datiMosse = leggiMosse(mosseApprese, mosse, generazione);
   const scelti = scegliStarter(specie, o, datiMosse.potenza, generazione.ultimaSpecie);
   // Nella quarta generazione gli starter si possono cambiare solo se il codice è quello previsto: va saputo subito.
   const storia = quarta && (scelti || o.regali) ? await apriStoria(rom, quarta.profilo, testi) : null;
@@ -306,6 +307,12 @@ export async function generaRom(
     const box = await mettiBox(contesto, linguaDeiTesti(testi, profilo), altri);
     (box ? comodita.fatte : comodita.mancate).push("box");
     comodita.nelCodice.push(...box ?? []);
+  }
+  const voluteEsperienza = o.extra.filter((e) => e === "condividi" || e === "cattura");
+  if (voluteEsperienza.length > 0) {
+    const messe = await mettiEsperienza(contesto, linguaDeiTesti(testi, profilo), altri);
+    comodita.fatte.push(...messe);
+    comodita.mancate.push(...voluteEsperienza.filter((e) => !messe.includes(e)));
   }
   if (codice) {
     const chiusi = chiudiCodice(codice, [...nelCodicePrincipale, ...comodita.nelCodice]);

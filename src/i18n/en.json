@@ -402,7 +402,7 @@
   "primaRom": "Unlocks once you choose the ROM.",
   "partenza": "How much do you want to suffer?",
   "partenzaAiuto": "One tap sets everything up. Regrets? You can change every detail in the next steps.",
-  "percorsiAiuto": "The ones that jump out of the grass, caves and water the moment your Repel runs out. 🌿",
+  "percorsiAiuto": "The ones that jump out of the grass, caves and water the moment your Repel runs out. 🌿 If you change them, nothing blows up in your face early on: no Self-Destruct or Dragon Rage while levels are low.",
   "lotteAiuto": "Eyes meet and the battle starts: here you decide what team is waiting for you. ⚔️",
   "altreScelte": "More options",
   "altreScelteAiuto": "For those who love to tinker. 🔧 If in doubt, leave them as they are: they're already fine.",
@@ -695,8 +695,8 @@
       "comodita": {
         "titolo": "Comforts",
         "voci": {
-          "sinnoh johto": "You can turn them all on. Endless TMs and fast HP bars stand out here, where they were missing.",
-          "unima unima2": "Endless TMs and fast HP bars are already in the original game. You can turn on all the others."
+          "sinnoh johto": "Endless TMs and fast HP bars stand out here, where they were missing. Modern Exp. Share and Experience for catching too aren't here yet.",
+          "unima unima2": "Endless TMs and fast HP bars are already in the original game. Modern Exp. Share is switched off from the Options: it takes the place of the entry about saving before infrared."
         }
       },
       "unTipo": {
@@ -1117,6 +1117,7 @@
     "accese": "On: {quante}",
     "nessuna": "None",
     "giaCosi": "This game already works like this, no changes needed. 😎",
+    "nonQui": "For now it's only available from Black onwards. It will come here later. 🔧",
     "mancate": "In this ROM it wasn't possible to add: {elenco}. Everything else is there.",
     "voci": {
       "mn": {
@@ -1157,11 +1158,19 @@
       },
       "abilita": {
         "nome": "Random Abilities",
-        "testo": "Every Pokémon family has new Abilities, opponents included. 🧠 You can read them on the Pokémon's summary page and, all together, in the guide."
+        "testo": "Every Pokémon family has new Abilities, opponents included. 🧠 You can read them on the Pokémon's summary page and, all together, in the guide. Wonder Guard stays with Shedinja only: on others it would be unbeatable."
       },
       "tipi": {
         "nome": "Random types",
         "testo": "A Fire-type Magikarp? It could happen, and it goes for opponents too. 🔥 The new types are on the Pokémon's summary page and, all together, in the guide."
+      },
+      "condividi": {
+        "nome": "Modern Exp. Share",
+        "testo": "Pokémon that battle get all the experience, the rest of the party gets half: no item to hold. 🎓 Turn it off and on whenever you like from the game's Options, in the last entry."
+      },
+      "cattura": {
+        "nome": "Experience for catching too",
+        "testo": "Catch a Pokémon and your party gains experience, as if you had beaten it. 🎯"
       }
     },
     "aprireIlBox": {

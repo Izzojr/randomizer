@@ -8,6 +8,8 @@ import { analizzaFamiglie, tettoForza, type Famiglie } from "./famiglie.ts";
 import { curvaSelvatici, scala } from "./livelli.ts";
 import type { Opzioni } from "./opzioni.ts";
 import { casuale, type Casuale } from "./rng.ts";
+import type { DatiMosse } from "../dati/mosse.ts";
+import { tradisce } from "./traditrici.ts";
 import { preparaRitmo, quantiDelTipo, type Ritmo } from "./un-tipo.ts";
 
 export interface ZonaCambiata {
@@ -97,6 +99,7 @@ const DIFETTI = { ripetuta: 1, recente: 6, stessoTipo: 0.8, forza: 4, caso: 5.5,
  */
 export function generaPercorsi(
   narc: Narc, specie: readonly Specie[], o: Opzioni, viaggio: readonly TrattoDiViaggio[] = [], premi: ReadonlySet<number> = new Set(),
+  mosse: DatiMosse | null = null,
 ): ZonaCambiata[] {
   if (o.percorsi === 1 && o.livelli === 0) return [];
   const famiglie = analizzaFamiglie(specie);
@@ -123,6 +126,7 @@ export function generaPercorsi(
     const conAcqua = (zona: number) => posti(narc.file[zona] ?? new Uint8Array()).some((p) => inAcqua(p) && (u16(narc.file[zona]!, p.pos) & 0x7ff) !== 0);
     contesto.ritmo = preparaRitmo(o.tema, viaggio, contesto.pool, famiglie, conAcqua, casuale(o.seme, "un-tipo"));
   }
+  const rimpiazzi = o.versione >= 5 && mosse ? preparaRimpiazzi(contesto, mosse, o.seme) : null;
   const zone: ZonaCambiata[] = [];
 
   const inViaggio = new Set(viaggio.flatMap((t) => t.zone));
@@ -158,8 +162,9 @@ export function generaPercorsi(
       const id = u16(dati, p.pos) & 0x7ff;
       if (!specie[id] || o.percorsi === 1 || (o.percorsi === 2 && !raro(p))) continue;
       const voce = daCambiare.get(chiaveDi(p)) ??
-        { originale: specie[id], livello: 100, rara: true, insolita: true, acqua: inAcqua(p), premio: premi.has(zona) };
+        { originale: specie[id], livello: 100, massimo: 0, rara: true, insolita: true, acqua: inAcqua(p), premio: premi.has(zona) };
       voce.livello = Math.min(voce.livello, dati[p.pos + 2]!);
+      voce.massimo = Math.max(voce.massimo, voce.livello, dati[p.pos + 3]!);
       voce.rara &&= raro(p);
       voce.insolita &&= raro(p) || mosso(p);
       daCambiare.set(chiaveDi(p), voce);
@@ -188,6 +193,9 @@ export function generaPercorsi(
       }
     }
 
+    // Chi ha una mossa traditrice cede il posto. Il resto del viaggio si sceglie come se fosse rimasto: cambia solo lui.
+    rimpiazzi?.(zona, daCambiare, scelte, famiglieQui, sfida);
+
     if (viste) {
       for (const f of famiglieQui) viste.famiglie.set(f, (viste.famiglie.get(f) ?? 0) + 1);
       viste.recenti = [famiglieQui, ...viste.recenti].slice(0, ZONE_RECENTI);
@@ -201,6 +209,43 @@ export function generaPercorsi(
     zone.push({ zona, cambi: [...scelte].map(([k, a]) => ({ da: k >> 1, a, acqua: k % 2 === 1 })) });
   });
   return zone.sort((a, b) => a.zona - b.zona);
+}
+
+/**
+ * Trova un sostituto a chi, a quei livelli, conosce una mossa traditrice. Usa numeri casuali suoi e una memoria sua: così
+ * tutti gli altri incontri della partita restano quelli che sarebbero stati.
+ */
+function preparaRimpiazzi(contesto: Contesto, mosse: DatiMosse, seme: string) {
+  const { famiglia } = contesto.famiglie;
+  const messi = new Map<number, number>();
+  let recenti: Set<number>[] = [];
+  return (
+    zona: number, incontri: ReadonlyMap<number, Incontro>, scelte: Map<number, number>, famiglieQui: ReadonlySet<number>,
+    sfida: (chiave: number) => "si" | "no" | null,
+  ) => {
+    const nuove = new Set<number>();
+    const caso = casuale(seme, `rimpiazzi/${zona}`);
+    for (const [chiave, incontro] of incontri) {
+      const via = scelte.get(chiave)!;
+      if (!tradisce(via, incontro.livello, incontro.massimo, mosse)) continue;
+      const { viste, palestra } = contesto;
+      const nuovo = sostituto(incontro, new Set([...famiglieQui, ...nuove]), {
+        ...contesto,
+        pool: contesto.pool.filter((s) => !tradisce(s.id, incontro.livello, incontro.massimo, mosse)),
+        // Se serviva contro la prossima palestra, serve anche chi prende il suo posto.
+        palestra: palestra?.utili.has(famiglia[via]!) ? { tipo: palestra.tipo, utili: new Set() } : null,
+        viste: viste && {
+          ...viste,
+          famiglie: new Map([...viste.famiglie, ...[...messi].map(([f, n]) => [f, n + (viste.famiglie.get(f) ?? 0)] as const)]),
+          recenti: Array.from({ length: ZONE_RECENTI }, (_, i) => new Set([...viste.recenti[i] ?? [], ...recenti[i] ?? []])),
+        },
+      }, caso, sfida(chiave), true);
+      scelte.set(chiave, nuovo);
+      nuove.add(famiglia[nuovo]!);
+      messi.set(famiglia[nuovo]!, (messi.get(famiglia[nuovo]!) ?? 0) + 1);
+    }
+    recenti = [nuove, ...recenti].slice(0, ZONE_RECENTI);
+  };
 }
 
 /** Ogni famiglia tenuta da parte comincia a comparire in un tratto a caso, dal secondo in poi. */
@@ -229,7 +274,9 @@ function postiDelTipo(incontri: ReadonlyMap<number, Incontro>, contesto: Contest
 
 interface Incontro {
   originale: Specie;
+  /** Il livello più basso e il più alto a cui compare. */
   livello: number;
+  massimo: number;
   /** Solo in posti con probabilità del 5% o meno. */
   rara: boolean;
   /** Solo in posti rari o "mossi". */
@@ -268,9 +315,12 @@ function possibiliPer(
   return sePossibile(nelPosto, (s) => specialiAmmessi || !famiglie.speciali.has(s.id));
 }
 
-/** `sfida`, con "un solo tipo": deve essere di quel tipo, non deve esserlo, oppure è uguale. */
+/**
+ * `sfida`, con "un solo tipo": deve essere di quel tipo, non deve esserlo, oppure è uguale. `utileSubito`: se c'è una
+ * palestra da preparare, chi serve contro di lei si cerca sempre e non solo ogni tanto.
+ */
 function sostituto(
-  incontro: Incontro, famiglieQui: ReadonlySet<number>, contesto: Contesto, caso: Casuale, sfida: "si" | "no" | null,
+  incontro: Incontro, famiglieQui: ReadonlySet<number>, contesto: Contesto, caso: Casuale, sfida: "si" | "no" | null, utileSubito = false,
 ): number {
   const { originale, livello, rara, insolita, acqua, premio } = incontro;
   const { opzioni, pool, famiglie, usi, palestra, ritmo, viste } = contesto;
@@ -306,7 +356,7 @@ function sostituto(
   const diverse = base.filter(nuovaFamiglia);
   const candidate = diverse.length > 0 ? diverse : base;
   // Prima di ogni palestra si deve poter trovare qualcuno adatto ad affrontarla.
-  const serveUtile = () => palestra !== null && !acqua && palestra.utili.size < UTILI_VOLUTI && caso.numero() < PROBABILITA_UTILE;
+  const serveUtile = () => palestra !== null && !acqua && palestra.utili.size < UTILI_VOLUTI && (utileSubito || caso.numero() < PROBABILITA_UTILE);
   const utile = (s: Specie) => utileContro(s, palestra!.tipo) && !palestra!.utili.has(famiglie.famiglia[s.id]!);
 
   if (viste) {

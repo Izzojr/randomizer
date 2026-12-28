@@ -16,6 +16,7 @@ import type { Opzioni } from "./opzioni.ts";
 import { casuale, type Casuale } from "./rng.ts";
 import { regolePer } from "./strategia.ts";
 import type { NomeStruttura } from "./strutture.ts";
+import { tradisce, traditrice } from "./traditrici.ts";
 import {
   IN_COPPIA, INTELLIGENZA_PIENA, squadraStudiata, type Appuntamento, type MemoriaRivale, type Mondo,
 } from "./studiate.ts";
@@ -413,9 +414,11 @@ export function generaLotte(
       const nuovaScheda = scheda.slice();
       nuovaScheda[0] = assegna ? scheda[0]! | CON_MOSSE : scheda[0]! & ~CON_MOSSE;
       record.file[id] = nuovaScheda;
-    } else if (casuali && !fisso && posizioni.some((pos) => !attaccaDaSolo(squadra, pos, mosse))) {
-      // Il rivale si tiene i suoi Pokémon: se uno resterebbe senza attacchi, le mosse si scrivono.
-      squadre.file[id] = conMosse(squadra, scheda[0]!, posizioni.map((pos) => conUnAttacco(u16(squadra, pos + 4), squadra[pos + 2]!, mosse)));
+    } else if (casuali && !fisso && posizioni.some((pos) => !attaccaDaSolo(squadra, pos, mosse)
+      || (o.versione >= 5 && tradisce(u16(squadra, pos + 4), squadra[pos + 2]!, squadra[pos + 2]!, mosse)))) {
+      // Il rivale si tiene i suoi Pokémon: se uno resterebbe senza attacchi, le mosse si scrivono. Lo stesso per le mosse
+      // che all'inizio manderebbero KO chiunque.
+      squadre.file[id] = conMosse(squadra, scheda[0]!, posizioni.map((pos) => conUnAttacco(u16(squadra, pos + 4), squadra[pos + 2]!, mosse, o.versione >= 5)));
       const nuovaScheda = scheda.slice();
       nuovaScheda[0] = scheda[0]! | CON_MOSSE;
       record.file[id] = nuovaScheda;
@@ -437,9 +440,11 @@ function attaccaDaSolo(squadra: Uint8Array, pos: number, mosse: DatiMosse): bool
   const [id, livello] = [u16(squadra, pos + 4), squadra[pos + 2]!];
   return mosse.potenza(id, livello) > 0 || !mosse.note(id, livello).some((m) => mosse.mossa(m).potenza > 0);
 }
-/** Le ultime quattro mosse, con almeno un attacco: l'ultimo che ha imparato. */
-function conUnAttacco(id: number, livello: number, mosse: DatiMosse): number[] {
-  const note = mosse.note(id, livello);
+/** Le ultime quattro mosse, con almeno un attacco: l'ultimo che ha imparato. `leali`: senza quelle traditrici, se ne restano altre. */
+function conUnAttacco(id: number, livello: number, mosse: DatiMosse, leali = false): number[] {
+  const tutte = mosse.note(id, livello);
+  const oneste = leali ? tutte.filter((m) => !traditrice(m, livello)) : tutte;
+  const note = oneste.length > 0 ? oneste : tutte;
   const attacco = note.filter((m) => mosse.mossa(m).potenza > 0).at(-1);
   const ultime = note.slice(-4);
   return attacco === undefined || ultime.includes(attacco) ? ultime : [attacco, ...note.slice(-3)];

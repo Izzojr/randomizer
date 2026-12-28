@@ -29,15 +29,19 @@ export const ESPERIENZA_SCELTE = ["normale", "veloce", "velocissima"] as const;
  */
 export const EXTRA = {
   mn: "M", mt: "T", corsa: "C", testi: "I", barre: "B", uova: "U", box: "X", scambi: "S", oggetti: "O", abilita: "A", tipi: "P",
+  condividi: "E", cattura: "K",
 } as const;
 export type Extra = keyof typeof EXTRA;
 export const NOMI_EXTRA = Object.keys(EXTRA) as Extra[];
 /** Quelle che rendono il gioco più comodo; le altre lo rendono più imprevedibile. */
-export const COMODITA = ["mn", "mt", "corsa", "testi", "barre", "uova", "box"] as const satisfies readonly Extra[];
+export const COMODITA = ["mn", "mt", "corsa", "testi", "barre", "uova", "box", "condividi", "cattura"] as const satisfies readonly Extra[];
 export const CAOS = ["scambi", "oggetti", "abilita", "tipi"] as const satisfies readonly Extra[];
 /** Da Nero in poi le MT durano già per sempre e le barre sono già veloci. */
 const GIA_COSI: Record<4 | 5, readonly Extra[]> = { 4: [], 5: ["mt", "barre"] };
 export const giaCosi = (extra: Extra, generazione: 4 | 5) => GIA_COSI[generazione].includes(extra);
+/** Scritte solo per i giochi da Nero in poi. */
+const SOLO_QUINTA: readonly Extra[] = ["condividi", "cattura"];
+export const nonQui = (extra: Extra, generazione: 4 | 5) => generazione === 4 && SOLO_QUINTA.includes(extra);
 /** Quanti tipi esistono in questi giochi. */
 export const QUANTI_TIPI = 17;
 
@@ -70,11 +74,12 @@ export interface Opzioni {
 /**
  * Versione dei generatori: va alzata quando cambiano i Pokémon di una partita, lasciando com'erano le versioni di
  * prima (lo controlla `test/motore.test.ts`). 1: la prima; 2: la prima con le regole di "un solo tipo"; 3: avversari
- * che ragionano, squadre con mosse più furbe, selvatici più vari; 4: gli stessi Pokémon della 3, con tutti i negozi pieni.
+ * che ragionano, squadre con mosse più furbe, selvatici più vari; 4: gli stessi Pokémon della 3, con tutti i negozi pieni; 5: come la 4,
+ * ma chi all'inizio ha una mossa traditrice (Autodistruzione, Ira di Drago…) cede il posto a un altro.
  */
-export const MOTORE = 4;
+export const MOTORE = 5;
 /** Le versioni che la pagina sa ancora rifare identiche: per la sfida "un solo tipo" la prima non c'è più. */
-const VERSIONI: Record<"libera" | "tema", readonly number[]> = { libera: [1, 3, MOTORE], tema: [2, 3, MOTORE] };
+const VERSIONI: Record<"libera" | "tema", readonly number[]> = { libera: [1, 3, 4, MOTORE], tema: [2, 3, 4, MOTORE] };
 
 export const PREDEFINITE: Omit<Opzioni, "seme"> = {
   percorsi: 3,
