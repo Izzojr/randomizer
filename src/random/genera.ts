@@ -14,7 +14,7 @@ import { apriSpeciali, type NomeSpeciale } from "../dati/incontri-speciali.ts";
 import { luoghiDelleZone } from "../dati/luoghi.ts";
 import { luoghiQuarta, type Mappa } from "../dati/luoghi-quarta.ts";
 import {
-  arricchisciMeandri, rifornisci, rifornisciPrimi, vendiEvoluzioni, type MerceVoluta, type NegozioNuovo,
+  arricchisciMeandri, riempiTutto, rifornisci, rifornisciPrimi, vendiEvoluzioni, type MerceVoluta, type NegozioNuovo, type Pieni,
 } from "../dati/negozi.ts";
 import { rifornisciQuarta } from "../dati/negozi-quarta.ts";
 import { leggiMosse } from "../dati/mosse.ts";
@@ -115,14 +115,15 @@ const [PRIMA_DELLE_LOTTE, DOPO_LE_LOTTE] = [0.1, 0.95];
 export interface Schierato { specie: number; livello: number; strumento: number; mosse: number[] }
 
 /**
- * `toccaCodice`: falso solo per riprovare quando il codice principale, compresso in HeartGold e SoulSilver, non torna
- * alla lunghezza di prima; starter e negozi restano allora quelli originali.
+ * `prova`: 0 di solito. Sale quando il codice principale, compresso in HeartGold e SoulSilver, non torna alla lunghezza
+ * di prima: con 1 i negozi si riforniscono in modo più semplice, con 2 starter e negozi restano quelli originali.
  */
 export async function generaRom(
   blob: Blob, o: Opzioni,
   /** Riceve a che punto è la creazione, da 0 a 1. */
-  avanza: (parte: number) => void = () => {}, toccaCodice = true,
+  avanza: (parte: number) => void = () => {}, prova: 0 | 1 | 2 = 0,
 ): Promise<{ rom: Blob; profilo: Profilo; riepilogo: Riepilogo; atlante: Atlante }> {
+  const toccaCodice = prova < 2;
   const { rom, profilo } = await ispeziona(blob);
   // I Meandri Nascosti esistono solo nella quinta generazione.
   const quinta = profilo.generazione === 5 ? profilo : null;
@@ -239,9 +240,14 @@ export async function generaRom(
   let venditaEvoluzioni: NegozioNuovo[] = [];
   const riforniti = negoziRiforniti(o);
   const perEvolvere = strumentiPerEvolvere(cambiate);
+  // Fino alla versione 3 si riempivano solo i banchi secondari delle città: i codici già condivisi restano così.
+  const pieni: Pieni | undefined = riforniti && o.versione >= 4 && prova === 0 ? {
+    seme: o.seme, mosse: generazione.mt, uso: quinta ? "sempre" : o.extra.includes("mt") ? "infinite" : "una volta",
+  } : undefined;
+  const voluta: MerceVoluta = { riforniti, evoluzioni: perEvolvere, ...(pieni ? { pieni } : {}) };
   if (quarta) {
     const fatto = toccaCodice && (riforniti || perEvolvere.length > 0)
-      ? await negoziQuarta(rom, quarta.profilo, quarta.codice, { riforniti, evoluzioni: perEvolvere }) : null;
+      ? await negoziQuarta(rom, quarta.profilo, quarta.codice, voluta) : null;
     if (fatto) {
       negozi = fatto.elenco;
       venditaEvoluzioni = fatto.evoluzioni;
@@ -250,7 +256,7 @@ export async function generaRom(
     }
   } else if (quinta && "overlay" in quinta.negozi) {
     const fatto = riforniti || perEvolvere.length > 0
-      ? await negoziNelCodice(rom, quinta.negozi, { riforniti, evoluzioni: perEvolvere }) : null;
+      ? await negoziNelCodice(rom, quinta.negozi, voluta) : null;
     if (fatto) {
       negozi = fatto.elenco;
       venditaEvoluzioni = fatto.evoluzioni;
@@ -265,7 +271,10 @@ export async function generaRom(
       const narcMerce = apriNarc(await leggiFile(rom, idMerce));
       const narcStrumenti = apriNarc(await leggiFile(rom, idStrumenti));
       let quantita = await leggiFile(rom, idDimensioni);
-      if (riforniti) ({ dimensioni: quantita, elenco: negozi } = rifornisci(narcMerce, quantita, narcStrumenti, quinta.negozi));
+      if (riforniti) {
+        ({ dimensioni: quantita, elenco: negozi } = pieni ? riempiTutto(narcMerce, quantita, narcStrumenti, quinta.negozi, pieni)
+          : rifornisci(narcMerce, quantita, narcStrumenti, quinta.negozi));
+      }
       const vendita = perEvolvere.length > 0 ? vendiEvoluzioni(narcMerce, quantita, narcStrumenti, quinta.negozi, perEvolvere) : null;
       if (vendita) ({ dimensioni: quantita, elenco: venditaEvoluzioni } = vendita);
       if (riforniti || vendita) {
@@ -300,7 +309,7 @@ export async function generaRom(
   }
   if (codice) {
     const chiusi = chiudiCodice(codice, [...nelCodicePrincipale, ...comodita.nelCodice]);
-    if (!chiusi) return generaRom(blob, o, avanza, false);
+    if (!chiusi) return generaRom(blob, o, avanza, pieni ? 1 : 2);
     altri.push(...chiusi);
   }
   const limiti = o.lotte === 0 && o.livelli === 0 ? [] : profilo.tappe.flatMap((t) => {
@@ -495,7 +504,11 @@ export async function negoziNelCodice(
     const { codice, elenco, evoluzioni } = rifornisciPrimi(
       compresso ? apriBlz(vecchio) : vecchio, u32(voce, 4), strumenti, dove, voluta);
     const nuovo = compresso ? chiudiBlz(codice) : codice;
-    if (nuovo.length > vecchio.length + await margine(rom, rom.fat[id]!.fine)) return null;
+    if (nuovo.length > vecchio.length + await margine(rom, rom.fat[id]!.fine)) {
+      // Con tutti i negozi pieni il codice può crescere troppo: si riprova riempiendone di meno.
+      const { pieni, ...semplice } = voluta;
+      return pieni ? negoziNelCodice(rom, dove, semplice) : null;
+    }
     return {
       elenco, evoluzioni, file: new Map([[id, nuovo], [idStrumenti, salvaNarc(strumenti)]]),
       voce: { inizio, dati: compresso ? voceCompressa(voce, nuovo.length) : voce },

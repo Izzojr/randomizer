@@ -131,7 +131,8 @@ const C = {
 } as const;
 const FINE_ELENCO = 0xfd13;
 const APPOGGIO = 0x8010;
-const [UGUALE, DALLA_PILA] = [1, 0xff];
+/** Con `DALLA_PILA` il gioco salta quando il confronto è FALSO: si scrive la condizione per proseguire, non quella per saltare. */
+const [DIVERSO, DALLA_PILA] = [5, 0xff];
 /** "Sposta Pokémon": da lì si può anche ritirare e depositare. */
 const SPOSTA = 2;
 /** Le quattro voci del PC che il menu originale apre dallo stesso script: deposita, ritira, sposta, sposta strumenti. */
@@ -208,8 +209,8 @@ export function conScriptDelBox(file: Uint8Array, { alNero, dalNero }: Pick<Scri
   for (let i = 0; i < quanti; i++) if (i * 4 + 4 + u32(file, i * 4) >= file.length) return null;
 
   const b = new Script(file.length + 4);
-  // Prima di avere un Pokémon non succede niente.
-  b.comando(C.fermaTutti, C.contaSquadra, APPOGGIO, 0, C.metti, APPOGGIO, C.mettiNumero, 0, C.confronta, UGUALE, C.saltaSe);
+  // Prima di avere un Pokémon non succede niente: si prosegue solo se la squadra è diversa da zero.
+  b.comando(C.fermaTutti, C.contaSquadra, APPOGGIO, 0, C.metti, APPOGGIO, C.mettiNumero, 0, C.confronta, DIVERSO, C.saltaSe);
   b.ottetto(DALLA_PILA);
   const vuota = b.salto();
   b.comando(...alNero, C.apriBox, APPOGGIO, SPOSTA, ...dalNero);

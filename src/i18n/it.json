@@ -208,7 +208,7 @@
     "limiti": "LIMITI DI LIVELLO PER LA NUZLOCKE (livello del Pokémon più forte)",
     "limite": "{nome}: {livello}",
     "meandri": "Per guadagnare: nei Meandri Nascosti ora si trovano perle, polvere di stelle, funghi e pepite, che ricompaiono camminando.",
-    "merce": "NEGOZI RIFORNITI (banco secondario, oltre a quello delle Poké Ball e delle Pozioni)",
+    "merce": "NEGOZI RIFORNITI: COSA TROVI E QUANTO COSTA",
     "luoghi": {
       "27": "Alisopoli",
       "30": "Venturia",
@@ -259,7 +259,59 @@
       "johto17": "Celestopoli",
       "johto24": "Fucsiapoli",
       "johto25": "Plumbeopoli",
-      "johto26": "Smeraldopoli"
+      "johto26": "Smeraldopoli",
+      "base0": "Banco principale dei Centri Pokémon, da subito",
+      "base1": "Banco principale, dalla 1ª medaglia",
+      "base2": "Banco principale, dalla 3ª medaglia",
+      "base3": "Banco principale, dalla 5ª medaglia",
+      "base4": "Banco principale, dalla 7ª medaglia",
+      "base5": "Banco principale, con 8 medaglie",
+      "6": "Quattroventi",
+      "7": "Levantopoli",
+      "8": "Zefiropoli",
+      "10": "Sciroccopoli",
+      "12": "Ponentopoli",
+      "17": "Fortebrezza",
+      "19": "Città Nera o Foresta Bianca",
+      "20": "Percorso 9, centro commerciale: strumenti per la lotta",
+      "21": "Mercato di Libecciopoli, erboristeria",
+      "23": "Percorso 9, centro commerciale: cure",
+      "24": "Percorso 9, centro commerciale: MT",
+      "25": "Percorso 9, centro commerciale: Ball",
+      "26": "Percorso 9, centro commerciale: vitamine",
+      "nero10": "Sciroccopoli",
+      "nero12": "Ponentopoli",
+      "nero13": "Mistralopoli",
+      "nero16": "Fortebrezza",
+      "nero17": "Spiraria",
+      "nero18": "Città Nera o Foresta Bianca",
+      "nero19": "Percorso 9, centro commerciale: strumenti per la lotta",
+      "nero20": "Mercato di Libecciopoli, erboristeria",
+      "nero22": "Percorso 9, centro commerciale: cure",
+      "nero23": "Percorso 9, centro commerciale: MT",
+      "nero24": "Percorso 9, centro commerciale: Ball",
+      "nero25": "Percorso 9, centro commerciale: vitamine",
+      "sinnoh4": "Evopoli, erboristeria",
+      "sinnoh8": "Grande magazzino di Rupepoli, piano 1, banco di destra",
+      "sinnoh11": "Grande magazzino di Rupepoli, piano 2, banco al centro",
+      "sinnoh12": "Grande magazzino di Rupepoli, piano 3, banco in alto",
+      "sinnoh13": "Grande magazzino di Rupepoli, piano 3, banco in basso",
+      "sinnoh19": "Grande magazzino di Rupepoli, piano sotterraneo, bacche",
+      "johto3": "Centro Commerciale di Fiordoropoli, piano 2, cure",
+      "johto6": "Centro Commerciale di Fiordoropoli, piano 4",
+      "johto7": "Centro Commerciale di Fiordoropoli, piano 5",
+      "johto8": "Fiordoropoli, erboristeria",
+      "johto11": "Fiorlisopoli, farmacia",
+      "johto13": "Banco che di solito nessuno usa",
+      "johto18": "Centro Commerciale di Azzurropoli, piano 2, cure",
+      "johto19": "Centro Commerciale di Azzurropoli, piano 2, Ball",
+      "johto20": "Centro Commerciale di Azzurropoli, piano 3",
+      "johto21": "Centro Commerciale di Azzurropoli, piano 4",
+      "johto22": "Centro Commerciale di Azzurropoli, piano 5, strumenti per la lotta",
+      "johto23": "Centro Commerciale di Azzurropoli, piano 5, vitamine",
+      "johto27": "Monte Luna, piazza",
+      "johto28": "Mogania, negozio prima del covo",
+      "johto29": "Mogania, negozio dopo il covo"
     },
     "prima": "FINO A: {tappa}",
     "altriLuoghi": "ALTRI LUOGHI, ANCHE DOPO LA STORIA",
@@ -309,7 +361,9 @@
       "soloTipi": "TIPI DI OGNI POKÉMON",
       "soloAbilita": "ABILITÀ DI OGNI POKÉMON",
       "numeroAbilita": "abilità n. {id}"
-    }
+    },
+    "merceBase": "Sul banco principale trovi anche questo, oltre a quello che vendeva già:",
+    "merceMt": "{luogo} (solo MT)"
   },
   "aggiunte": "Squadre più numerose",
   "aggiunteAiuto": "Quanti Pokémon in più hanno gli allenatori. Con “In base alla difficoltà”, in Normale i boss ne hanno uno in più; in Difficile e Hardcore le squadre crescono durante il viaggio. Nelle prime lotte ci vanno piano. 😇",
@@ -336,9 +390,9 @@
   "leggiIstruzioni": "Scarica anche le istruzioni: spiegano cosa è cambiato, come far evolvere i Pokémon e dove comprare gli strumenti.",
   "livelli": "Livelli",
   "negozi": "Negozi riforniti",
-  "negoziAiuto": "Vendono anche bacche, pietre, strumenti da lotta e Caramelle Rare, e nei Meandri Nascosti trovi oggetti da rivendere. 🛒 Vanno bene con qualsiasi difficoltà: in Hardcore partono già accesi.",
-  "negoziAiutoPrimi": "Nelle città vendono anche bacche, pietre, strumenti da lotta e Caramelle Rare. 🛒 Vanno bene con qualsiasi difficoltà: in Hardcore partono già accesi.",
-  "negoziAiutoQuarta": "Nelle città vendono bacche, strumenti da lotta e Caramelle Rare al posto di messaggi e Ball speciali. 🛒 Vanno bene con qualsiasi difficoltà: in Hardcore partono già accesi.",
+  "negoziAiuto": "Ogni negozio si riempie. Il banco principale aggiunge Ball di tanti tipi, Etere, Elisir, Baccacedro e, più avanti, Ricariche Totali e Avanzi. Gli altri banchi vendono bacche, pietre e strumenti da lotta, e sei vendono solo MT: il primo è a Zondopoli. 🛒 I prezzi crescono insieme ai tuoi guadagni e le MT cambiano a ogni partita. Nei Meandri Nascosti trovi oggetti da rivendere. In Hardcore partono già accesi.",
+  "negoziAiutoPrimi": "Ogni negozio si riempie. Il banco principale aggiunge Ball di tanti tipi, Etere, Elisir, Baccacedro e, più avanti, Ricariche Totali e Avanzi. Gli altri banchi vendono bacche, pietre e strumenti da lotta, e cinque vendono solo MT: il primo è a Zefiropoli. 🛒 I prezzi crescono insieme ai tuoi guadagni e le MT cambiano a ogni partita. In Hardcore partono già accesi.",
+  "negoziAiutoQuarta": "Nelle città il secondo banco vende Ball di tanti tipi, Etere, Elisir, bacche, Caramelle Rare e strumenti da lotta: più vai avanti, più ne trovi. Quattro banchi vendono solo MT. 🛒 I prezzi crescono insieme ai tuoi guadagni e le MT cambiano a ogni partita. In Hardcore partono già accesi.",
   "negoziScelte": {
     "originali": "Originali",
     "riforniti": "Riforniti"
@@ -469,7 +523,7 @@
       },
       "negozi": {
         "nome": "Negozi riforniti",
-        "testo": "Bacche, strumenti da lotta e Caramelle Rare già in vendita: occhio al portafoglio. 💸"
+        "testo": "Tutti i negozi sono pieni, MT comprese: occhio al portafoglio. 💸"
       },
       "nuzlocke": {
         "nome": "Nuzlocke",
@@ -624,9 +678,10 @@
       "negozi": {
         "titolo": "Negozi riforniti",
         "voci": {
-          "sinnoh johto": "Bacche, strumenti da lotta e Caramelle Rare, al posto di messaggi e Ball speciali.",
-          "unima": "Bacche, pietre, strumenti da lotta e Caramelle Rare.",
-          "unima2": "Bacche, pietre, strumenti da lotta e Caramelle Rare. Nei Meandri Nascosti trovi oggetti da rivendere."
+          "sinnoh": "Il banco principale resta quello del gioco. Nelle città è il secondo banco a riempirsi: Ball, Etere, Elisir, bacche, Caramelle Rare e strumenti da lotta, al posto dei messaggi. Le MT sono a Evopoli, Arenipoli e al piano 3 del grande magazzino di Rupepoli. Qui una MT si usa una volta sola, quindi costa meno; se accendi le MT infinite costa di più.",
+          "johto": "Il banco principale resta quello del gioco. Nelle città è il secondo banco a riempirsi: Ball, Etere, Elisir, bacche, Caramelle Rare e strumenti da lotta, al posto dei messaggi. Le MT sono a Azalina, Ebanopoli e nei centri commerciali di Fiordoropoli e Azzurropoli. Qui una MT si usa una volta sola, quindi costa meno; se accendi le MT infinite costa di più.",
+          "unima": "Si riempiono tutti, anche il banco principale: quello che vende cresce con le medaglie. Solo MT a Zefiropoli, Sciroccopoli, Ponentopoli, Mistralopoli e nel centro commerciale del Percorso 9. Di ogni MT puoi averne una, che non si consuma.",
+          "unima2": "Si riempiono tutti, anche il banco principale: quello che vende cresce con le medaglie. Solo MT a Zondopoli, Sciroccopoli, Ponentopoli, Fortebrezza, nel centro commerciale del Percorso 9 e, a storia finita, a Levantopoli. Di ogni MT puoi averne una, che non si consuma. Nei Meandri Nascosti trovi oggetti da rivendere."
         }
       },
       "box": {

@@ -210,7 +210,7 @@ describe("Nero e Bianco", () => {
     });
     expect(riepilogo.negozi.length).toBeGreaterThan(5);
     const istruzioni = testoRiepilogo(riepilogo);
-    expect(istruzioni).toMatch(/Levantopoli: .*₽/);
+    expect(istruzioni).toMatch(/Levantopoli\n {2}\d+₽: /);
     expect(istruzioni).not.toMatch(/undefined|\{\w+\}/);
   });
 

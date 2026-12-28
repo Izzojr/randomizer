@@ -18,11 +18,17 @@ import { cambiaPunti, STARTER_ORIGINALI, trovaTipi } from "../dati/starter.ts";
 import { leggiTesto } from "../dati/testo.ts";
 import { generazioneDi, QUINTA } from "../giochi/generazioni.ts";
 import type { Profilo, ProfiloQuarta, ProfiloQuinta } from "../giochi/profili.ts";
-import { vendiEvoluzioni } from "../dati/negozi.ts";
+import { MT, MT_QUARTA } from "../dati/mosse.ts";
+import { riempiTutto, vendiEvoluzioni, type NegozioNuovo } from "../dati/negozi.ts";
 import { senzaScambi, strumentiPerEvolvere } from "../random/evoluzioni.ts";
 import { linguaDeiTesti, nomiDa } from "../dati/nomi.ts";
 import { negoziNelCodice } from "../random/genera.ts";
 import { apriStoria, cambiaStarterQuarta, codiceEMappe, mettiRegaliQuarta } from "../random/storia-quarta.ts";
+
+const PIENI = { seme: "CONTROLLO" };
+/** Quanta merce ci sta: con pochi strumenti vuol dire che lo spazio non è quello previsto. */
+const contaNegozi = (elenco: readonly NegozioNuovo[] | undefined) => (
+  elenco ? `${elenco.length} si possono rifornire, ${elenco.reduce((somma, n) => somma + n.oggetti.length, 0)} strumenti in tutto` : "restano quelli originali");
 
 export type Verifica = (nome: string, ok: boolean, dettaglio?: string, facoltativa?: boolean) => void;
 type Nota = (testo: string) => void;
@@ -130,8 +136,8 @@ async function controllaQuarta(
   verifica(`Luoghi delle zone ${prima} e ${seconda}`, dove(prima) !== "" && (profilo.lingua !== "italiano" || dove(prima) === atteso),
     `${dove(prima)}, ${dove(seconda)}`, true);
   const negozi = rifornisciQuarta(codice, apriNarc(await leggiFile(rom, idDi(rom, profilo.negozi.strumenti))), profilo.negozi,
-    { riforniti: true, evoluzioni: perEvolvere }, profilo.regione);
-  verifica("Negozi", negozi !== null, negozi ? `${negozi.elenco.length} si possono rifornire` : "restano quelli originali", true);
+    { riforniti: true, evoluzioni: perEvolvere, pieni: { ...PIENI, mosse: MT_QUARTA, uso: "una volta" } }, profilo.regione);
+  verifica("Negozi", negozi !== null, contaNegozi(negozi?.elenco), true);
   const venduti = negozi?.evoluzioni.flatMap((v) => v.oggetti).length ?? 0;
   verifica("Strumenti per evolvere", venduti === perEvolvere.length, `${venduti} su ${perEvolvere.length} in vendita`, true);
   const storia = await apriStoria(rom, profilo, testi);
@@ -188,13 +194,15 @@ async function controllaQuinta(
     verifica("Testi sui tipi degli starter", tipi !== null, tipi ? [11, 9, 10].map((t) => tipi[t]).join(", ") : "", true);
   }
   if ("overlay" in profilo.negozi) {
-    const negozi = await negoziNelCodice(rom, profilo.negozi, { riforniti: true, evoluzioni: perEvolvere });
-    verifica("Negozi", negozi !== null, negozi ? `${negozi.elenco.length} si possono rifornire` : "restano quelli originali", true);
+    const negozi = await negoziNelCodice(rom, profilo.negozi, { riforniti: true, evoluzioni: perEvolvere, pieni: { ...PIENI, mosse: MT, uso: "sempre" } });
+    verifica("Negozi", negozi !== null, contaNegozi(negozi?.elenco), true);
     const venduti = negozi?.evoluzioni.flatMap((v) => v.oggetti).length ?? 0;
     verifica("Strumenti per evolvere", venduti === perEvolvere.length, `${venduti} su ${perEvolvere.length} in vendita`, true);
   } else {
     const { merce, dimensioni, strumenti } = profilo.negozi;
     const file = async (percorso: string) => leggiFile(rom, idDi(rom, percorso));
+    const pieni = riempiTutto(apriNarc(await file(merce)), await file(dimensioni), apriNarc(await file(strumenti)), profilo.negozi, { ...PIENI, mosse: MT, uso: "sempre" });
+    verifica("Negozi", true, contaNegozi(pieni.elenco), true);
     const vendita = vendiEvoluzioni(
       apriNarc(await file(merce)), await file(dimensioni), apriNarc(await file(strumenti)), profilo.negozi, perEvolvere);
     verifica("Strumenti per evolvere", vendita !== null, vendita ? "in vendita a Libecciopoli" : "il venditore di aromi non è quello previsto", true);

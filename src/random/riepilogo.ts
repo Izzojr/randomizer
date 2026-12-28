@@ -1,5 +1,7 @@
 import { comeSiUsa, nomeSfida, nomeTappa, riempi, TESTI, type Lingua, type Testi } from "../i18n/lingua.ts";
 import type { Riepilogo } from "./genera.ts";
+import { numeroDiMt } from "../dati/merce.ts";
+import { MT, MT_QUARTA } from "../dati/mosse.ts";
 import { PREZZO_EVOLUZIONI } from "../dati/negozi.ts";
 import { strumentiPerEvolvere } from "./evoluzioni.ts";
 import { COMODITA, difficoltaDi, type Extra } from "./opzioni.ts";
@@ -79,9 +81,27 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it", link = ""): 
     const luoghi: Record<string, string> = t.luoghi;
     righe.push(t.merce);
     if (!r.negozi.some((n) => /^(nero|sinnoh|johto)/.test(n.negozio))) righe.push(t.meandri);
-    for (const n of r.negozi) {
-      righe.push(`${luoghi[n.negozio]}: ${n.oggetti.map((x) => `${strumento(x.id)} ${x.prezzo}₽`).join(", ")}`);
-    }
+    // Di una MT serve sapere la mossa; il resto si legge meglio raccolto per prezzo.
+    const conMossa = (id: number) => {
+      const mossa = numeroDiMt(id) > 0 ? r.mosse?.[(r.regione ? MT_QUARTA : MT)[numeroDiMt(id) - 1]!] : undefined;
+      return mossa ? `${strumento(id)} ${mossa}` : strumento(id);
+    };
+    const vende = ({ negozio, oggetti }: Riepilogo["negozi"][number]) => {
+      const prezzi = [...new Set(oggetti.map((x) => x.prezzo))].sort((a, b) => a - b);
+      const nome = luoghi[negozio] ?? negozio;
+      righe.push(oggetti.every((x) => numeroDiMt(x.id) > 0) ? riempi(t.merceMt, { luogo: nome }) : nome,
+        ...prezzi.map((p) => `  ${p}₽: ${oggetti.filter((x) => x.prezzo === p).map((x) => conMossa(x.id)).join(", ")}`));
+    };
+    const [base, altri] = [true, false].map((si) => r.negozi.filter((n) => n.negozio.startsWith("base") === si));
+    if (base!.length > 0) righe.push("", t.merceBase);
+    // Ogni gradino tiene la merce di quello prima: basta dire che cosa si aggiunge.
+    base!.forEach((n, i) => {
+      const prima = new Set(base!.slice(0, i).flatMap((b) => b.oggetti.map((x) => x.id)));
+      const oggetti = n.oggetti.filter((x) => !prima.has(x.id));
+      if (oggetti.length > 0) vende({ ...n, oggetti });
+    });
+    righe.push("");
+    altri!.forEach(vende);
     righe.push("");
   } else if (r.negoziAssenti) {
     righe.push(t.negoziAssenti, "");

@@ -12,7 +12,8 @@ const MINIMO_NOMI: Record<4 | 5, Record<keyof Profilo["testi"], number>> = {
 /** Nomi presi dalla ROM, nella lingua del gioco; null se il file non è quello previsto. */
 export function nomiDa(testi: Narc, { generazione, testi: numeri }: Pick<Profilo, "generazione" | "testi">, quali: keyof Profilo["testi"]): string[] | null {
   const minimo = MINIMO_NOMI[generazione][quali];
-  if (generazione === 5) return leggiNomi(testi, numeri[quali], minimo);
+  // Il gioco scrive "PKMN" con due simboli suoi, che fuori da lì non si leggono.
+  if (generazione === 5) return leggiNomi(testi, numeri[quali], minimo)?.map((n) => n.replaceAll("\u2486", "PK").replaceAll("\u2487", "MN")) ?? null;
   const nomi = leggiNomiQuarta(testi, numeri[quali], minimo);
   return quali === "specie" ? nomi?.map(comeNome) ?? null : nomi;
 }

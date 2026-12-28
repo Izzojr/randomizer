@@ -124,11 +124,23 @@ describe("ROM create", () => {
     expect(u16(script.file[1]!, 8)).toBe(152);
   }, 30_000);
 
+  it("con la versione 4 ogni negozio è pieno; se il codice non ci sta, tornano quelli semplici", async () => {
+    const codice = "P3.L2.E1.G0.W0.X0.A0.N2.R0.S0.V4.SEME";
+    const { riepilogo } = await genera(ORO, codice);
+    expect([riepilogo.negoziAssenti, riepilogo.negozi.length]).toEqual([false, 30]);
+    const testo = testoRiepilogo(riepilogo);
+    for (const t of ["Azalina (solo MT)\n", "Ebanopoli (solo MT)\n", "Fiorpescopoli\n  100₽: "]) expect(testo).toContain(t);
+    expect(testo + testoRiepilogo(riepilogo, "en")).not.toMatch(/undefined|null|NaN|\{|johto\d/);
+    const stretto = (await genera(ORO, codice, romJohto(ORO, { margine: 0 }))).riepilogo;
+    expect(stretto.negozi.length).toBeLessThan(30);
+    expect(stretto.zone).toEqual(riepilogo.zone);
+  }, 30_000);
+
   it("le istruzioni nominano luoghi, alberi e negozi di Johto", async () => {
     const { riepilogo } = await hardcore();
     const testo = testoRiepilogo(riepilogo);
     for (const t of ["FINO A: VALERIO", "FINO A: ROSSO", "Alberi da colpire con Bottintesta (Luogo ", "Zona Safari, tutte le aree: ", "gara di cattura: ",
-      "Centro Commerciale di Fiordoropoli", "Fiorpescopoli: ", "INCONTRI SPECIALI\n", "I TUOI POKÉMON INIZIALI: Specie "]) expect(testo).toContain(t);
+      "Centro Commerciale di Fiordoropoli", "Fiorpescopoli\n  100₽: ", "INCONTRI SPECIALI\n", "I TUOI POKÉMON INIZIALI: Specie "]) expect(testo).toContain(t);
     expect(testo).not.toMatch(/undefined|null|NaN|\{|miele|Feebas/);
     const inglese = testoRiepilogo(riepilogo, "en");
     for (const t of ["FALKNER", "Headbutt trees (Luogo ", "Goldenrod Dept. Store"]) expect(inglese).toContain(t);

@@ -1,17 +1,12 @@
-import { scriviU16, u16, u32, type Byte } from "../core/binario.ts";
+import { scriviU16, scriviU32, u16, u32, type Byte } from "../core/binario.ts";
 import { ErroreRom } from "../core/errori.ts";
 import type { Narc } from "../core/narc.ts";
 import type { DatiNegozi, NegoziNelCodice } from "../giochi/profili.ts";
+import {
+  mtInVendita, numeroDiMt, PIENI_SEGUITI, PREZZI, prezzoPieno, principali, riempiSpazi, ripianoDi, unisci, type BancoMt, type BancoNelCodice, type Uso,
+} from "./merce.ts";
 
-/** Prezzi nuovi. Rivendendo si prende la metà, quindi nessuno di questi permette di guadagnare. */
-export const PREZZI: Readonly<Record<number, number>> = {
-  50: 800, // Caramella Rara
-  149: 100, 150: 100, 151: 100, 152: 100, 153: 100, // bacche contro un solo stato
-  155: 100, 157: 600, 158: 400, // Baccarancia, Baccaprugna, Baccacedro
-  237: 1500, 238: 1500, 239: 1500, 241: 1500, 242: 1500, 243: 1500, 244: 1500, 249: 1500, 251: 1500,
-  275: 2000, 538: 4000, 268: 5000, 234: 8000, 270: 8000, 220: 9000, 287: 9000, 297: 9000,
-  221: 2100, 226: 2100, 227: 2100, 233: 2100, 252: 2100,
-};
+export { PREZZI };
 
 const STATI = [149, 150, 151, 152, 153];
 const PIETRE = [80, 81, 82, 83, 84, 85, 107, 108, 109];
@@ -48,6 +43,9 @@ const VENDITORE_AROMI = 22;
 export const PREZZO_EVOLUZIONI = 2100;
 /** Quanti oggetti può mostrare un negozio: è lo spazio che gli riserva il gioco. */
 const MASSIMO_IN_VENDITA = 45;
+/** Il banco principale cambia con le medaglie: 0, 1-2, 3-4, 5-6, 7, 8. Sono i primi negozi dell'elenco. */
+const GRADINI = 6;
+const MT_PER_BANCO = 11;
 
 /**
  * Meandri Nascosti: 16 oggetti in vista e 16 nascosti per file, che ricompaiono camminando.
@@ -103,6 +101,58 @@ export function rifornisci(
   return { dimensioni: nuove, elenco };
 }
 
+/** Come riempire tutti i negozi, per i codici dalla versione 4 in poi. */
+export interface Pieni {
+  seme: string;
+  /** Mossa di ogni MT. */
+  mosse: readonly number[];
+  uso: Uso;
+}
+/** Prezzi nuovi di tutto ciò che si vende. `vecchia`: la merce di prima, in tutti i negozi. */
+function prezziDi(merce: Iterable<number>, vecchia: Iterable<number>, oggetti: Narc, pieni: Pieni): (readonly [number, number])[] {
+  const giaVendute = new Set(vecchia);
+  return [...new Set(merce)].map((id) => {
+    const voce = oggetti.file[id];
+    if (!voce || voce.length < 2) throw new ErroreRom("formato_inatteso", `Strumento ${id} assente.`);
+    return [id, prezzoPieno(id, u16(voce, 0) * 10, { ...pieni, giaVendute })] as const;
+  });
+}
+const messaggio = (id: number) => MESSAGGI.includes(id);
+
+/** Nero 2 e Bianco 2 dalla versione 4: tutti i negozi pieni, banco principale compreso, e qualcuno di sole MT. */
+export function riempiTutto(
+  negozi: Narc, dimensioni: Byte, oggetti: Narc, dove: DatiNegozi, pieni: Pieni,
+): { dimensioni: Byte; elenco: NegozioNuovo[] } {
+  const nuove = dimensioni.slice();
+  const merceDi = (n: number) => {
+    const file = negozi.file[n];
+    if (!file || nuove[dove.inizioDimensioni + n] !== file.length / 2) throw new ErroreRom("formato_inatteso", `Negozio ${n} incoerente.`);
+    return Array.from({ length: file.length / 2 }, (_, i) => u16(file, i * 2));
+  };
+  const conMt = PIENI_SEGUITI.flatMap(([negozio, b]): BancoMt[] => (
+    "fascia" in b ? [{ negozio, fascia: b.fascia, sue: merceDi(negozio).filter((id) => numeroDiMt(id) > 0) }] : []));
+  const mt = mtInVendita(pieni.seme, conMt, MT_PER_BANCO, pieni.mosse, "unima");
+  const gradini = Array.from({ length: GRADINI }, (_, n) => merceDi(n));
+  const nuoviGradini = principali(gradini, false);
+  const tutti = [
+    ...nuoviGradini.map((merce, n) => ({ n, merce, mostra: merce.filter((id) => !gradini[n]!.includes(id)) })),
+    ...PIENI_SEGUITI.map(([n, b]) => {
+      const merce = "fascia" in b ? mt.get(n)! : "vende" in b ? [...b.vende]
+        : [...new Set([...merceDi(n).filter((id) => !messaggio(id)), ...b.aggiunge])];
+      return { n, merce, mostra: merce };
+    }),
+  ];
+  if (tutti.some(({ merce }) => merce.length > MASSIMO_IN_VENDITA)) throw new ErroreRom("formato_inatteso", "Un negozio è troppo pieno.");
+  aggiornaPrezzi(oggetti, prezziDi(tutti.flatMap((x) => x.merce), conMt.flatMap((b) => b.sue), oggetti, pieni));
+  for (const { n, merce } of tutti) {
+    const file = new Uint8Array(merce.length * 2);
+    merce.forEach((id, i) => scriviU16(file, i * 2, id));
+    negozi.file[n] = file;
+    nuove[dove.inizioDimensioni + n] = merce.length;
+  }
+  return { dimensioni: nuove, elenco: tutti.map(({ n, mostra }) => ({ negozio: n < GRADINI ? `base${n}` : String(n), oggetti: conPrezzi(mostra, oggetti) })) };
+}
+
 /**
  * Mette in vendita gli strumenti per evolvere, in fondo alla merce che c'è già. Se il negozio non è quello previsto
  * non tocca niente e restituisce null.
@@ -147,11 +197,57 @@ export interface MerceVoluta {
   riforniti: boolean;
   /** Strumenti per evolvere da mettere in vendita. */
   evoluzioni: readonly number[];
+  /** Presente dalla versione 4: con `riforniti` si riempiono tutti i negozi. */
+  pieni?: Pieni;
+}
+
+/** Nero e Bianco, dalla versione 4: i banchi oltre a quello principale, con il punto del viaggio in cui si trovano. */
+const BANCHI_PRIMI: readonly BancoNelCodice[] = [
+  { negozio: 6, ripiano: "citta", tappa: 0 }, { negozio: 7, ripiano: "citta", tappa: 1 }, { negozio: 8, ripiano: "mt", tappa: 0 },
+  { negozio: 9, ripiano: "citta", tappa: 2 }, { negozio: 10, ripiano: "mt", tappa: 1 }, { negozio: 11, ripiano: "citta", tappa: 4 },
+  { negozio: 12, ripiano: "mt", tappa: 2 }, { negozio: 13, ripiano: "mt", tappa: 3 }, { negozio: 14, ripiano: "citta", tappa: 7 },
+  { negozio: 15, ripiano: "citta", tappa: 7 }, { negozio: 16, ripiano: "citta", tappa: 7 }, { negozio: 17, ripiano: "citta", tappa: 7 },
+  { negozio: 18, ripiano: "citta", tappa: 7 }, { negozio: 19, ripiano: "lotta", tappa: 5 }, { negozio: 20, ripiano: "erbe", tappa: 4 },
+  { negozio: 21, ripiano: "aromi", tappa: 4 }, { negozio: 22, ripiano: "medicine", tappa: 5 }, { negozio: 23, ripiano: "mt", tappa: 4 },
+  { negozio: 24, ripiano: "ball", tappa: 5 }, { negozio: 25, ripiano: "vitamine", tappa: 5 },
+];
+
+/** Riempie tutti i negozi di Nero e Bianco nello spazio degli elenchi vecchi; null se non ci stanno o non sono quelli previsti. */
+function riempiPrimi(
+  codice: Byte, base: number, oggetti: Narc, dove: NegoziNelCodice, banchi: readonly { pos: number; merce: readonly number[] }[],
+  evoluzioni: readonly number[], pieni: Pieni,
+): { codice: Byte; elenco: NegozioNuovo[]; evoluzioni: NegozioNuovo[] } | null {
+  // Un banco diverso dal previsto tiene la sua merce: al massimo cambia posto nel codice.
+  const noti = BANCHI_PRIMI.map((b) => ({ ...b, merce: banchi[b.negozio]!.merce, ripiano: ripianoDi(b, banchi[b.negozio]!.merce) }));
+  if (noti.length + GRADINI !== banchi.length || noti.some((b) => b.negozio === VENDITORE_AROMI_PRIMI && b.ripiano === "altro")) return null;
+  const spazi = unisci(banchi.map(({ pos, merce }) => ({ inizio: pos, fine: pos + merce.length * 2 })), (p) => u16(codice, p) === 0);
+  const gradini = banchi.slice(0, GRADINI).map((b) => b.merce);
+  const fatto = riempiSpazi({
+    banchi: noti, evoluzioni: { negozio: VENDITORE_AROMI_PRIMI, strumenti: evoluzioni }, seme: pieni.seme, mosse: pieni.mosse, mondo: "unima", principali: gradini,
+  }, spazi);
+  if (!fatto || [...fatto.merce.values()].some((m) => m.length > MASSIMO_IN_VENDITA)) return null;
+  const nuovo = codice.slice();
+  for (const s of spazi) nuovo.fill(0, s.inizio, s.fine);
+  for (const [n, merce] of fatto.merce) {
+    const pos = fatto.posizioni.get(n)!;
+    merce.forEach((id, i) => scriviU16(nuovo, pos + i * 2, id));
+    scriviU32(nuovo, dove.indirizzi + n * 4, base + pos);
+    nuovo[dove.quantita + n] = merce.length;
+  }
+  aggiornaPrezzi(oggetti, [
+    ...prezziDi([...fatto.merce.values()].flat(), banchi.flatMap((b) => b.merce), oggetti, pieni), ...prezziEvoluzioni(evoluzioni)]);
+  return {
+    codice: nuovo,
+    elenco: [...fatto.merce].map(([n, merce]) => ({
+      negozio: n < GRADINI ? `base${n}` : `nero${n}`, oggetti: conPrezzi(n < GRADINI ? merce.filter((id) => !gradini[n]!.includes(id)) : merce, oggetti),
+    })),
+    evoluzioni: evoluzioni.length > 0 ? [{ negozio: `nero${VENDITORE_AROMI_PRIMI}`, oggetti: conPrezzi(evoluzioni, oggetti) }] : [],
+  };
 }
 
 /** Cambia la merce nell'overlay già decompresso. `base`: indirizzo a cui il gioco lo carica. */
 export function rifornisciPrimi(
-  codice: Byte, base: number, oggetti: Narc, dove: NegoziNelCodice, { riforniti, evoluzioni }: MerceVoluta,
+  codice: Byte, base: number, oggetti: Narc, dove: NegoziNelCodice, { riforniti, evoluzioni, pieni }: MerceVoluta,
 ): { codice: Byte; elenco: NegozioNuovo[]; evoluzioni: NegozioNuovo[] } {
   const nuovo = codice.slice();
   const banchi = Array.from({ length: dove.quanti }, (_, n) => {
@@ -168,6 +264,8 @@ export function rifornisciPrimi(
   if (![POKE_BALL, POZIONE].every((id) => banchi[0]!.merce.includes(id))) {
     throw new ErroreRom("formato_inatteso", "Il primo negozio non è quello previsto.");
   }
+  const tutto = riforniti && pieni ? riempiPrimi(codice, base, oggetti, dove, banchi, evoluzioni, pieni) : null;
+  if (tutto) return tutto;
   aggiornaPrezzi(oggetti, [...(riforniti ? PREZZI_RIFORNITI : []), ...prezziEvoluzioni(evoluzioni)]);
   const esponi = (n: number, merce: readonly number[]) => merce.forEach((id, i) => scriviU16(nuovo, banchi[n]!.pos + i * 2, id));
 

@@ -208,7 +208,7 @@
     "limiti": "LEVEL CAPS FOR THE NUZLOCKE (level of the strongest Pokémon)",
     "limite": "{nome}: {livello}",
     "meandri": "To earn money: Hidden Grottoes now hold pearls, Stardust, mushrooms and nuggets, which come back as you walk.",
-    "merce": "RESTOCKED SHOPS (second counter, next to the one with Poké Balls and Potions)",
+    "merce": "RESTOCKED SHOPS: WHAT THEY SELL AND FOR HOW MUCH",
     "luoghi": {
       "27": "Aspertia City",
       "30": "Floccesy Town",
@@ -259,7 +259,59 @@
       "johto17": "Cerulean City",
       "johto24": "Fuchsia City",
       "johto25": "Pewter City",
-      "johto26": "Viridian City"
+      "johto26": "Viridian City",
+      "base0": "Main counter in every Pokémon Center, from the start",
+      "base1": "Main counter, from the 1st badge",
+      "base2": "Main counter, from the 3rd badge",
+      "base3": "Main counter, from the 5th badge",
+      "base4": "Main counter, from the 7th badge",
+      "base5": "Main counter, with 8 badges",
+      "6": "Accumula Town",
+      "7": "Striaton City",
+      "8": "Nacrene City",
+      "10": "Nimbasa City",
+      "12": "Mistralton City",
+      "17": "Lacunosa Town",
+      "19": "Black City or White Forest",
+      "20": "Route 9 mall: battle items",
+      "21": "Driftveil Market, herb seller",
+      "23": "Route 9 mall: medicine",
+      "24": "Route 9 mall: TMs",
+      "25": "Route 9 mall: Balls",
+      "26": "Route 9 mall: vitamins",
+      "nero10": "Nimbasa City",
+      "nero12": "Mistralton City",
+      "nero13": "Icirrus City",
+      "nero16": "Lacunosa Town",
+      "nero17": "Undella Town",
+      "nero18": "Black City or White Forest",
+      "nero19": "Route 9 mall: battle items",
+      "nero20": "Driftveil Market, herb seller",
+      "nero22": "Route 9 mall: medicine",
+      "nero23": "Route 9 mall: TMs",
+      "nero24": "Route 9 mall: Balls",
+      "nero25": "Route 9 mall: vitamins",
+      "sinnoh4": "Eterna City, herb shop",
+      "sinnoh8": "Veilstone Department Store, floor 1, right counter",
+      "sinnoh11": "Veilstone Department Store, floor 2, middle counter",
+      "sinnoh12": "Veilstone Department Store, floor 3, top counter",
+      "sinnoh13": "Veilstone Department Store, floor 3, bottom counter",
+      "sinnoh19": "Veilstone Department Store, basement, berries",
+      "johto3": "Goldenrod Dept. Store, 2F, medicine",
+      "johto6": "Goldenrod Dept. Store, 4F",
+      "johto7": "Goldenrod Dept. Store, 5F",
+      "johto8": "Goldenrod City, herb shop",
+      "johto11": "Cianwood City, pharmacy",
+      "johto13": "A counter nobody normally uses",
+      "johto18": "Celadon Dept. Store, 2F, medicine",
+      "johto19": "Celadon Dept. Store, 2F, Balls",
+      "johto20": "Celadon Dept. Store, 3F",
+      "johto21": "Celadon Dept. Store, 4F",
+      "johto22": "Celadon Dept. Store, 5F, battle items",
+      "johto23": "Celadon Dept. Store, 5F, vitamins",
+      "johto27": "Mt. Moon Square",
+      "johto28": "Mahogany Town, shop before the hideout",
+      "johto29": "Mahogany Town, shop after the hideout"
     },
     "prima": "UP TO: {tappa}",
     "altriLuoghi": "OTHER PLACES, INCLUDING AFTER THE STORY",
@@ -309,7 +361,9 @@
       "soloTipi": "TYPES OF EVERY POKÉMON",
       "soloAbilita": "ABILITIES OF EVERY POKÉMON",
       "numeroAbilita": "Ability no. {id}"
-    }
+    },
+    "merceBase": "The main counter also sells this, on top of what it already had:",
+    "merceMt": "{luogo} (TMs only)"
   },
   "aggiunte": "Bigger teams",
   "aggiunteAiuto": "How many extra Pokémon trainers have. With “Based on difficulty”, in Normal bosses have one more; in Hard and Hardcore teams grow along the journey. In the first battles they go easy on you. 😇",
@@ -336,9 +390,9 @@
   "leggiIstruzioni": "Download the guide too: it explains what changed, how to evolve your Pokémon and where to buy the items.",
   "livelli": "Levels",
   "negozi": "Restocked shops",
-  "negoziAiuto": "They also sell berries, stones, battle items and Rare Candies, and Hidden Grottoes hold items you can sell. 🛒 They work with any difficulty: in Hardcore they start switched on.",
-  "negoziAiutoPrimi": "City shops also sell berries, stones, battle items and Rare Candies. 🛒 They work with any difficulty: in Hardcore they start switched on.",
-  "negoziAiutoQuarta": "City shops sell berries, battle items and Rare Candies instead of Mail and special Balls. 🛒 They work with any difficulty: in Hardcore they start switched on.",
+  "negoziAiuto": "Every shop fills up. The main counter adds many kinds of Ball, Ether, Elixir, Sitrus Berries and, later on, Full Restores and Leftovers. The other counters sell berries, stones and battle items, and six sell only TMs: the first is in Virbank City. 🛒 Prices grow along with what you earn, and the TMs change in every game. Hidden Grottoes hold items you can sell. In Hardcore they start switched on.",
+  "negoziAiutoPrimi": "Every shop fills up. The main counter adds many kinds of Ball, Ether, Elixir, Sitrus Berries and, later on, Full Restores and Leftovers. The other counters sell berries, stones and battle items, and five sell only TMs: the first is in Nacrene City. 🛒 Prices grow along with what you earn, and the TMs change in every game. In Hardcore they start switched on.",
+  "negoziAiutoQuarta": "In every city the second counter sells many kinds of Ball, Ether, Elixir, berries, Rare Candies and battle items: the further you go, the more you find. Four counters sell only TMs. 🛒 Prices grow along with what you earn, and the TMs change in every game. In Hardcore they start switched on.",
   "negoziScelte": {
     "originali": "Original",
     "riforniti": "Restocked"
@@ -469,7 +523,7 @@
       },
       "negozi": {
         "nome": "Stocked shops",
-        "testo": "Berries, battle items and Rare Candies already on sale: mind your wallet. 💸"
+        "testo": "Every shop is full, TMs included: mind your wallet. 💸"
       },
       "nuzlocke": {
         "nome": "Nuzlocke",
@@ -624,9 +678,10 @@
       "negozi": {
         "titolo": "Restocked shops",
         "voci": {
-          "sinnoh johto": "Berries, battle items and Rare Candies, instead of Mail and special Balls.",
-          "unima": "Berries, stones, battle items and Rare Candies.",
-          "unima2": "Berries, stones, battle items and Rare Candies. Hidden Grottoes hold items you can sell."
+          "sinnoh": "The main counter stays as in the original game. In the cities the second counter is the one that fills up: Balls, Ether, Elixir, berries, Rare Candies and battle items, instead of Mail. TMs are in Eterna City, Sunyshore City and on floor 3 of the Veilstone Department Store. Here a TM works only once, so it costs less; with infinite TMs switched on it costs more.",
+          "johto": "The main counter stays as in the original game. In the cities the second counter is the one that fills up: Balls, Ether, Elixir, berries, Rare Candies and battle items, instead of Mail. TMs are in Azalea Town, Blackthorn City and the Goldenrod and Celadon department stores. Here a TM works only once, so it costs less; with infinite TMs switched on it costs more.",
+          "unima": "They all fill up, main counter included: it sells more as you win badges. TMs only in Nacrene City, Nimbasa City, Mistralton City, Icirrus City and the Route 9 mall. You can hold one of each TM, and it never runs out.",
+          "unima2": "They all fill up, main counter included: it sells more as you win badges. TMs only in Virbank City, Nimbasa City, Mistralton City, Lacunosa Town, the Route 9 mall and, after the story, Striaton City. You can hold one of each TM, and it never runs out. Hidden Grottoes hold items you can sell."
         }
       },
       "box": {

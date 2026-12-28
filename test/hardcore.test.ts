@@ -172,7 +172,7 @@ describe("Hardcore", () => {
     const negozi = [{ negozio: "30", oggetti: [{ id: 155, prezzo: 100 }] }];
     const testo = testoRiepilogo({ ...riepilogo, limiti, negozi });
     expect(testo).toContain("Komor: 16");
-    expect(testo).toMatch(/Venturia: .* 100₽/);
+    expect(testo).toContain("Venturia\n  100₽: ");
     expect(testo).not.toMatch(/undefined|\{\w+\}/);
   });
 });

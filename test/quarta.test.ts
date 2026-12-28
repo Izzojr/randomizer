@@ -280,7 +280,7 @@ describe("ROM create", () => {
     const testo = testoRiepilogo(riepilogo);
     expect(testo).toContain("Specie 64 diventa Specie 65: fallo arrivare al livello 37.");
     expect(testo).toContain("Grande magazzino di Rupepoli");
-    expect(testo).toContain("Giubilopoli:");
+    expect(testo).toContain("Giubilopoli\n  100₽: ");
     expect(testo).toContain("alberi di miele");
     expect(testo).toContain("I TUOI POKÉMON INIZIALI: Specie ");
     expect(testo).not.toContain("restano i tre originali");

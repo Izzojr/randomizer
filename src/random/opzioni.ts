@@ -70,11 +70,11 @@ export interface Opzioni {
 /**
  * Versione dei generatori: va alzata quando cambiano i Pokémon di una partita, lasciando com'erano le versioni di
  * prima (lo controlla `test/motore.test.ts`). 1: la prima; 2: la prima con le regole di "un solo tipo"; 3: avversari
- * che ragionano, squadre con mosse più furbe, selvatici più vari.
+ * che ragionano, squadre con mosse più furbe, selvatici più vari; 4: gli stessi Pokémon della 3, con tutti i negozi pieni.
  */
-export const MOTORE = 3;
+export const MOTORE = 4;
 /** Le versioni che la pagina sa ancora rifare identiche: per la sfida "un solo tipo" la prima non c'è più. */
-const VERSIONI: Record<"libera" | "tema", readonly number[]> = { libera: [1, MOTORE], tema: [2, MOTORE] };
+const VERSIONI: Record<"libera" | "tema", readonly number[]> = { libera: [1, 3, MOTORE], tema: [2, 3, MOTORE] };
 
 export const PREDEFINITE: Omit<Opzioni, "seme"> = {
   percorsi: 3,

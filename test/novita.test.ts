@@ -43,11 +43,11 @@ const metti = (d: Uint8Array, pos: number, testo: string) => d.set(esadecimale(t
 
 describe("codice da condividere", () => {
   it("resta quello di sempre senza novità, e con le novità si rilegge uguale", () => {
-    expect(codiceDa(opzioni({}))).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.V3.NOVITA");
+    expect(codiceDa(opzioni({}))).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.V4.NOVITA");
     // Un codice già condiviso si riscrive com'era.
     for (const c of ["P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.NOVITA", "P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CMIO.T10.V2.NOVITA"]) expect(codiceDa(opzioniDa(c)!)).toBe(c);
     const con = opzioni({ extra: ["mn", "testi", "oggetti"], tema: 10 });
-    expect(codiceDa(con)).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CMIO.T10.V3.NOVITA");
+    expect(codiceDa(con)).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CMIO.T10.V4.NOVITA");
     expect(opzioniDa(codiceDa(con))).toEqual(con);
     for (const e of NOMI_EXTRA) expect(opzioniDa(codiceDa(opzioni({ extra: [e] })))?.extra).toEqual([e]);
     expect(opzioniDa(codiceDa(opzioni({ extra: [...NOMI_EXTRA], tema: 0, starter: "scelti", starterScelti: [1, 4, 7] })))?.extra).toEqual(NOMI_EXTRA);
@@ -400,7 +400,9 @@ describe("Box sempre con te: Nero, Bianco e seguiti", () => {
     expect(posto).toBe(1);
     const inizio = (d: Uint8Array, voce: number) => voce * 4 + 4 + u32(d, voce * 4);
     expect([...nuovo.subarray(inizio(nuovo, 0), inizio(nuovo, 0) + 40)]).toEqual([...vecchio.subarray(inizio(vecchio, 0), inizio(vecchio, 0) + 40)]);
-    expect(eseguiQuinta(nuovo, inizio(nuovo, 1), 1)).toEqual(["ferma", "al nero", "attende", "box 2", "dal nero", "attende", "chiude", "libera"]);
+    for (const squadra of [1, 6]) {
+      expect(eseguiQuinta(nuovo, inizio(nuovo, 1), squadra)).toEqual(["ferma", "al nero", "attende", "box 2", "dal nero", "attende", "chiude", "libera"]);
+    }
     expect(eseguiQuinta(nuovo, inizio(nuovo, 1), 0)).toEqual(["ferma", "chiude", "libera"]); // ancora nessun Pokémon
     expect(conScriptDelBox(new Uint8Array(4), trova(file)!)).toBeNull();
   });
@@ -428,14 +430,17 @@ describe("Box sempre con te: Nero, Bianco e seguiti", () => {
     }
   });
 });
-/** Segue lo script come farebbe il gioco, solo per i comandi che servono qui. */
+/**
+ * Segue lo script come farebbe il gioco, solo per i comandi che servono qui. Il salto con 0xff scatta quando sulla pila NON
+ * c'è 1, cioè a confronto falso: così è scritto nel gioco (ScriptCommand_Vm_VMJumpIf in pokebw2).
+ */
 function eseguiQuinta(d: Uint8Array, inizio: number, squadra: number, primi = false): string[] {
   const spostate = primi ? 10 : 0;
   const visto: string[] = [];
-  let [pos, a, b] = [inizio, 0, 0];
+  let pos = inizio;
+  const pila: number[] = [];
   const legge = () => { pos += 2; return u16(d, pos - 2); };
   let variabile = 0;
-  let uguale = false;
   for (let passi = 0; passi < 50; passi++) {
     const comando = legge();
     if (comando === 2) return visto;
@@ -446,13 +451,16 @@ function eseguiQuinta(d: Uint8Array, inizio: number, squadra: number, primi = fa
     else if (comando === 420 + spostate) visto.push("al nero");
     else if (comando === 423 + spostate) visto.push("attende");
     else if (comando === 259) { legge(); legge(); variabile = squadra; }
-    else if (comando === 9) { legge(); a = variabile; }
-    else if (comando === 8) b = legge();
-    else if (comando === 17) { expect(legge()).toBe(1); uguale = a === b; }
+    else if (comando === 9) { legge(); pila.push(variabile); }
+    else if (comando === 8) pila.push(legge());
+    else if (comando === 17) {
+      const [b, a, come] = [pila.pop()!, pila.pop()!, legge()];
+      pila.push(Number([a < b, a === b, a > b, a <= b, a >= b, a !== b][come]!));
+    }
     else if (comando === 31) {
       expect(d[pos]).toBe(0xff);
       const salto = u32(d, pos + 1) | 0;
-      pos += 5 + (uguale ? salto : 0);
+      pos += 5 + (pila.pop() === 1 ? 0 : salto);
     } else if (comando === 335) { legge(); visto.push(`box ${legge()}`); }
     else throw new Error(`Comando ${comando} in ${pos}`);
   }

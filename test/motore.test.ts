@@ -22,6 +22,9 @@ const UN_TIPO = "P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.T9.V2.CODICE";
 /** Le stesse partite con i generatori della versione 3. */
 const terza = (codice: string) => codice.replace(/(\.V2)?\.CODICE$/, ".V3.CODICE");
 
+/** La versione 4 cambia solo i negozi: i Pokémon sono quelli della 3. */
+const quarta = (codice: string) => terza(codice).replace(".V3.", ".V4.");
+
 /** Impronta di ciò che si incontra in quella partita: specie e livelli di selvatici e allenatori. */
 async function impronta(gioco: keyof typeof ROM, codice: string) {
   const { riepilogo: { zone, lotte } } = await generaRom(new Blob([ROM[gioco]()]), opzioniDa(codice)!);
@@ -42,9 +45,15 @@ describe("codici già condivisi", () => {
     expect(await impronta(gioco, codice)).toBe(attesa);
   });
 
+  it.each([
+    ["Nero 2", DIFFICILE, "1f13d6916adbf337"], ["Platino", NORMALE, "9c801cdd1e777305"], ["HeartGold", UN_TIPO, "076aac6678adfd44"],
+  ] as const)("%s, %s: con la versione 4 cambiano i negozi e non i Pokémon", async (gioco, codice, attesa) => {
+    expect(await impronta(gioco, quarta(codice))).toBe(attesa);
+  });
+
   it("la pagina sa ancora rifare i codici di prima, tranne i primi con un solo tipo", () => {
-    for (const c of [NORMALE, DIFFICILE, UN_TIPO, terza(NORMALE), terza(UN_TIPO)]) expect(codiceAttuale(c), c).toBe(true);
-    for (const c of [UN_TIPO.replace(".V2", ""), terza(NORMALE).replace("V3", "V4")]) expect(codiceAttuale(c), c).toBe(false);
+    for (const c of [NORMALE, DIFFICILE, UN_TIPO, terza(NORMALE), terza(UN_TIPO), quarta(NORMALE), quarta(UN_TIPO)]) expect(codiceAttuale(c), c).toBe(true);
+    for (const c of [UN_TIPO.replace(".V2", ""), terza(NORMALE).replace("V3", "V5")]) expect(codiceAttuale(c), c).toBe(false);
   });
 
   it("un codice dice da quale versione viene; i primi non lo dicevano", () => {
