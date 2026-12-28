@@ -44,6 +44,8 @@ export interface TrattoDiViaggio { zone: readonly number[]; tipo: number | null;
 /** In ogni tratto, quante famiglie buone contro la palestra ci devono essere, e quanto spesso si cercano. */
 const UTILI_VOLUTI = 4;
 const PROBABILITA_UTILE = 0.5;
+/** Dalla versione 6: quante famiglie utili deve offrire la zona per sceglierne una lì. */
+const UTILI_IN_ZONA = 4;
 
 /** Colpisce forte la palestra con un attacco del suo tipo, oppure la regge bene senza esserne debole. */
 export const utileContro = (s: Specie, tipo: number) =>
@@ -80,18 +82,25 @@ interface Viste {
 }
 /** Oltre questo scarto dalla forza originale una specie stona: troppo debole o troppo forte per la zona. */
 const SCARTO_AMMESSO = 0.2;
+/** Dalla versione 6, all'inizio, dove sono tutti deboli e la differenza si sente poco: così c'è più scelta. */
+const SCARTO_INIZIO = 0.3;
 /** Nei Percorsi con un tema: quanto si può essere estranei a una zona, e quante famiglie servono per avere scelta. */
 const ESTRANEO = 0.4;
 const FAMIGLIE_A_TEMA = 4;
 /** Quante famiglie si tengono da parte, così anche verso la fine c'è qualcosa di mai visto. */
 const DA_PARTE = 0.2;
+/**
+ * Dalla versione 6: quante famiglie, diverse a ogni partita, restano in panchina fino alla prima palestra. Senza, nelle
+ * prime zone vincevano quasi sempre quelle che calzano a pennello, e due partite cominciavano allo stesso modo.
+ */
+const IN_PANCHINA = 0.5;
 /** Quante zone passano prima di rivedere volentieri una famiglia. */
 const ZONE_RECENTI = 5;
 /**
  * Quanto pesa ogni difetto di una specie in quel posto: vince la somma più bassa. La forza conta in proporzione, quindi
  * uno scarto del 15% vale quasi quanto una zona in più.
  */
-const DIFETTI = { ripetuta: 1, recente: 6, stessoTipo: 0.8, forza: 4, caso: 5.5, presto: 6, appenaArrivata: -2, estranea: 5, diversa: 1, ambitaComune: 7, lontana: 10 } as const;
+const DIFETTI = { ripetuta: 1, recente: 6, stessoTipo: 0.8, forza: 4, caso: 5.5, presto: 6, inPanchina: 12, appenaArrivata: -2, estranea: 5, diversa: 1, ambitaComune: 7, lontana: 10 } as const;
 
 /**
  * Modifica `narc.file`: un file per zona. Con `viaggio` le zone si riempiono nell'ordine in cui si visitano.
@@ -120,6 +129,8 @@ export function generaPercorsi(
   };
   if (o.versione >= 3) {
     const attese = tieniDaParte(contesto.pool, famiglie, viaggio.length, casuale(o.seme, "sorprese"));
+    // Senza un viaggio non c'è un "dopo la prima palestra": nessuno tornerebbe in campo.
+    if (o.versione >= 6 && o.tema === null && viaggio.length > 1) mettiInPanchina(contesto.pool, famiglie, attese, casuale(o.seme, "panchina"));
     contesto.viste = { famiglie: new Map(), recenti: [], tipi: new Map(), attese, tratto: 0, ambiente: studiaAmbiente(narc.file, specie, famiglie), zona: 0 };
   }
   if (o.tema !== null && o.percorsi >= 3) {
@@ -258,6 +269,13 @@ function tieniDaParte(pool: readonly Specie[], famiglie: Famiglie, tratti: numbe
   return attese;
 }
 
+/** Le famiglie in panchina entrano dopo la prima palestra. Modifica `attese`. */
+function mettiInPanchina(pool: readonly Specie[], famiglie: Famiglie, attese: Map<number, number>, caso: Casuale) {
+  for (const f of [...new Set(pool.map((s) => famiglie.famiglia[s.id]!))].sort((a, b) => a - b)) {
+    if (caso.numero() < IN_PANCHINA && !attese.has(f)) attese.set(f, 1);
+  }
+}
+
 /** Sfida "un solo tipo": gli incontri della zona che avranno quel tipo, a partire dai più facili da trovare. */
 function postiDelTipo(incontri: ReadonlyMap<number, Incontro>, contesto: Contesto, ritmo: Ritmo): Set<number> {
   const voto = (i: Incontro) => (i.premio ? 4 : 0) + (i.insolita ? 2 : 0) + (i.rara ? 1 : 0);
@@ -360,17 +378,23 @@ function sostituto(
   const utile = (s: Specie) => utileContro(s, palestra!.tipo) && !palestra!.utili.has(famiglie.famiglia[s.id]!);
 
   if (viste) {
-    const quali = serveUtile() ? sePossibile(candidate, utile) : candidate;
+    let quali = candidate;
+    if (serveUtile()) {
+      const utili = candidate.filter(utile);
+      // Se qui l'unico utile è sempre lo stesso, si aspetta una zona con più scelta: altrimenti tornerebbe in ogni partita.
+      const quante = new Set(utili.map((s) => famiglie.famiglia[s.id]!).filter((f) => (viste.attese.get(f) ?? 0) <= viste.tratto)).size;
+      if (utili.length > 0 && (opzioni.versione < 6 || utileSubito || quante >= UTILI_IN_ZONA)) quali = utili;
+    }
     const difetto = (s: Specie) => {
       const quando = viste.recenti.findIndex((zona) => zona.has(famiglie.famiglia[s.id]!));
       const tipi = [...new Set(s.tipi)].filter((t) => !voluto || t !== ritmo!.tipo);
       const scarto = Math.abs(s.forza - originale.forza) / originale.forza;
       const arrivo = viste.attese.get(famiglie.famiglia[s.id]!) ?? 0;
       return DIFETTI.ripetuta * usata(s) +
-        (arrivo > viste.tratto ? DIFETTI.presto : arrivo > 0 && usata(s) === 0 ? DIFETTI.appenaArrivata : 0) +
+        (arrivo > viste.tratto ? (opzioni.versione >= 6 ? DIFETTI.inPanchina : DIFETTI.presto) : arrivo > 0 && usata(s) === 0 ? DIFETTI.appenaArrivata : 0) +
         (quando < 0 ? 0 : DIFETTI.recente * (1 - quando / ZONE_RECENTI)) +
         DIFETTI.stessoTipo * Math.max(0, ...tipi.map((t) => viste.tipi.get(t) ?? 0)) * (acqua ? 0 : 1) +
-        (opzioni.percorsi === 5 ? 0 : DIFETTI.forza * scarto + DIFETTI.lontana * Math.max(0, scarto - SCARTO_AMMESSO)) +
+        (opzioni.percorsi === 5 ? 0 : DIFETTI.forza * scarto + DIFETTI.lontana * Math.max(0, scarto - (opzioni.versione >= 6 && livello < LIVELLO_SPECIALI ? SCARTO_INIZIO : SCARTO_AMMESSO))) +
         (aSoggetto && !insolita && famiglie.gemme.has(s.id) ? DIFETTI.ambitaComune : 0) +
         (conTema ? DIFETTI.estranea * viste.ambiente.estraneo(s, viste.zona) + (aTema(s) ? 0 : DIFETTI.diversa) : 0) +
         DIFETTI.caso * caso.numero();

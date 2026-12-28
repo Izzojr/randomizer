@@ -106,8 +106,29 @@ export const REGOLE: Partial<Record<number, Regole>> = { 3: DIFFICILE, 4: HARDCO
 const HARDCORE_3: Regole = {
   ...HARDCORE, obiettivi: [-0.6, 0.6, 0.2, 0, 0, -0.3, 0.4, 0.1, -0.1, 0.5], obiettiviLega: { compagno: 5.4, asso: 2.6 },
 };
-export const regolePer = ({ lotte, versione }: { lotte: number; versione: number }): Regole | undefined => (
-  lotte === 4 && versione >= 3 ? HARDCORE_3 : REGOLE[lotte]);
+/**
+ * Dalla versione 6 gli allenatori normali non pescano più dalla metà peggiore della classifica: prima della prima
+ * palestra non facevano paura a nessuno. Il rivale ha un terzo Pokémon già dalla seconda sfida.
+ */
+const HARDCORE_6: Regole = {
+  ...HARDCORE_3, normali: [[0.3, 0.75], [0.2, 0.7]],
+  grandezze: { ...HARDCORE.grandezze, rivale: [[6, 2], [20, 3], [33, 4], [48, 5], [Infinity, 6]] },
+};
+/**
+ * Con "Mosse più utili" chi gioca vince di più, soprattutto a metà viaggio: lì i boss salgono di altrettanto, tappa per
+ * tappa. Il primo e quelli del finale restano com'erano, perché sono già i più duri.
+ */
+const AUMENTO = [0, 1, 1, 1, 1, 1, 1, 0.5, 0, 0];
+const contro = (r: Regole, quanto: number): Regole => ({ ...r, obiettivi: r.obiettivi.map((x, i) => x - AUMENTO[i]! * quanto) });
+const [DIFFICILE_MOSSE, HARDCORE_MOSSE] = [contro(DIFFICILE, 0.5), contro(HARDCORE_6, 1)];
+export function regolePer(
+  { lotte, versione, extra = [] }: { lotte: number; versione: number; extra?: readonly string[] },
+): Regole | undefined {
+  const mosseUtili = versione >= 6 && extra.includes("mosse");
+  if (lotte === 3 && mosseUtili) return DIFFICILE_MOSSE;
+  if (lotte !== 4 || versione < 3) return REGOLE[lotte];
+  return mosseUtili ? HARDCORE_MOSSE : versione < 6 ? HARDCORE_3 : HARDCORE_6;
+}
 /** Grandezza della squadra secondo il livello originale più alto. */
 export const grandezza = (r: Regole, grado: Grado, livello: number) =>
   r.grandezze[grado].find(([fino]) => livello <= fino)![1];
@@ -207,10 +228,11 @@ function calcolaPericolo(s: Specie, livello: number, dati: DatiMosse, conMt: boo
 export function mosseHardcore(
   s: Specie, livello: number, dati: DatiMosse, ruolo: Ruolo, conMt: boolean,
   /** Per le squadre con una strategia: il campo su cui combattono e le mosse che lo preparano. */
-  { campo = LIBERO, apre = [], finezze = "" }: { campo?: Campo; apre?: readonly number[]; finezze?: Finezze } = {},
+  { campo = LIBERO, apre = [], finezze = "", gemello = [] }:
+  { campo?: Campo; apre?: readonly number[]; finezze?: Finezze; gemello?: readonly number[] } = {},
 ): { mosse: readonly number[]; ruolo: Ruolo } {
-  return ricorda(QUATTRO, dati, `${s.id}/${livello}/${conMt}/${ruolo}/${campo.clima}/${apre.join()}/${finezze}`, () =>
-    scegliMosse(s, livello, dati, ruolo, conMt, campo, apre, finezze));
+  return ricorda(QUATTRO, dati, `${s.id}/${livello}/${conMt}/${ruolo}/${campo.clima}/${apre.join()}/${finezze}/${gemello.join()}`, () =>
+    scegliMosse(s, livello, dati, ruolo, conMt, campo, apre, finezze, gemello));
 }
 
 /** Per ogni tipo d'attacco, i tipi contro cui è superefficace: un bit ciascuno. */
@@ -224,9 +246,11 @@ function quantiBit(x: number): number {
 
 function scegliMosse(
   s: Specie, livello: number, dati: DatiMosse, ruolo: Ruolo, conMt: boolean, campo: Campo, apre: readonly number[], finezze: Finezze,
+  /** Le mosse di un compagno della stessa specie: qui se ne usano altre. */
+  gemello: readonly number[],
 ): { mosse: readonly number[]; ruolo: Ruolo } {
-  const note = repertorio(s, livello, dati, conMt);
-  const attacchi = attacchiNoti(s, livello, dati, conMt, campo);
+  const note = repertorio(s, livello, dati, conMt).filter((m) => !gemello.includes(m));
+  const attacchi = attacchiNoti(s, livello, dati, conMt, campo).filter((a) => !gemello.includes(a.m));
   const stati = SONNO_E_STATI.filter((m) => note.includes(m));
   const potenzia = POTENZIAMENTI
     .filter(([m, quale]) => note.includes(m) && (quale === 0 || quale === attacchi[0]?.categoria)).map(([m]) => m);

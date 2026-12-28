@@ -6,7 +6,7 @@ import type { NomeArchivio, Profilo } from "../giochi/profili.ts";
 import { ZONE_JOHTO } from "./incontri-johto.ts";
 import { zonePreviste } from "./luoghi-quarta.ts";
 import {
-  riportaEvoluzioni, riportaIncontri, riportaSquadre, traduciEvoluzioni, traduciIncontri, traduciMosse, traduciMosseApprese,
+  riportaEvoluzioni, riportaIncontri, riportaMosseApprese, riportaSquadre, traduciEvoluzioni, traduciIncontri, traduciMosse, traduciMosseApprese,
   traduciSquadre, traduciStatistiche, ZONE_SINNOH,
 } from "./quarta.ts";
 
@@ -25,6 +25,8 @@ export interface Archivi {
   zoneNote: boolean;
   /** Le statistiche del gioco originale, se `prepara` le ha cambiate. */
   statisticheVere: Narc | null;
+  /** Gli elenchi nuovi delle mosse che si imparano, da scrivere al posto di `mosseApprese`. */
+  salvaMosseApprese(nuove: Narc): [number, Byte];
   /** File da scrivere nella ROM, di nuovo nella forma del gioco. */
   salva(): Map<number, Byte>;
 }
@@ -45,7 +47,7 @@ export async function apriArchivi(
   const [, testi] = await apri("testi");
   const [idStatistiche, statistiche] = await apri("statistiche");
   const [idEsperienza, esperienza] = await apri("esperienza");
-  const [, mosseApprese] = await apri("mosseApprese");
+  const [idApprese, mosseApprese] = await apri("mosseApprese");
   const [idEvoluzioni, evoluzioni] = await apri("evoluzioni");
   const [, mosse] = await apri("mosse");
   const [idRecord, record] = await apri("allenatori");
@@ -60,6 +62,7 @@ export async function apriArchivi(
     const dati = { testi, statistiche, esperienza, mosseApprese, evoluzioni, mosse, record, squadre, incontri };
     return {
       ...dati, zoneNote: true, statisticheVere: cambiate ? vere : null,
+      salvaMosseApprese: (nuove) => [idApprese, salvaNarc(nuove)],
       salva: () => daSalvare([
         [idEvoluzioni, dati.evoluzioni], [idIncontri, dati.incontri], [idRecord, dati.record], [idSquadre, dati.squadre], [idEsperienza, dati.esperienza],
       ]),
@@ -76,6 +79,7 @@ export async function apriArchivi(
   };
   return {
     ...dati, zoneNote, statisticheVere: cambiate ? traduciStatistiche(vere) : null,
+    salvaMosseApprese: (nuove) => [idApprese, salvaNarc(riportaMosseApprese(mosseApprese, dati.mosseApprese, nuove))],
     salva: () => daSalvare([
       [idEvoluzioni, riportaEvoluzioni(evoluzioni, dati.evoluzioni)],
       [idIncontri, riportaIncontri(incontri, dati.incontri, inutili, forma)],

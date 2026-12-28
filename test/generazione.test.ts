@@ -282,6 +282,28 @@ describe("aiuto prima delle palestre", () => {
 });
 
 describe("varietà", () => {
+  it("dalla versione 6 le prime zone cambiano di più, e chi è in panchina torna dopo la prima palestra", () => {
+    const viaggio = [[1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11]].map((zone) => ({ tipo: 9, zone }));
+    const partite = 40;
+    const misura = (versione: number) => {
+      const conta = new Map<number, number>();
+      let nuove = 0;
+      for (let k = 0; k < partite; k++) {
+        const n = narc(incontri());
+        generaPercorsi(n, specie, opzioni({ percorsi: 3, seme: `V${k}`, versione }), viaggio);
+        const [prime, dopo] = [[1, 2, 3], [4, 5, 6, 7]].map((zone) => new Set(zone.flatMap((z) =>
+          posti(n.file[z]!).filter((p) => !inAcqua(p)).map((p) => famiglie.famiglia[u16(n.file[z]!, p.pos)]!)))) as [Set<number>, Set<number>];
+        for (const f of prime) conta.set(f, (conta.get(f) ?? 0) + 1);
+        nuove += [...dopo].filter((f) => !prime.has(f)).length / dopo.size;
+      }
+      return { massimo: Math.max(...conta.values()) / partite, nuove: nuove / partite };
+    };
+    const [prima, adesso] = [misura(5), misura(6)];
+    expect(adesso.massimo).toBeLessThan(prima.massimo);
+    expect(adesso.massimo).toBeLessThanOrEqual(0.7);
+    expect(adesso.nuove).toBeGreaterThan(0.8);
+  });
+
   it("due semi diversi danno partite quasi del tutto diverse", () => {
     const uguali = (a: number[], b: number[]) => a.filter((v, i) => v === b[i]).length / a.length;
     const incontriDi = (seme: string, versione?: number) => confronta(percorsi({ seme, ...(versione ? { versione } : {}) }))

@@ -624,6 +624,17 @@ export function mostraPartita(dove: HTMLElement, iniziale: Partita, atlante: Atl
       return riga;
     }));
     if (passaggi.length) el.append(elenco);
+    const impara = atlante!.apprese?.elenchi[specie];
+    if (impara?.length) {
+      const mosse = crea("ul", "", "impara");
+      mosse.append(...impara.map(([livello, mossa, nuova]) => {
+        const riga = crea("li", "");
+        riga.append(crea("strong", atlante!.apprese!.nomi[mossa] || riempi(testi.riepilogo.numero, { id: mossa })),
+          ` ${[riempi(t.cerca.quando, { livello }), ...(nuova ? [t.cerca.nuova] : [])].join(" · ")}`);
+        return riga;
+      }));
+      el.append(crea("h4", t.cerca.impara), mosse);
+    }
     return el;
   }
   /** Da chi nasce una specie, dal più vicino. */

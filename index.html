@@ -13,6 +13,7 @@
     <header class="cima">
       <nav id="stanze" aria-label="Poké-Forge">
         <button type="button" data-stanza="crea"><span aria-hidden="true">🎮</span> <span data-testo="guida.stanze.crea"></span></button>
+        <button type="button" data-stanza="manuale"><span aria-hidden="true">📖</span> <span data-testo="guida.stanze.manuale"></span></button>
         <button type="button" data-stanza="differenze"><span aria-hidden="true">🔎</span> <span data-testo="guida.stanze.differenze"></span></button>
         <button type="button" data-stanza="sfide"><span aria-hidden="true">⚔️</span> <span data-testo="guida.stanze.sfide"></span></button>
         <button type="button" data-stanza="diario"><span aria-hidden="true">🎒</span> <span data-testo="guida.stanze.diario"></span></button>
@@ -59,6 +60,7 @@
         <section class="fascia" data-dove="difficolta" aria-labelledby="t-partenza" hidden>
           <h2 id="t-partenza" data-testo="partenza"></h2>
           <p data-testo="partenzaAiuto"></p>
+          <button type="button" class="collegamento" data-guida="difficolta" data-testo="manuale.apri"></button>
           <div class="partenze"></div>
           <div class="scorciatoia"><button type="button" id="scorciatoia" data-testo="guida.scorciatoia"></button><p data-testo="guida.scorciatoiaAiuto"></p></div>
         </section>
@@ -66,18 +68,21 @@
         <fieldset id="percorsi" class="fascia" data-dove="percorsi" hidden>
           <legend data-testo="percorsi"></legend>
           <p data-testo="percorsiAiuto"></p>
+          <button type="button" class="collegamento" data-guida="selvatici" data-testo="manuale.apri"></button>
           <div class="scala"></div>
         </fieldset>
 
         <fieldset id="lotte" class="fascia" data-dove="lotte" hidden>
           <legend data-testo="lotte"></legend>
           <p data-testo="lotteAiuto"></p>
+          <button type="button" class="collegamento" data-guida="allenatori" data-testo="manuale.apri"></button>
           <div class="scala"></div>
         </fieldset>
 
         <section class="fascia" data-dove="ritocchi" aria-labelledby="t-altro" hidden>
           <h2 id="t-altro" data-testo="altreScelte"></h2>
           <p data-testo="altreScelteAiuto"></p>
+          <button type="button" class="collegamento" data-guida="viaggio" data-testo="manuale.apri"></button>
           <div class="campi">
             <label class="campo"><strong data-testo="livelli"></strong><select id="livelli"></select>
               <small id="livelli-aiuto"></small></label>
@@ -110,11 +115,13 @@
           <details>
             <summary><span data-testo="novita.comodita.titolo"></span> <small id="comodita-quante"></small></summary>
             <p data-testo="novita.comodita.aiuto"></p>
+            <button type="button" class="collegamento" data-guida="comodita" data-testo="manuale.apri"></button>
             <div class="campi" id="comodita"></div>
           </details>
           <details>
             <summary><span data-testo="novita.sorprese.titolo"></span> <small id="sorprese-quante"></small></summary>
             <p data-testo="novita.sorprese.aiuto"></p>
+            <button type="button" class="collegamento" data-guida="sorprese" data-testo="manuale.apri"></button>
             <div class="campi" id="sorprese">
               <label class="campo"><strong data-testo="novita.tema.titolo"></strong><select id="tema"></select>
                 <small id="tema-aiuto"></small></label>
@@ -141,6 +148,7 @@
         </section>
       </form>
 
+      <section id="manuale" class="fascia" data-dove="manuale" aria-labelledby="t-manuale" hidden></section>
       <section id="differenze" class="fascia" data-dove="differenze" aria-labelledby="t-differenze" hidden>
         <h2 id="t-differenze"></h2>
         <p></p>

@@ -360,7 +360,10 @@
       "identita": "TIPI E ABILITÀ DI OGNI POKÉMON",
       "soloTipi": "TIPI DI OGNI POKÉMON",
       "soloAbilita": "ABILITÀ DI OGNI POKÉMON",
-      "numeroAbilita": "abilità n. {id}"
+      "numeroAbilita": "abilità n. {id}",
+      "mosse": "MOSSE CHE IMPARA OGNI POKÉMON",
+      "mosseIntro": "Mosse più utili: i Pokémon imparano presto un attacco del proprio tipo e uno di un altro. Dal livello {inizio} le mosse arrivano a intervalli il più possibile regolari: gli attacchi forti del proprio tipo al massimo {forti} livelli dopo il gioco originale, le altre al massimo {altre}. L'ultima arriva entro il livello {ultima}, prima della Lega; chi evolve proprio lì vicino può finire poco dopo. L'elenco completo è in fondo; le mosse nuove hanno un asterisco.",
+      "mosseRiga": "{livello} {mossa}"
     },
     "merceBase": "Sul banco principale trovi anche questo, oltre a quello che vendeva già:",
     "merceMt": "{luogo} (solo MT)"
@@ -885,6 +888,7 @@
   "guida": {
     "stanze": {
       "crea": "Crea",
+      "manuale": "Guida",
       "differenze": "Differenze",
       "sfide": "Sfide",
       "diario": "Partite"
@@ -1043,7 +1047,10 @@
       "daNessuna": "In questa partita non si trova tra i Pokémon selvatici.",
       "evolve": "Come evolve",
       "nonEvolve": "Non ha evoluzioni: resta così, ed è già perfetto.",
-      "inVendita": "In vendita a: {dove}."
+      "inVendita": "In vendita a: {dove}.",
+      "impara": "Cosa impara salendo di livello",
+      "nuova": "nuova",
+      "quando": "livello {livello}"
     },
     "evolve": {
       "1": "salendo di livello quando ti vuole molto bene",
@@ -1172,6 +1179,10 @@
       "cattura": {
         "nome": "Esperienza anche se catturi",
         "testo": "Prendi un Pokémon e la squadra guadagna esperienza, come se l'avesse battuto. 🎯"
+      },
+      "mosse": {
+        "nome": "Mosse più utili",
+        "testo": "I tuoi Pokémon imparano presto attacchi adatti al loro livello e finiscono prima della Lega. 🥋 Spariscono solo mosse come Splash e Preveggenza. I selvatici imparano le stesse mosse tue e, in Difficile e Hardcore, i boss di metà viaggio si preparano meglio."
       }
     },
     "aprireIlBox": {
@@ -1195,5 +1206,418 @@
     "tema": "Con questi selvatici le zone resterebbero quasi uguali e il tuo tipo non lo troveresti. 🔒 Per sbloccarla scegli almeno “A tema” al passo 3.",
     "vaiPercorsi": "Cambia i selvatici →",
     "vaiLotte": "Cambia gli allenatori →"
+  },
+  "manuale": {
+    "titolo": "Guida: ogni scelta, spiegata per bene",
+    "aiuto": "Tocca una voce per sapere cosa cambia nel gioco, come si usa e quando conviene. Sono consigli, non regole: la partita è tua. 😉",
+    "tutto": "Tutto",
+    "porta": "Portami a questa scelta →",
+    "apri": "📖 Spiegato per bene nella Guida",
+    "prima": "Prima",
+    "dopo": "Dopo",
+    "parti": {
+      "cosa": "Cosa cambia",
+      "come": "Come si usa",
+      "quando": "Quando conviene"
+    },
+    "gruppi": {
+      "difficolta": "Difficoltà",
+      "selvatici": "Selvatici",
+      "allenatori": "Allenatori",
+      "viaggio": "Viaggio",
+      "comodita": "Comodità",
+      "sorprese": "Sorprese",
+      "altro": "Altro"
+    },
+    "titoli": {
+      "difficolta": "Le quattro difficoltà",
+      "istruzioni": "Il file delle istruzioni",
+      "codice": "Codice e link",
+      "stile": "Bonus: lo stile di lotta del gioco"
+    },
+    "voci": {
+      "difficolta": {
+        "cosa": "Un tocco imposta insieme selvatici, allenatori, livelli e crescita. È solo un punto di partenza: nei passi dopo puoi cambiare tutto, una cosa per volta.",
+        "come": "La scegli al passo 2. Se ti va già bene così, “Ho fretta, portami alla fine” salta tutti i dettagli.",
+        "quando": "Se è il tuo primo randomizer parti da Normale. Facile è per godersi la storia, Difficile per chi trova il gioco originale troppo tranquillo. Hardcore è per chi ha già finito una Nuzlocke e, inspiegabilmente, ne vuole un'altra. 💀"
+      },
+      "percorsi": {
+        "cosa": "Decide chi incontri nell'erba, nelle grotte e in acqua. Con “A tema” e “Ragionati” i Pokémon nuovi c'entrano con la zona, con “Avventura” può esserci qualunque tipo ovunque, con “Imprevedibili” anche un leggendario. I più forti arrivano sempre più avanti, mai all'inizio.",
+        "come": "Passo 3. Chi vive in ogni zona è scritto nelle istruzioni e, zona per zona, in “Partite”: lì resta coperto finché non lo tocchi.",
+        "quando": "“A tema” va bene quasi per tutti. “Ragionati” è pensato per la Nuzlocke, perché toglie chi è troppo debole e chi è troppo forte. “Imprevedibili” è per chi vuole ridere. 🎲"
+      },
+      "tema": {
+        "cosa": "Scegli un tipo e in squadra usi solo quello. In cambio quasi ogni zona ha dei Pokémon giusti per te, e famiglie nuove arrivano fino alla fine. Ogni tanto una zona non ne ha nessuno: mai prima della prima palestra e mai due di fila.",
+        "come": "Passo 5, in “Più sorprese”. I selvatici devono essere almeno “A tema”. Il gioco non ti ferma: rispettare la regola sta a te.",
+        "quando": "Quando vuoi cambiare aria con una regola semplice. Acqua è il tipo con più scelta, Drago quello con meno: parti informato. 🐉"
+      },
+      "leggendari": {
+        "cosa": "Decide se possono comparire tra i selvatici e nelle squadre casuali. Con “In base alla difficoltà” nell'erba li trovi solo con “Imprevedibili”, e in Hardcore ne ha uno qualche boss del finale.",
+        "come": "Passo 5, in “Opzioni avanzate”. Se selvatici e allenatori sono quelli originali la scelta è bloccata, perché non cambierebbe niente.",
+        "quando": "“Mai” se per te devono restare speciali. “Possono apparire sempre” se ti piace il caos: nell'erba arrivano comunque solo quando i livelli salgono."
+      },
+      "lotte": {
+        "cosa": "Decide le squadre degli allenatori e quanto sono svegli. In “Facili” e “Normali” le squadre sono casuali. In “Difficili” e “Hardcore” sono studiate, e chi le usa sceglie meglio le mosse e a volte cambia Pokémon. Ogni palestra tiene sempre il suo tipo: se di quel tipo ci sono pochi Pokémon forti, in “Difficili” e “Hardcore” un boss può averne due uguali, con mosse diverse. 👯",
+        "come": "Passo 4. Alla fine puoi scaricare anche le squadre dei boss, se non temi gli spoiler. 🙈",
+        "quando": "“Normali” se vuoi la sfida di sempre con facce nuove. “Difficili” se ti piace preparare la squadra prima di una palestra. “Hardcore” solo se perdere un Pokémon amato non ti rovina la settimana."
+      },
+      "aggiunte": {
+        "cosa": "Aggiunge Pokémon alle squadre degli allenatori. Con “In base alla difficoltà”, in Normale i boss ne hanno uno in più e nessuno resta con un Pokémon solo. In Difficile e Hardcore le squadre crescono da sole durante il viaggio.",
+        "come": "Passo 5. Le primissime lotte restano corte in ogni caso. Con le squadre originali la scelta è bloccata.",
+        "quando": "“2 in più” e “Sempre di più” allungano parecchio le lotte: danno più esperienza, ma servono più cure. In una Nuzlocke lascia fare alla difficoltà."
+      },
+      "livelli": {
+        "cosa": "Alza o abbassa della stessa percentuale i livelli dei selvatici e degli allenatori, così restano in equilibrio tra loro. In Hardcore i livelli partono già più alti e la percentuale si aggiunge.",
+        "come": "Passo 5. Sotto il menu trovi un esempio con i livelli veri di due boss del tuo gioco.",
+        "quando": "+10% si nota poco, +30% chiede una squadra pensata, +50% chiede anche pazienza. Con -10% ti togli qualche pensiero. 😌"
+      },
+      "starter": {
+        "cosa": "Cambia i tre Pokémon tra cui scegli all'inizio. Quelli equilibrati si evolvono due volte e alla fine hanno una forza simile. Quelli del tutto casuali possono essere quasi chiunque, ma sempre alla prima forma. Oppure scrivi tu i tre nomi.",
+        "come": "Passo 5. Serve una partita nuova: se il gioco è già iniziato, il tuo l'hai già scelto.",
+        "quando": "“Casuali, ma equilibrati” per una partenza giusta ma nuova. “Li scelgo io” se c'è un Pokémon che hai sempre voluto portare fino alla Lega. ❤️"
+      },
+      "evoluzioni": {
+        "cosa": "Chi si evolveva solo con uno scambio ora ci riesce da solo: al livello 37, oppure salendo di livello con lo strumento giusto in mano. Tutte le altre evoluzioni restano uguali.",
+        "come": "È già accesa al passo 5. Gli strumenti sono in vendita: dove trovarli è scritto nelle istruzioni e in “Differenze”.",
+        "quando": "Sempre, a meno che tu non abbia davvero qualcuno con cui scambiare. 🤝"
+      },
+      "negozi": {
+        "cosa": "I negozi vendono molta più roba: Ball di tanti tipi, cure, bacche, strumenti da lotta e, in alcuni banchi, solo MT. I prezzi crescono insieme ai tuoi guadagni e le MT in vendita cambiano a ogni partita.",
+        "come": "Passo 5. Quali banchi si riempiono dipende dal gioco: lo trovi in “Differenze”. In Hardcore parte già acceso.",
+        "quando": "Comodo in Difficile, prezioso in Hardcore. Spegnilo se vuoi una Nuzlocke povera ma dignitosa. 🪙"
+      },
+      "regali": {
+        "cosa": "Con la seconda, la quarta, la sesta e l'ottava medaglia il capopalestra ti regala un Pokémon raro.",
+        "come": "Passo 5. Non devi fare niente: arriva subito dopo la vittoria. Con la squadra piena non lo perdi. Questa novità va ancora provata bene: salva prima della sfida.",
+        "quando": "Quando vuoi una spinta ogni tanto. In una Nuzlocke decidi prima se il regalo vale come cattura. 🎁"
+      },
+      "mosse": {
+        "cosa": "Cambia le mosse che si imparano salendo di livello. Entro il livello 20 quasi tutti hanno un attacco del proprio tipo e uno di un altro. Restano le mosse di stato, di protezione e quelle che abbassano le statistiche: vanno via solo quelle che quasi mai servono, come Splash e Preveggenza.",
+        "come": "Passo 5. Fino al livello 20 le altre mosse restano dove sono. Dopo arrivano a intervalli il più possibile regolari, e quelle importanti al massimo 5 livelli più tardi del gioco originale. L'ultima arriva prima della Lega, quindi va bene anche se rispetti il livello massimo. I selvatici imparano le mosse nuove, quindi mordono un po' di più. In Facile e Normale gli allenatori restano identici. In Difficile e Hardcore i boss di metà viaggio hanno squadre un po' più toste, così la sfida resta quella promessa; il primo e quelli del finale puntano alla difficoltà di sempre. L'elenco di ogni Pokémon è nelle istruzioni e, in “Partite”, nella scheda “Cerca”.",
+        "quando": "In Difficile e Hardcore, dove gli avversari hanno attacchi forti molto presto. In Facile puoi farne a meno. 🥋"
+      },
+      "esperienza": {
+        "cosa": "Cambia quanta esperienza serve per salire di livello. “Veloce” ne chiede un quarto in meno, “Molto veloce” la metà. Vale per tutti i Pokémon.",
+        "come": "Passo 5, in “Opzioni avanzate”. Decidilo prima di iniziare: su un salvataggio già avviato i livelli dei tuoi Pokémon non tornerebbero più.",
+        "quando": "“Veloce” se hai alzato i livelli e non vuoi passare la serata a girare nell'erba. Hardcore lo usa già."
+      },
+      "mn": {
+        "cosa": "Togli Surf, Volo e le altre MN come una mossa qualsiasi, quando un Pokémon ne impara una nuova.",
+        "come": "Passo 5, in “Comodità”. Nel gioco non devi attivare niente.",
+        "quando": "Quasi sempre. L'unica accortezza: non dimenticare Surf mentre sei su un'isola. 🏝️"
+      },
+      "mt": {
+        "cosa": "Una MT usata resta nella Borsa, così la insegni a tutti quelli che vuoi.",
+        "come": "Passo 5, in “Comodità”. Da Nero in poi è già così nel gioco originale, quindi l'interruttore è fermo.",
+        "quando": "Se ti piace provare squadre diverse. Spegnilo se vuoi che ogni MT sia una decisione sofferta."
+      },
+      "corsa": {
+        "cosa": "Corri dal primo minuto, senza aspettare le Scarpe da Corsa.",
+        "come": "Tieni premuto B mentre cammini.",
+        "quando": "Sempre. Nessuno ha mai rimpianto di camminare piano. 👟"
+      },
+      "testi": {
+        "cosa": "I dialoghi compaiono in un colpo solo, ma solo con la velocità del testo più alta. Con le altre due il gioco scrive come ha sempre fatto.",
+        "come": "Apri le Opzioni del gioco e scegli la velocità più alta, l'ultima delle tre. Una partita nuova parte da quella di mezzo.",
+        "quando": "Se hai già finito il gioco una volta e la storia la sai a memoria. 📖"
+      },
+      "barre": {
+        "cosa": "In lotta la barra dei PS e quella dell'esperienza si muovono al doppio della velocità.",
+        "come": "Passo 5, in “Comodità”. Da Nero in poi le barre sono già veloci, quindi l'interruttore è fermo.",
+        "quando": "Sempre, soprattutto se fai molte lotte di fila."
+      },
+      "uova": {
+        "cosa": "Le Uova si schiudono molto prima: al massimo dopo 260 passi circa.",
+        "come": "Tieni l'Uovo in squadra e cammina.",
+        "quando": "Se cerchi un Pokémon preciso o ne alleni tanti. 🥚"
+      },
+      "box": {
+        "cosa": "Apri il Box del PC dove vuoi, anche in fondo a una grotta.",
+        "come": "Il gesto cambia da un gioco all'altro. Se il tasto Y apre già uno strumento, prima annulla la registrazione dalla Borsa.",
+        "quando": "Comodissimo se cambi spesso squadra. In una Nuzlocke puoi vietartelo dentro grotte e palestre, per non barare con te stesso. 😇"
+      },
+      "condividi": {
+        "cosa": "Dopo ogni lotta tutta la squadra guadagna esperienza, anche chi è rimasto a guardare. Non serve nessuno strumento.",
+        "come": "Lo spegni e lo riaccendi quando vuoi dalle Opzioni del gioco. Da Nero in poi è l'ultima voce. In quarta generazione sta al posto di quella sul suono: quando è spento, l'audio passa a mono.",
+        "quando": "Se vuoi una squadra equilibrata senza allenarla uno per uno. Se la partita diventa troppo facile, spegnilo per un po'."
+      },
+      "cattura": {
+        "cosa": "Quando catturi un Pokémon la squadra guadagna esperienza, come se l'avessi battuto.",
+        "come": "Passo 5, in “Comodità”. Nel gioco non devi attivare niente.",
+        "quando": "Se ami riempire il Pokédex: ogni Ball lanciata bene vale anche come allenamento. 🎯"
+      },
+      "scambi": {
+        "cosa": "Chi ti propone uno scambio ti dà un Pokémon diverso da quello originale, forte più o meno uguale. Se può, sceglie qualcuno che non trovi nell'erba.",
+        "come": "Passo 5, in “Più sorprese”. Cosa chiede e cosa dà ogni persona è scritto nelle istruzioni.",
+        "quando": "Quasi sempre: è una sorpresa in più e non rende la partita più difficile."
+      },
+      "oggetti": {
+        "cosa": "Per terra trovi oggetti diversi, di solito dello stesso valore, anche nei punti nascosti. Quello che serve alla storia resta al suo posto.",
+        "come": "Passo 5, in “Più sorprese”. Dove sono finite le MT è scritto nelle istruzioni.",
+        "quando": "Se conosci il gioco a memoria e vuoi tornare a guardare dietro ogni sasso. 🎁"
+      },
+      "abilita": {
+        "cosa": "Ogni famiglia di Pokémon riceve abilità nuove, che restano le stesse quando si evolve. Vale anche per gli avversari. Magidifesa resta solo a Shedinja.",
+        "come": "Passo 5, in “Più sorprese”. Le leggi nella scheda del Pokémon o, tutte insieme, nelle istruzioni.",
+        "quando": "Per chi ha già esperienza: prima di ogni boss conviene controllare chi ha cosa. 🧠"
+      },
+      "tipi": {
+        "cosa": "Ogni famiglia di Pokémon riceve tipi nuovi. Cambiano debolezze e resistenze, anche quelle degli avversari.",
+        "come": "Passo 5, in “Più sorprese”. I tipi nuovi sono nella scheda del Pokémon e, tutti insieme, nelle istruzioni.",
+        "quando": "Quando credi di sapere tutto. In una Nuzlocke è pura cattiveria. 🔥"
+      },
+      "istruzioni": {
+        "cosa": "È un file di testo che racconta la tua partita: evoluzioni cambiate, Pokémon zona per zona, limiti di livello e tutto quello che hai acceso.",
+        "come": "Lo scarichi alla fine, accanto alla ROM. Si apre con qualunque programma per leggere testi, anche dal telefono.",
+        "quando": "Tienilo sempre: è l'unico posto dove trovi tutto insieme. Le squadre dei boss sono in un file a parte, così non te le rovini per sbaglio."
+      },
+      "codice": {
+        "cosa": "Ogni partita ha un codice. Con lo stesso codice e lo stesso gioco di partenza esce la stessa identica partita. Senza codice ogni partita è diversa, anche con le stesse scelte.",
+        "come": "Lo trovi alla fine, insieme al link da mandare a un amico. Per usarne uno incollalo al passo 5, in “Opzioni avanzate”.",
+        "quando": "Quando vuoi sfidare qualcuno ad armi pari, o se hai perso la ROM e vuoi rifarla uguale. 🔗"
+      },
+      "stile": {
+        "cosa": "Questa non è una nostra modifica: c'è già nel gioco. Di solito, quando mandi KO un Pokémon, il gioco ti chiede se vuoi cambiare il tuo. Con l'altro stile non te lo chiede più.",
+        "come": "Apri le Opzioni del gioco e cerca la voce sullo stile di lotta.",
+        "quando": "In Difficile e Hardcore: gli avversari non hanno questo aiuto, quindi la sfida è più onesta. ⚔️"
+      }
+    },
+    "esempi": {
+      "difficolta": {
+        "righe": [
+          [
+            "Facile",
+            "Selvatici a tema, squadre più deboli, livelli originali"
+          ],
+          [
+            "Normale",
+            "Selvatici a tema, squadre forti come le originali, livelli originali"
+          ],
+          [
+            "Difficile",
+            "Selvatici a tema, squadre studiate, livelli +10%"
+          ],
+          [
+            "Hardcore",
+            "Selvatici ragionati, squadre studiate, livelli molto alti, crescita veloce, negozi riforniti"
+          ]
+        ],
+        "sotto": "Cosa imposta ogni difficoltà."
+      },
+      "percorsi": {
+        "righe": [
+          [
+            "Patrat (Normale)",
+            "Bidoof (Normale)"
+          ],
+          [
+            "Purrloin (Buio)",
+            "Poochyena (Buio)"
+          ],
+          [
+            "Magikarp (Acqua)",
+            "Krabby (Acqua)"
+          ]
+        ],
+        "sotto": "Un esempio con “A tema”: Pokémon nuovi, stesso ambiente."
+      },
+      "tema": {
+        "righe": [
+          [
+            "Zona normale",
+            "Al massimo due incontri su tre sono del tuo tipo"
+          ],
+          [
+            "Zona vuota",
+            "Nessuno: vai avanti con chi hai"
+          ]
+        ],
+        "sotto": "Due zone di una partita con un tipo solo."
+      },
+      "lotte": {
+        "righe": [
+          [
+            "Facili",
+            "Casuali, un po' più deboli"
+          ],
+          [
+            "Normali",
+            "Casuali, forti come le originali"
+          ],
+          [
+            "Difficili",
+            "Studiate, qualche boss ha una strategia"
+          ],
+          [
+            "Hardcore",
+            "Studiate per la Nuzlocke, nel finale anche un leggendario"
+          ]
+        ],
+        "sotto": "Le squadre che ti aspettano."
+      },
+      "aggiunte": {
+        "righe": [
+          [
+            "Sotto il 10",
+            "Almeno 2 Pokémon"
+          ],
+          [
+            "Dal 10 al 19",
+            "Almeno 3"
+          ],
+          [
+            "Dal 20 al 34",
+            "Almeno 4"
+          ],
+          [
+            "Dal 35 al 49",
+            "Almeno 5"
+          ],
+          [
+            "Dal 50 in su",
+            "6"
+          ]
+        ],
+        "sotto": "“Sempre di più”: quanti Pokémon ha un allenatore, secondo il suo livello più alto. Le primissime lotte fanno eccezione."
+      },
+      "livelli": {
+        "righe": [
+          [
+            "Boss al livello 14",
+            "Livello 17"
+          ],
+          [
+            "Boss al livello 33",
+            "Livello 40"
+          ],
+          [
+            "Boss al livello 59",
+            "Livello 71"
+          ]
+        ],
+        "sotto": "Con +20%, fuori dalla Hardcore."
+      },
+      "evoluzioni": {
+        "righe": [
+          [
+            "Kadabra: con uno scambio",
+            "Al livello 37"
+          ],
+          [
+            "Onix: scambio con Metalcoperta",
+            "Sale di livello con Metalcoperta in mano"
+          ]
+        ],
+        "sotto": "Due evoluzioni che da soli erano impossibili."
+      },
+      "mosse": {
+        "righe": [
+          [
+            "Sableye al livello 4: Preveggenza",
+            "Un attacco di tipo Spettro"
+          ],
+          [
+            "Charizard al livello 77: l'ultima mossa",
+            "L'ultima arriva prima della Lega"
+          ]
+        ],
+        "sotto": "Due esempi da Nero 2: le mosse nuove cambiano da una partita all'altra."
+      },
+      "negozi": {
+        "righe": [
+          [
+            "Banco delle cure",
+            "Ball, Etere, Elisir, bacche"
+          ],
+          [
+            "Banco da lotta",
+            "Strumenti da tenere e pietre"
+          ],
+          [
+            "Banco delle MT",
+            "Solo MT, diverse a ogni partita"
+          ]
+        ],
+        "sotto": "Che tipo di merce aspettarsi."
+      },
+      "esperienza": {
+        "righe": [
+          [
+            "Normale: 1000 punti",
+            "1000 punti"
+          ],
+          [
+            "Veloce: 1000 punti",
+            "750 punti"
+          ],
+          [
+            "Molto veloce: 1000 punti",
+            "500 punti"
+          ]
+        ],
+        "sotto": "L'esperienza che serve per lo stesso livello."
+      },
+      "testi": {
+        "righe": [
+          [
+            "Velocità del testo",
+            "Bassa | Media | *Alta*"
+          ]
+        ],
+        "sotto": "La voce da cambiare nelle Opzioni. I nomi possono essere diversi nel tuo gioco."
+      },
+      "box": {
+        "righe": [
+          [
+            "Diamante, Perla, Platino",
+            "Premi Y mentre cammini"
+          ],
+          [
+            "HeartGold, SoulSilver",
+            "Premi A davanti al Pokémon che ti segue, poi rispondi sì"
+          ],
+          [
+            "Da Nero in poi",
+            "Premi Y mentre cammini"
+          ]
+        ],
+        "sotto": "Come si apre in ogni gioco."
+      },
+      "condividi": {
+        "righe": [
+          [
+            "Chi ha lottato",
+            "100 punti"
+          ],
+          [
+            "Chi è in piedi in squadra",
+            "50 punti"
+          ],
+          [
+            "Chi è KO e le Uova",
+            "Niente"
+          ]
+        ],
+        "sotto": "Un avversario che vale 100 punti."
+      },
+      "scambi": {
+        "righe": [
+          [
+            "Ti dà un Pokémon noto",
+            "Ti dà una sorpresa di forza simile"
+          ]
+        ],
+        "sotto": "Stessa persona, stesso posto."
+      },
+      "tipi": {
+        "righe": [
+          [
+            "Magikarp: Acqua",
+            "Magikarp: Fuoco"
+          ]
+        ],
+        "sotto": "Un esempio inventato: a te può capitare altro."
+      }
+    }
   }
 }

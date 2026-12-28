@@ -469,7 +469,7 @@ function conMosseEBacca(squadra: Byte, tipo: number, mosse: readonly number[][],
 }
 
 /** Assegna le mosse e lascia tutto il resto com'è. */
-function conMosse(squadra: Byte, tipo: number, mosse: readonly number[][]): Byte {
+export function conMosse(squadra: Byte, tipo: number, mosse: readonly number[][]): Byte {
   const vecchio = passo(tipo);
   const comuni = passo(tipo & CON_STRUMENTO);
   const risultato = new Uint8Array((comuni + 8) * mosse.length);

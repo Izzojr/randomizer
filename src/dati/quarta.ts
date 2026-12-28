@@ -100,6 +100,21 @@ export const traduciMosseApprese = (narc: Narc): Narc => ({
   }),
 });
 
+/** Il contrario di `traduciMosseApprese`: solo gli elenchi cambiati, gli altri restano byte per byte. */
+export const riportaMosseApprese = (originale: Narc, prima: Narc, dopo: Narc): Narc => ({
+  ...originale,
+  file: originale.file.map((elenco, id) => {
+    const [vecchio, nuovo] = [prima.file[id]!, dopo.file[id]!];
+    if (nuovo === vecchio) return elenco;
+    const voci = nuovo.length / 4 - 1;
+    // La fine è 0xffff; il file occupa sempre un multiplo di quattro byte.
+    const d = new Uint8Array(Math.ceil((voci * 2 + 2) / 4) * 4);
+    for (let i = 0; i < voci; i++) scriviU16(d, i * 2, u16(nuovo, i * 4) | u16(nuovo, i * 4 + 2) << 9);
+    scriviU16(d, voci * 2, 0xffff);
+    return d;
+  }),
+});
+
 /** Byte per Pokémon: valori, livello, specie, poi strumento e mosse; dal Platino in poi anche i bolli della Ball. */
 const passoQuarta = (t: number, bolli: boolean) => passo(t) - 2 + (bolli ? 2 : 0);
 

@@ -398,6 +398,28 @@ body:is([data-qui="difficolta"], [data-qui="percorsi"], [data-qui="lotte"], [dat
 .uno .voce { margin-top: 0.5rem; }
 .uno .voce p { margin-top: 0; font-size: 1.125rem; }
 
+/* La Guida: capitoli, una voce per scelta che si apre al tocco, esempi disegnati */
+.capitolo { margin-top: 2.2rem; }
+.capitolo h3 { margin: 0 0 0.8rem; font-size: 1.45rem; line-height: 1.15; }
+.spiegata { margin-top: 0.7rem; border: 3px solid var(--bordo); border-radius: 1.1rem; background: var(--fondo); }
+.spiegata[open] { padding-bottom: 0.6rem; border-color: var(--cornice); }
+.spiegata + .spiegata { margin-top: 0.7rem; }
+.spiegata summary { padding: 0.85rem 1.1rem; font-size: 1.2rem; }
+.spiegata > :not(summary) { margin-inline: 1.1rem; }
+.spiega { max-width: 44rem; margin-block: 0.4rem 1rem; }
+.spiega h4 { margin: 0 0 0.15rem; font: 600 1.05rem/1.3 "Gabarito Variable", system-ui, sans-serif; color: var(--cornice); }
+.spiega p { margin: 0; }
+.esempio { max-width: 44rem; margin-block: 0 1.1rem; padding: 0.4rem 1rem 0.8rem; background: var(--riquadro); border-radius: 0.9rem; }
+.esempio .riga { display: grid; grid-template-columns: minmax(7rem, 2fr) 3fr; gap: 0.2rem 1rem; padding-block: 0.5rem; border-bottom: 2px dashed var(--bordo); }
+.esempio.cambio .riga { grid-template-columns: 1fr 1fr; }
+.esempio.cambio .riga:not(.testa) span:last-child { font-weight: 700; }
+.esempio.cambio .riga:not(.testa) span:last-child::before { content: "→ " / ""; }
+.esempio .testa { font-weight: 600; color: var(--testo-tenue); }
+.esempio figcaption { margin-top: 0.6rem; font-size: 0.9375rem; color: var(--testo-tenue); }
+.scelte-menu { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.scelte-menu span { padding: 0.1rem 0.6rem; border: 2px solid var(--bordo); border-radius: 0.5rem; }
+.scelte-menu .qui { font-weight: 700; color: var(--su-accento); background: var(--accento); border-color: var(--accento); }
+
 /* Altre scelte */
 .campi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1.5rem 2rem; margin-top: 1.5rem; }
 .campo { display: block; }
@@ -605,7 +627,7 @@ details[open] { padding-bottom: 1.5rem; }
 .luogo > :not(summary) { margin-inline: 0.8rem; }
 .luogo > :not(summary):last-child { margin-bottom: 0.9rem; }
 .luogo > .tenue { margin-top: 0.8rem; }
-.presenze, .posti, .evoluzioni { margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.presenze, .posti, .evoluzioni, .impara { margin: 0.4rem 0 0; padding: 0; list-style: none; }
 .presenze li { display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0; }
 .presenze li + li, .posti li + li, .evoluzioni li + li { border-top: 1px solid var(--bordo); }
 .presenze li > button { flex: none; }
@@ -655,6 +677,7 @@ input[type="search"] { width: 100%; min-height: 3.2rem; padding: 0.5rem 0.9rem; 
 .posti span { display: block; font-size: 0.9375rem; }
 .evoluzioni li { display: flex; align-items: center; gap: 0.5rem; }
 .evoluzioni p { margin: 0 0 0 0.3rem; }
+.impara { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.35rem 1rem; }
 .parte ol { margin: 0.5rem 0 0; padding-left: 1.4rem; }
 .parte > strong:not(:first-child) { display: block; margin-top: 1.1rem; }
 .parte > button { margin-top: 0.7rem; }
@@ -678,11 +701,12 @@ footer a { color: inherit; }
   .copertina .fascia { min-height: calc(100svh - 10.2rem); padding-block: 1.1rem 5rem; }
   .fascia { padding-block: 1.25rem 1.5rem; }
   .cima { padding-inline: 0.4rem; }
-  /* Quattro sezioni e due lingue: il disegno va sopra il nome, così ci stanno anche sugli schermi stretti. */
-  .cima button { padding-inline: 0.5rem; font-size: 0.9375rem; }
+  /* Cinque sezioni: il disegno va sopra il nome e si vede solo la lingua a cui si può passare. */
+  .cima button { padding-inline: 0.35rem; font-size: 0.875rem; }
+  .lingua button[aria-pressed="true"] { display: none; }
+  .esempio.elenco .riga { grid-template-columns: 1fr; }
   #stanze button { display: grid; justify-items: center; gap: 0.2rem; }
-  #stanze { gap: 0.1rem; }
-  .lingua button { padding-inline: 0.45rem; }
+  #stanze { flex: 1; gap: 0; justify-content: space-between; }
   /* Il nome della partita ha una riga tutta sua. */
   .partita { grid-template-columns: auto 1fr; }
   .partita strong { grid-row: 2; grid-column: 1 / -1; }

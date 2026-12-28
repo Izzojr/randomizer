@@ -28,7 +28,7 @@ import type { Famiglie } from "../src/random/famiglie.ts";
 import { generaRom } from "../src/random/genera.ts";
 import { mescolaIdentita, STATISTICHE_QUARTA, STATISTICHE_QUINTA, uovaRapide } from "../src/random/identita.ts";
 import { mescolaOggetti, numeroMt } from "../src/random/oggetti.ts";
-import { CAOS, codiceAttuale, codiceDa, COMODITA, EXTRA, giaCosi, NOMI_EXTRA, opzioniDa, PREDEFINITE, type Extra, type Opzioni } from "../src/random/opzioni.ts";
+import { CAOS, codiceAttuale, codiceDa, COMODITA, EXTRA, giaCosi, NOMI_EXTRA, opzioniDa, PREDEFINITE, RINFORZI, type Extra, type Opzioni } from "../src/random/opzioni.ts";
 import { mancate, testoRiepilogo } from "../src/random/riepilogo.ts";
 import { casuale } from "../src/random/rng.ts";
 import { preparaRitmo, quantiDelTipo } from "../src/random/un-tipo.ts";
@@ -44,11 +44,11 @@ const metti = (d: Uint8Array, pos: number, testo: string) => d.set(esadecimale(t
 
 describe("codice da condividere", () => {
   it("resta quello di sempre senza novità, e con le novità si rilegge uguale", () => {
-    expect(codiceDa(opzioni({}))).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.V5.NOVITA");
+    expect(codiceDa(opzioni({}))).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.V6.NOVITA");
     // Un codice già condiviso si riscrive com'era.
     for (const c of ["P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.NOVITA", "P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CMIO.T10.V2.NOVITA"]) expect(codiceDa(opzioniDa(c)!)).toBe(c);
     const con = opzioni({ extra: ["mn", "testi", "oggetti"], tema: 10 });
-    expect(codiceDa(con)).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CMIO.T10.V5.NOVITA");
+    expect(codiceDa(con)).toBe("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CMIO.T10.V6.NOVITA");
     expect(opzioniDa(codiceDa(con))).toEqual(con);
     for (const e of NOMI_EXTRA) expect(opzioniDa(codiceDa(opzioni({ extra: [e] })))?.extra).toEqual([e]);
     expect(opzioniDa(codiceDa(opzioni({ extra: [...NOMI_EXTRA], tema: 0, starter: "scelti", starterScelti: [1, 4, 7] })))?.extra).toEqual(NOMI_EXTRA);
@@ -59,7 +59,7 @@ describe("codice da condividere", () => {
     expect(opzioniDa("P3.L2.E1.G0.W0.X0.A0.N0.R0.S0.CM")).toMatchObject({ seme: "CM", extra: [] });
   });
   it("ogni novità sta in un gruppo solo e ha una lettera sua", () => {
-    expect([...COMODITA, ...CAOS].sort()).toEqual([...NOMI_EXTRA].sort());
+    expect([...COMODITA, ...CAOS, ...RINFORZI].sort()).toEqual([...NOMI_EXTRA].sort());
     expect(new Set(Object.values(EXTRA)).size).toBe(NOMI_EXTRA.length);
     expect(giaCosi("mt", 5) && giaCosi("barre", 5)).toBe(true);
     expect(giaCosi("mt", 4) || giaCosi("mn", 5)).toBe(false);

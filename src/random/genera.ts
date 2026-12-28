@@ -41,7 +41,9 @@ import { velocizzaEsperienza } from "./esperienza.ts";
 import { senzaScambi, strumentiPerEvolvere, type EvoluzioneCambiata } from "./evoluzioni.ts";
 import { analizzaFamiglie } from "./famiglie.ts";
 import { luoghiPerTappa, preparaSfidanti } from "./giocatore.ts";
+import { livelloAllenatore } from "./livelli.ts";
 import { generaLotte, tipoDiSquadra, type RiepilogoLotte } from "./lotte.ts";
+import { fermaAvversari, fileDellaForma, mossePiuUtili, type MosseDiSpecie } from "./mosse-utili.ts";
 import { codiceDa, negoziRiforniti, NOMI_EXTRA, type Extra, type Opzioni } from "./opzioni.ts";
 import { scegliRegali } from "./regali.ts";
 import { scegliStarter } from "./starter.ts";
@@ -86,6 +88,8 @@ export interface Riepilogo {
   regaliConMt: boolean;
   /** Vero se con la squadra piena è il capopalestra ad aprire il Box. */
   regaliConBox: boolean;
+  /** Che cosa impara ogni specie e il livello dell'ultima mossa; null se è tutto come nel gioco originale. */
+  mosseUtili: { ultima: number; elenchi: MosseDiSpecie[] } | null;
   /** Livello del Pokémon più forte di ogni capopalestra; vuoto se le lotte sono originali. */
   limiti: { nome: string; livello: number }[];
   /** Specie selvatiche che possono imparare le mosse per avanzare. */
@@ -184,18 +188,31 @@ export async function generaRom(
   const nelCodice = !quinta && o.lotte >= 3 ? await correggiIntelligenzaQuarta(rom, ragionamento) : null;
   const intelligenza = scelte ? correggiIntelligenza(scelte, ragionamento && assemblaByte(ragionamento))
     : { attaccoMigliore: nelCodice !== null, aperture: nelCodice !== null, ragiona: nelCodice?.ragiona ?? false };
+  // Con "Mosse più utili" chi gioca colpisce meglio: i boss di Difficile e Hardcore scelgono la squadra sapendolo, altrimenti
+  // sarebbe la difficoltà a scendere. Le loro mosse restano quelle di sempre.
+  const utiliPer = (lega: number) => mossePiuUtili(mosseApprese, specie, famiglie, datiMosse, generazione.ultimaSpecie, o.seme, lega);
+  const mosseDiChiGioca = o.extra.includes("mosse") && o.lotte >= 3
+    ? leggiMosse(utiliPer(ultimaPrimaDellaLega(profilo.tappe, (id) => livelloAllenatore(livelloDi(id), o.lotte, o.livelli))).mosseApprese, mosse, generazione)
+    : datiMosse;
   const lotte = generaLotte(record, squadre, specie, o, {
     mosse: datiMosse, limiti: profilo.limiti, starter: terna,
     sfidanti: luoghi.length === 0 ? null
-      : preparaSfidanti(incontri, luoghi, specie, famiglie, datiMosse, terna, o.seme),
+      : preparaSfidanti(incontri, luoghi, specie, famiglie, mosseDiChiGioca, terna, o.seme),
     appuntamenti: appuntamentiDi(profilo), aperture: intelligenza.aperture, generazione,
     avanza: (parte) => avanza(PRIMA_DELLE_LOTTE + parte * (DOPO_LE_LOTTE - PRIMA_DELLE_LOTTE)),
   });
   const rivaleDopo = primi();
   velocizzaEsperienza(esperienza, o.esperienza);
+  // Le mosse che si imparano cambiano solo adesso: tutte le scelte, dai selvatici agli avversari, sono già fatte su quelle originali.
+  const ultima = ultimaPrimaDellaLega(profilo.tappe, livelloDi);
+  const mosseUtili = o.extra.includes("mosse") ? utiliPer(ultima) : null;
+  if (mosseUtili) {
+    fermaAvversari(record, squadre, mosseApprese, (id, forma) => fileDellaForma(id, forma, archivi.statistiche, profilo.generazione));
+  }
   const cambiate = o.evoluzioniSenzaScambi ? senzaScambi(evoluzioni, generazione.senzaLuoghi) : [];
 
   const modifiche = archivi.salva();
+  if (mosseUtili) modifiche.set(...archivi.salvaMosseApprese(mosseUtili.mosseApprese));
   if (speciali && o.percorsi > 1) {
     for (const [id, dati] of speciali.salva(incontri.file.slice(quanteZone))) modifiche.set(id, dati);
   }
@@ -335,6 +352,7 @@ export async function generaRom(
       profilo, specie: specie.slice(0, generazione.ultimaSpecie + 1), famiglia: famiglie.famiglia, incontri, evoluzioni, livelloDi,
       squadraDi: (id) => schierati(record.file[id], squadre.file[id]), viaggio, numeri: numeriDeiLuoghi, nomiLuoghi: nomiDeiLuoghi,
       speciali: zoneSpeciali, nomi, nomiStrumenti: strumenti, nomiMosse, allenatori, vendita: venditaEvoluzioni, starter: terna, regali: ricevuti,
+      ...(mosseUtili ? { apprese: mosseUtili.elenchi } : {}),
     }),
     rom: await costruisciRom(rom, modifiche, altri),
     profilo,
@@ -343,6 +361,7 @@ export async function generaRom(
       opzioni: o,
       zone,
       lotte,
+      mosseUtili: mosseUtili && { ultima, elenchi: mosseUtili.elenchi },
       evoluzioni: cambiate,
       starter,
       starterAssenti: scelti !== null && starter === null,
@@ -384,6 +403,10 @@ export async function generaRom(
     },
   };
 }
+
+/** Un livello prima del limite dei Superquattro: in una Nuzlocke chi lo rispetta fa in tempo a imparare tutto. */
+const ultimaPrimaDellaLega = (tappe: Profilo["tappe"], livelloDi: (id: number) => number) => (
+  Math.max(20, Math.min(100, ...tappe.filter((t) => t.lega).map((t) => Math.max(...t.boss.map(([id]) => livelloDi(id!)))).filter((l) => l > 0)) - 1));
 
 const inOrdine = (extra: readonly Extra[]) => NOMI_EXTRA.filter((e) => extra.includes(e));
 

@@ -28,6 +28,10 @@ const quarta = (codice: string) => terza(codice).replace(".V3.", ".V4.");
 /** Dalla 5 chi all'inizio ha una mossa traditrice cede il posto. */
 const quinta = (codice: string) => terza(codice).replace(".V3.", ".V5.");
 
+/** Dalla 6 le prime zone cambiano di più tra una partita e l'altra e in Hardcore l'inizio è meno tranquillo. */
+const sesta = (codice: string) => terza(codice).replace(".V3.", ".V6.");
+const HARDCORE = "P6.L4.E1.G0.W10.X1.A0.N0.R0.S0.CODICE";
+
 /** Impronta di ciò che si incontra in quella partita: specie e livelli di selvatici e allenatori. */
 async function impronta(gioco: keyof typeof ROM, codice: string) {
   const { riepilogo: { zone, lotte } } = await generaRom(new Blob([ROM[gioco]()]), opzioniDa(codice)!);
@@ -62,8 +66,16 @@ describe("codici già condivisi", () => {
   });
 
   it("la pagina sa ancora rifare i codici di prima, tranne i primi con un solo tipo", () => {
-    for (const c of [NORMALE, DIFFICILE, UN_TIPO, terza(NORMALE), terza(UN_TIPO), quarta(NORMALE), quarta(UN_TIPO), quinta(NORMALE), quinta(UN_TIPO)]) expect(codiceAttuale(c), c).toBe(true);
-    for (const c of [UN_TIPO.replace(".V2", ""), terza(NORMALE).replace("V3", "V6")]) expect(codiceAttuale(c), c).toBe(false);
+    for (const c of [NORMALE, DIFFICILE, UN_TIPO, terza(NORMALE), terza(UN_TIPO), quarta(NORMALE), quarta(UN_TIPO), quinta(NORMALE), quinta(UN_TIPO), sesta(NORMALE), sesta(UN_TIPO)]) expect(codiceAttuale(c), c).toBe(true);
+    for (const c of [UN_TIPO.replace(".V2", ""), terza(NORMALE).replace("V3", "V7")]) expect(codiceAttuale(c), c).toBe(false);
+  });
+
+  it.each([
+    ["Nero 2", sesta(NORMALE), "79b75b6e41fd34b1"], ["Nero 2", sesta(HARDCORE).replace("N0", "N1"), "f9198b7603f3c7d9"], ["Platino", sesta(NORMALE), "de2472566409a331"], ["Platino", sesta(DIFFICILE), "80dc0e8db3eac15e"],
+    ["HeartGold", sesta(NORMALE), "6347d8d3becfc24d"], ["HeartGold", sesta(HARDCORE), "fc810435784e6a83"], ["HeartGold", sesta(UN_TIPO), "fa30524211344a4f"],
+    ["Nero 2", sesta(HARDCORE).replace("N0", "N1").replace(".V6", ".CL.V6"), "f9198b7603f3c7d9"], ["HeartGold", sesta(HARDCORE).replace(".V6", ".CL.V6"), "69125e17e41fc979"],
+  ] as const)("%s, %s: anche la versione 6 dà sempre la stessa partita", async (gioco, codice, attesa) => {
+    expect(await impronta(gioco, codice)).toBe(attesa);
   });
 
   it("un codice dice da quale versione viene; i primi non lo dicevano", () => {

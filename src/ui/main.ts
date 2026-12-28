@@ -4,7 +4,7 @@ import { comeSiUsa, LINGUE, nomeSfida, riempi, testoVariante, TESTI, type Lingua
 import { livelloAllenatore } from "../random/livelli.ts";
 import {
   AGGIUNTE_SCELTE, CAOS, COMODITA, DIFFICOLTA, ESPERIENZA_SCELTE, LEGGENDARI_SCELTE, LIVELLI, LIVELLI_LOTTE, NOMI_EXTRA,
-  MOTORE, PREDEFINITE, QUANTI_TIPI, STARTER_SCELTE, VARIAZIONI_LIVELLI, codiceAttuale, codiceDa, difficoltaDi, ferme, giaCosi, negoziDa, negoziRiforniti,
+  MOTORE, PREDEFINITE, QUANTI_TIPI, RINFORZI, STARTER_SCELTE, VARIAZIONI_LIVELLI, codiceAttuale, codiceDa, difficoltaDi, ferme, giaCosi, negoziDa, negoziRiforniti,
   nuovoSeme, opzioniDa, pulisci, type Difficolta, type Extra, type Ferma, type Livello, type LivelloLotte, type Opzioni,
 } from "../random/opzioni.ts";
 import { apriNarc } from "../core/narc.ts";
@@ -20,6 +20,7 @@ import { bottone } from "./campi.ts";
 import { preparaDiario } from "./diario.ts";
 import { gruppoDi, preparaDifferenze, versioneDi } from "./differenze.ts";
 import { preparaGuida, type Guida, type Passo } from "./guida.ts";
+import { preparaManuale, type GruppoGuida } from "./manuale.ts";
 import { invitoDa, linkPartita, linkSfida, SITO, type Invito } from "../random/invito.ts";
 import { conComodita, senzaComodita, sfidaDelCodice, type Sfida } from "../random/sfide.ts";
 import { nomeTraguardo, preparaSfide } from "./sfide.ts";
@@ -90,12 +91,14 @@ const novita = Object.fromEntries(NOMI_EXTRA.map((nome) => {
   const interruttore = document.createElement("input");
   interruttore.type = "checkbox";
   interruttore.setAttribute("role", "switch");
+  interruttore.id = `novita-${nome}`;
   const scheda = crea("label", "", "campo interruttore");
   const aiuto = crea("small", () => testi.novita.voci[nome].testo);
   const contenuto = crea("span", "");
   contenuto.append(crea("strong", () => testi.novita.voci[nome].nome), aiuto);
   scheda.append(interruttore, contenuto);
-  if ((COMODITA as readonly Extra[]).includes(nome)) trova("#comodita").append(scheda);
+  if ((RINFORZI as readonly Extra[]).includes(nome)) trova("#regali").closest("label")!.after(scheda);
+  else if ((COMODITA as readonly Extra[]).includes(nome)) trova("#comodita").append(scheda);
   else trova("#sorprese").insertBefore(scheda, trova("#sorprese").lastElementChild);
   return [nome, { interruttore, aiuto }];
 })) as Record<Extra, { interruttore: HTMLInputElement; aiuto: HTMLElement }>;
@@ -147,6 +150,22 @@ function opzione(testo: () => string, valore: string, scelta = false): HTMLOptio
 scrivi(trova("#t-differenze"), () => testi.differenze.titolo);
 scrivi(trova("#t-differenze + p"), () => testi.differenze.aiuto);
 const mostraDifferenze = preparaDifferenze(trova("#differenze"), () => testi, crea);
+const manuale = preparaManuale(trova("#manuale"), { testi: () => testi, crea, porta: portaA });
+for (const tasto of document.querySelectorAll<HTMLButtonElement>("[data-guida]")) {
+  tasto.addEventListener("click", () => {
+    manuale.mostra(tasto.dataset.guida as GruppoGuida);
+    guida.vai("manuale");
+  });
+}
+/** Dalla Guida a una scelta. Se manca ancora la ROM ci si ferma al primo passo, che lo dice. */
+function portaA(passo: Passo, campo?: string) {
+  guida.vai("crea", passo);
+  const el = campo ? document.getElementById(campo) : null;
+  if (!el || document.body.dataset.qui !== passo) return;
+  el.closest("details")?.setAttribute("open", "");
+  el.focus({ preventScroll: true });
+  (el.closest(".campo") ?? el).scrollIntoView({ block: "center", behavior: "instant" });
+}
 const diario = preparaDiario(trova("#diario"), {
   testi: () => testi, lingua: () => lingua, progetto: __PROGETTO__, crea, tastoCopia, link: (g, c) => linkPartita(pagina(), g, c), rifai, rileggi,
   vai: (chiave) => guida.vai("diario", undefined, chiave ?? ""), sfide: () => guida.vai("sfide"),
@@ -460,7 +479,7 @@ function mostraRiepilogo(attuali: Opzioni) {
       "ritocchi", testi.altreScelte,
       `${testi.livelli}: ${nomeLivelli(o.livelli, o.lotte)}`, `${testi.starter}: ${testi.starterScelte[o.starter]}`,
       `${testi.negozi}: ${negoziRiforniti(o) ? g.si : g.no}`, `${testi.evoluzioni}: ${o.evoluzioniSenzaScambi ? g.si : g.no}`,
-      `${testi.regali}: ${o.regali ? g.si : g.no}`,
+      `${testi.regali}: ${o.regali ? g.si : g.no}`, ...RINFORZI.map((e) => `${testi.novita.voci[e].nome}: ${o.extra.includes(e) ? g.si : g.no}`),
       ...([[testi.novita.comodita.titolo, COMODITA, []], [testi.novita.sorprese.titolo, CAOS, o.tema === null ? [] : [tipoSolo(o.tema)]]] as const)
         .map(([titolo, quali, altre]) => {
           const accese = [...o.extra.filter((e) => (quali as readonly Extra[]).includes(e)).map((e) => testi.novita.voci[e].nome), ...altre];

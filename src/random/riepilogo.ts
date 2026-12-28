@@ -4,6 +4,7 @@ import { numeroDiMt } from "../dati/merce.ts";
 import { MT, MT_QUARTA } from "../dati/mosse.ts";
 import { PREZZO_EVOLUZIONI } from "../dati/negozi.ts";
 import { strumentiPerEvolvere } from "./evoluzioni.ts";
+import { INIZIO, RITARDO } from "./mosse-utili.ts";
 import { COMODITA, difficoltaDi, type Extra } from "./opzioni.ts";
 import { regoleDi, sfidaDelCodice } from "./sfide.ts";
 import type { ZonaCambiata } from "./percorsi.ts";
@@ -176,7 +177,7 @@ export function testoRiepilogo(r: Riepilogo, lingua: Lingua = "it", link = ""): 
       righe.push(`${r.allenatori.get(s.allenatore) ?? `${t.allenatore} ${s.allenatore}`}: ${pokemon}`);
     }
   }
-  righe.push(...identita(r, testi, nome));
+  righe.push(...identita(r, testi, nome), ...apprese(r, testi, nome));
   return righe.join("\n") + "\n";
 }
 
@@ -195,6 +196,7 @@ function novita(r: Riepilogo, testi: Testi, nome: (id: number) => string): strin
     righe.push(t.comodita, ...COMODITA.filter((e) => fatte.includes(e))
       .map((e) => riempi(t.comoda, { nome: voci[e].nome, testo: comeSiUsa(testi, e, r.regione) })), "");
   }
+  if (r.mosseUtili) righe.push(riempi(t.mosseIntro, { inizio: INIZIO, forti: RITARDO.forti, altre: RITARDO.altre, ultima: r.mosseUtili.ultima }), "");
   const no = mancate(r);
   if (no.length > 0) righe.push(riempi(nonMesse, { elenco: elenco(no) }), "");
   const { scambi, oggetti } = r.altri;
@@ -228,6 +230,15 @@ function identita(r: Riepilogo, testi: Testi, nome: (id: number) => string): str
     ];
     return `${nome(s.specie)}: ${parti.join("; ")}`;
   })];
+}
+
+/** Che cosa impara ogni specie, con un asterisco sulle mosse che prima non aveva. */
+function apprese(r: Riepilogo, testi: Testi, nome: (id: number) => string): string[] {
+  if (!r.mosseUtili) return [];
+  const t = testi.riepilogo.novita;
+  const mossa = (id: number) => r.mosse?.[id] || riempi(testi.riepilogo.numero, { id });
+  return ["", t.mosse, ...r.mosseUtili.elenchi.map((e) => `${nome(e.specie)}: ${e.voci
+    .map(([m, livello]) => riempi(t.mosseRiga, { livello, mossa: mossa(m) }) + (e.nuove.includes(m) ? "*" : "")).join(", ")}`)];
 }
 
 type Cambio = ZonaCambiata["cambi"][number];

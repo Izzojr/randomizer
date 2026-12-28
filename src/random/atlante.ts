@@ -9,6 +9,7 @@ import { leggiEvoluzioni, METODO, type Specie } from "../dati/specie.ts";
 import type { Profilo } from "../giochi/profili.ts";
 import type { Schierato } from "./genera.ts";
 import { peso } from "./giocatore.ts";
+import type { MosseDiSpecie } from "./mosse-utili.ts";
 
 /** Specie, livello minimo e massimo, dove: 0 a terra, 1 a terra ma raro, 2 in acqua, 3 in acqua ma raro. */
 export type Presenza = readonly [specie: number, minimo: number, massimo: number, dove: 0 | 1 | 2 | 3];
@@ -45,6 +46,8 @@ export interface Atlante {
   vendita: { negozio: string; strumenti: number[] }[];
   starter: number[];
   regali: { tappa: string; specie: number; livello: number }[];
+  /** Solo con "Mosse più utili": che cosa impara ogni specie (livello, mossa, 1 se è nuova) e come si chiamano le mosse. */
+  apprese?: { elenchi: Record<number, (readonly [livello: number, mossa: number, nuova: number])[]>; nomi: Record<number, string> };
 }
 
 /** Metodi che chiedono uno strumento: il valore è il suo numero. */
@@ -73,6 +76,7 @@ export interface Materiale {
   vendita: readonly NegozioNuovo[];
   starter: readonly number[];
   regali: Atlante["regali"];
+  apprese?: readonly MosseDiSpecie[];
 }
 
 export function componiAtlante(m: Materiale): Atlante {
@@ -101,6 +105,10 @@ export function componiAtlante(m: Materiale): Atlante {
     vendita: m.vendita.map((v) => ({ negozio: `${v.negozio}`, strumenti: v.oggetti.map((x) => x.id) })),
     starter: [...m.starter],
     regali: m.regali,
+    ...(m.apprese ? { apprese: {
+      elenchi: Object.fromEntries(m.apprese.map((e) => [e.specie, e.voci.map(([mossa, livello]) => [livello, mossa, Number(e.nuove.includes(mossa))] as const)])),
+      nomi: Object.fromEntries([...new Set(m.apprese.flatMap((e) => e.voci.map(([mossa]) => mossa)))].map((id) => [id, m.nomiMosse?.[id] ?? ""])),
+    } } : {}),
   };
 }
 
@@ -162,7 +170,9 @@ export function leggiAtlante(x: unknown): Atlante | null {
       && elenco(a.nomi, testo) && elenco(a.tipi, (t) => elenco(t, numero, 2)) && elenco(a.famiglia, numero)
       && elenco(a.evoluzioni, (e) => elenco(e, numero) && e.length === 4) && nomi(a.strumenti) && nomi(a.mosse)
       && elenco(a.vendita, (v) => testo(v.negozio) && elenco(v.strumenti, numero))
-      && elenco(a.starter, numero, 3) && elenco(a.regali, (r) => testo(r.tappa) && numero(r.specie) && numero(r.livello)) ? a : null;
+      && elenco(a.starter, numero, 3) && elenco(a.regali, (r) => testo(r.tappa) && numero(r.specie) && numero(r.livello))
+      && (a.apprese === undefined || (nomi(a.apprese.nomi) && elenco(Object.values(a.apprese.elenchi), (e) => elenco(e, (v) => elenco(v, numero) && v.length === 3, 30))))
+      ? a : null;
   } catch {
     return null;
   }

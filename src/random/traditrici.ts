@@ -12,7 +12,9 @@ const DA_LIVELLO: ReadonlyMap<number, number> = new Map([
   ...[12, 32, 90, 329].map((m) => [m, 30] as const),
 ]);
 
-export const traditrice = (mossa: number, livello: number) => livello < (DA_LIVELLO.get(mossa) ?? 0);
+/** Il livello da cui una mossa si può incontrare senza che sia un tradimento; 0 per tutte le altre. */
+export const livelloAmmesso = (mossa: number) => DA_LIVELLO.get(mossa) ?? 0;
+export const traditrice = (mossa: number, livello: number) => livello < livelloAmmesso(mossa);
 
 /** Vero se, a uno di quei livelli, tra le ultime quattro mosse ce n'è una traditrice: sono quelle che conosce un selvatico. */
 export function tradisce(specie: number, da: number, a: number, mosse: DatiMosse): boolean {

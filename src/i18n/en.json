@@ -360,7 +360,10 @@
       "identita": "TYPES AND ABILITIES OF EVERY POKÉMON",
       "soloTipi": "TYPES OF EVERY POKÉMON",
       "soloAbilita": "ABILITIES OF EVERY POKÉMON",
-      "numeroAbilita": "Ability no. {id}"
+      "numeroAbilita": "Ability no. {id}",
+      "mosse": "MOVES EVERY POKÉMON LEARNS",
+      "mosseIntro": "More useful moves: Pokémon learn an attack of their own type and one of another type early on. From level {inizio} moves come at intervals as regular as possible: strong attacks of their own type at most {forti} levels later than in the original game, the others at most {altre}. The last one comes by level {ultima}, before the League; those that evolve right around there may finish slightly later. The full list is at the bottom; new moves have an asterisk.",
+      "mosseRiga": "{livello} {mossa}"
     },
     "merceBase": "The main counter also sells this, on top of what it already had:",
     "merceMt": "{luogo} (TMs only)"
@@ -885,6 +888,7 @@
   "guida": {
     "stanze": {
       "crea": "Create",
+      "manuale": "Guide",
       "differenze": "Differences",
       "sfide": "Challenges",
       "diario": "Runs"
@@ -1043,7 +1047,10 @@
       "daNessuna": "In this playthrough it doesn't appear in the wild.",
       "evolve": "How it evolves",
       "nonEvolve": "It doesn't evolve: it stays like this, and it's already perfect.",
-      "inVendita": "Sold in: {dove}."
+      "inVendita": "Sold in: {dove}.",
+      "impara": "What it learns by levelling up",
+      "nuova": "new",
+      "quando": "level {livello}"
     },
     "evolve": {
       "1": "by levelling up when it's very friendly",
@@ -1172,6 +1179,10 @@
       "cattura": {
         "nome": "Experience for catching too",
         "testo": "Catch a Pokémon and your party gains experience, as if you had beaten it. 🎯"
+      },
+      "mosse": {
+        "nome": "More useful moves",
+        "testo": "Your Pokémon learn attacks that suit their level early on and finish before the League. 🥋 Only moves like Splash and Foresight go away. Wild Pokémon learn the same moves as yours and, on Hard and Hardcore, mid-journey bosses come better prepared."
       }
     },
     "aprireIlBox": {
@@ -1195,5 +1206,418 @@
     "tema": "With these wild Pokémon the areas would stay almost the same and you wouldn't find your type. 🔒 To unlock this, pick at least “Themed” in step 3.",
     "vaiPercorsi": "Change the wild Pokémon →",
     "vaiLotte": "Change the trainers →"
+  },
+  "manuale": {
+    "titolo": "Guide: every choice, properly explained",
+    "aiuto": "Tap an entry to see what changes in the game, how to use it and when it's worth it. These are tips, not rules: it's your run. 😉",
+    "tutto": "Everything",
+    "porta": "Take me to this choice →",
+    "apri": "📖 Properly explained in the Guide",
+    "prima": "Before",
+    "dopo": "After",
+    "parti": {
+      "cosa": "What changes",
+      "come": "How to use it",
+      "quando": "When it's worth it"
+    },
+    "gruppi": {
+      "difficolta": "Difficulty",
+      "selvatici": "Wild Pokémon",
+      "allenatori": "Trainers",
+      "viaggio": "Journey",
+      "comodita": "Comforts",
+      "sorprese": "Surprises",
+      "altro": "More"
+    },
+    "titoli": {
+      "difficolta": "The four difficulties",
+      "istruzioni": "The instructions file",
+      "codice": "Code and link",
+      "stile": "Bonus: the game's own battle style"
+    },
+    "voci": {
+      "difficolta": {
+        "cosa": "One tap sets wild Pokémon, trainers, levels and growth together. It's only a starting point: in the next steps you can change everything, one thing at a time.",
+        "come": "You pick it at step 2. If you're happy with it as it is, “I'm in a hurry, take me to the end” skips all the details.",
+        "quando": "If this is your first randomizer, start with Normal. Easy is for enjoying the story, Hard is for people who find the original game too gentle. Hardcore is for anyone who has finished a Nuzlocke and, inexplicably, wants another one. 💀"
+      },
+      "percorsi": {
+        "cosa": "Decides who you meet in grass, caves and water. With “Themed” and “Balanced” the new Pokémon suit the area, with “Adventure” any type can be anywhere, and with “Unpredictable” even a legendary can show up. The strongest always come later, never at the start.",
+        "come": "Step 3. Who lives where is written in the instructions and, area by area, in “Runs”: there it stays covered until you tap it.",
+        "quando": "“Themed” suits almost everyone. “Balanced” is made for Nuzlockes, because it removes the ones that are too weak or too strong. “Unpredictable” is for a good laugh. 🎲"
+      },
+      "tema": {
+        "cosa": "Pick a type and use only that in your party. In return, almost every area has Pokémon that fit, and new families keep arriving until the end. Now and then an area has none: never before the first gym and never two in a row.",
+        "come": "Step 5, under “More surprises”. Wild Pokémon must be at least “Themed”. The game won't stop you: sticking to the rule is up to you.",
+        "quando": "When you want a change of scenery with one simple rule. Water has the most choice, Dragon the least: you've been warned. 🐉"
+      },
+      "leggendari": {
+        "cosa": "Decides whether they can appear in the wild and in random teams. With “Based on difficulty” you only find them in the grass with “Unpredictable”, and in Hardcore a few late bosses have one.",
+        "come": "Step 5, under “Advanced options”. If wild Pokémon and trainers are the original ones it's locked, because nothing would change.",
+        "quando": "“Never” if you want them to stay special. “Can always appear” if you enjoy chaos: in the grass they still only arrive once levels go up."
+      },
+      "lotte": {
+        "cosa": "Decides the trainers' teams and how sharp they are. In “Easy” and “Normal” teams are random. In “Hard” and “Hardcore” they are carefully built, and whoever uses them picks better moves and sometimes switches Pokémon. Every gym always keeps its type: if there are few strong Pokémon of that type, on “Hard” and “Hardcore” a boss may bring two of the same, with different moves. 👯",
+        "come": "Step 4. At the end you can also download the bosses' teams, if spoilers don't scare you. 🙈",
+        "quando": "“Normal” if you want the usual challenge with new faces. “Hard” if you like preparing your team before a gym. “Hardcore” only if losing a beloved Pokémon won't ruin your week."
+      },
+      "aggiunte": {
+        "cosa": "Adds Pokémon to the trainers' teams. With “Based on difficulty”, in Normal the bosses get one more and nobody is left with a single Pokémon. In Hard and Hardcore teams grow on their own along the way.",
+        "come": "Step 5. The very first battles stay short in any case. With the original teams it's locked.",
+        "quando": "“2 more” and “More and more” make battles much longer: they give more experience, but you'll need more healing. In a Nuzlocke, let the difficulty decide."
+      },
+      "livelli": {
+        "cosa": "Raises or lowers the levels of wild Pokémon and trainers by the same percentage, so they stay balanced. In Hardcore levels already start higher and the percentage is added on top.",
+        "come": "Step 5. Below the menu there's an example with the real levels of two bosses from your game.",
+        "quando": "+10% is barely noticeable, +30% needs a well-planned team, +50% also needs patience. With -10% you'll have fewer worries. 😌"
+      },
+      "starter": {
+        "cosa": "Changes the three Pokémon you choose from at the beginning. The balanced ones evolve twice and end up similar in strength. The completely random ones can be almost anyone, but always in their first form. Or type the three names yourself.",
+        "come": "Step 5. You need a new game: if yours has already started, you've already picked.",
+        "quando": "“Random, but balanced” for a fair but fresh start. “I'll choose them” if there's a Pokémon you've always wanted to take to the League. ❤️"
+      },
+      "evoluzioni": {
+        "cosa": "Pokémon that only evolved by trading can now do it alone: at level 37, or by levelling up while holding the right item. Every other evolution stays the same.",
+        "come": "It's already on at step 5. The items are sold in shops: where to find them is in the instructions and in “Differences”.",
+        "quando": "Always, unless you really do have someone to trade with. 🤝"
+      },
+      "negozi": {
+        "cosa": "Shops sell a lot more: many kinds of Balls, healing items, Berries, battle items and, at some counters, only TMs. Prices grow along with your earnings, and the TMs on sale change every run.",
+        "come": "Step 5. Which counters fill up depends on the game: see “Differences”. In Hardcore it starts switched on.",
+        "quando": "Handy in Hard, precious in Hardcore. Switch it off if you want a poor but dignified Nuzlocke. 🪙"
+      },
+      "regali": {
+        "cosa": "With the second, fourth, sixth and eighth badge the gym leader gives you a rare Pokémon.",
+        "come": "Step 5. There's nothing to do: it arrives right after you win. With a full party you won't lose it. This one still needs proper testing: save before the battle.",
+        "quando": "When you'd like a little push now and then. In a Nuzlocke, decide beforehand whether the gift counts as a catch. 🎁"
+      },
+      "mosse": {
+        "cosa": "It changes the moves Pokémon learn by levelling up. By level 20 almost all of them have an attack of their own type and one of another. Status moves, protection moves and stat-lowering moves stay: only the ones that are almost never useful go away, like Splash and Foresight.",
+        "come": "Step 5. Up to level 20 the other moves stay where they are. After that they come at intervals as regular as possible, and the important ones at most 5 levels later than in the original game. The last one comes before the League, so it also works if you respect the level cap. Wild Pokémon learn the new moves, so they bite a little harder. On Easy and Normal trainers stay identical. On Hard and Hardcore mid-journey bosses have slightly tougher teams, so the challenge stays as promised; the first one and the final ones aim for the usual difficulty. Every Pokémon's list is in the instructions and, in “Runs”, under “Search”.",
+        "quando": "On Hard and Hardcore, where opponents get strong attacks very early. On Easy you can do without. 🥋"
+      },
+      "esperienza": {
+        "cosa": "Changes how much experience it takes to level up. “Fast” asks for a quarter less, “Very fast” for half. It applies to every Pokémon.",
+        "come": "Step 5, under “Advanced options”. Decide before you start: on a save already in progress your Pokémon's levels would no longer add up.",
+        "quando": "“Fast” if you raised the levels and don't want to spend the evening walking in grass. Hardcore already uses it."
+      },
+      "mn": {
+        "cosa": "Remove Surf, Fly and the other HMs like any other move, when a Pokémon learns a new one.",
+        "come": "Step 5, under “Comforts”. Nothing to switch on in the game.",
+        "quando": "Almost always. One warning: don't forget Surf while you're on an island. 🏝️"
+      },
+      "mt": {
+        "cosa": "A used TM stays in your Bag, so you can teach it to as many Pokémon as you like.",
+        "come": "Step 5, under “Comforts”. From Black onwards the original game already works this way, so the switch is fixed.",
+        "quando": "If you like trying different teams. Leave it off if you want every TM to be a painful decision."
+      },
+      "corsa": {
+        "cosa": "Run from the very first minute, without waiting for the Running Shoes.",
+        "come": "Hold B while you walk.",
+        "quando": "Always. Nobody has ever missed walking slowly. 👟"
+      },
+      "testi": {
+        "cosa": "Dialogue appears all at once, but only at the highest text speed. With the other two the game writes the way it always has.",
+        "come": "Open the game's Options and pick the highest speed, the last of the three. A new game starts from the middle one.",
+        "quando": "If you've already finished the game once and know the story by heart. 📖"
+      },
+      "barre": {
+        "cosa": "In battle, the HP bar and the experience bar move at twice the speed.",
+        "come": "Step 5, under “Comforts”. From Black onwards the bars are already fast, so the switch is fixed.",
+        "quando": "Always, especially if you fight many battles in a row."
+      },
+      "uova": {
+        "cosa": "Eggs hatch much sooner: after about 260 steps at most.",
+        "come": "Keep the Egg in your party and walk.",
+        "quando": "If you're after a specific Pokémon or raise a lot of them. 🥚"
+      },
+      "box": {
+        "cosa": "Open the PC Boxes wherever you like, even at the bottom of a cave.",
+        "come": "How you do it changes from game to game. If the Y button already opens an item, unregister it from the Bag first.",
+        "quando": "Very handy if you change team often. In a Nuzlocke you can ban it inside caves and gyms, so you don't cheat yourself. 😇"
+      },
+      "condividi": {
+        "cosa": "After every battle the whole party gains experience, even those who just watched. No item needed.",
+        "come": "Switch it off and on whenever you like from the game's Options. From Black onwards it's the last entry. In generation four it replaces the sound entry: when it's off, audio becomes mono.",
+        "quando": "If you want a balanced team without training them one by one. If the run gets too easy, switch it off for a while."
+      },
+      "cattura": {
+        "cosa": "When you catch a Pokémon the party gains experience, as if you had defeated it.",
+        "come": "Step 5, under “Comforts”. Nothing to switch on in the game.",
+        "quando": "If you love filling the Pokédex: every well-thrown Ball counts as training too. 🎯"
+      },
+      "scambi": {
+        "cosa": "Whoever offers you a trade gives you a different Pokémon from the original one, about as strong. When possible, it's one you can't find in the grass.",
+        "come": "Step 5, under “More surprises”. What each person asks for and gives is in the instructions.",
+        "quando": "Almost always: it's one more surprise and doesn't make the run harder."
+      },
+      "oggetti": {
+        "cosa": "You find different items on the ground, usually of the same value, hidden spots included. Whatever the story needs stays where it was.",
+        "come": "Step 5, under “More surprises”. Where the TMs ended up is in the instructions.",
+        "quando": "If you know the game by heart and want to start looking behind every rock again. 🎁"
+      },
+      "abilita": {
+        "cosa": "Every Pokémon family gets new abilities, which stay the same when it evolves. It applies to opponents too. Wonder Guard stays with Shedinja only.",
+        "come": "Step 5, under “More surprises”. You can read them on the Pokémon's page or, all together, in the instructions.",
+        "quando": "For people with some experience: before each boss it's worth checking who has what. 🧠"
+      },
+      "tipi": {
+        "cosa": "Every Pokémon family gets new types. Weaknesses and resistances change, your opponents' included.",
+        "come": "Step 5, under “More surprises”. The new types are on the Pokémon's page and, all together, in the instructions.",
+        "quando": "When you think you know everything. In a Nuzlocke it's pure evil. 🔥"
+      },
+      "istruzioni": {
+        "cosa": "It's a text file that tells you about your run: changed evolutions, Pokémon area by area, level caps and everything you switched on.",
+        "come": "You download it at the end, next to the ROM. It opens with any program that reads text, even on a phone.",
+        "quando": "Always keep it: it's the only place with everything together. The bosses' teams are in a separate file, so you won't spoil them by accident."
+      },
+      "codice": {
+        "cosa": "Every run has a code. The same code with the same starting game gives exactly the same run. Without a code every run is different, even with the same choices.",
+        "come": "You'll find it at the end, along with a link to send to a friend. To use one, paste it at step 5, under “Advanced options”.",
+        "quando": "When you want to challenge someone on equal terms, or if you lost the ROM and want to make it again. 🔗"
+      },
+      "stile": {
+        "cosa": "This isn't one of our changes: it's already in the game. Normally, when you knock out a Pokémon, the game asks if you want to switch yours. With the other style it stops asking.",
+        "come": "Open the game's Options and look for the battle style entry.",
+        "quando": "In Hard and Hardcore: opponents don't get this help, so the challenge is fairer. ⚔️"
+      }
+    },
+    "esempi": {
+      "difficolta": {
+        "righe": [
+          [
+            "Easy",
+            "Themed wild Pokémon, weaker teams, original levels"
+          ],
+          [
+            "Normal",
+            "Themed wild Pokémon, teams as strong as the originals, original levels"
+          ],
+          [
+            "Hard",
+            "Themed wild Pokémon, carefully built teams, levels +10%"
+          ],
+          [
+            "Hardcore",
+            "Balanced wild Pokémon, carefully built teams, very high levels, fast growth, restocked shops"
+          ]
+        ],
+        "sotto": "What each difficulty sets."
+      },
+      "percorsi": {
+        "righe": [
+          [
+            "Patrat (Normal)",
+            "Bidoof (Normal)"
+          ],
+          [
+            "Purrloin (Dark)",
+            "Poochyena (Dark)"
+          ],
+          [
+            "Magikarp (Water)",
+            "Krabby (Water)"
+          ]
+        ],
+        "sotto": "An example with “Themed”: new Pokémon, same surroundings."
+      },
+      "tema": {
+        "righe": [
+          [
+            "Ordinary area",
+            "At most two encounters out of three are your type"
+          ],
+          [
+            "Empty area",
+            "None: carry on with what you have"
+          ]
+        ],
+        "sotto": "Two areas from a single-type run."
+      },
+      "lotte": {
+        "righe": [
+          [
+            "Easy",
+            "Random, a little weaker"
+          ],
+          [
+            "Normal",
+            "Random, as strong as the originals"
+          ],
+          [
+            "Hard",
+            "Carefully built, some bosses have a strategy"
+          ],
+          [
+            "Hardcore",
+            "Built for Nuzlockes, with a legendary near the end"
+          ]
+        ],
+        "sotto": "The teams waiting for you."
+      },
+      "aggiunte": {
+        "righe": [
+          [
+            "Below 10",
+            "At least 2 Pokémon"
+          ],
+          [
+            "From 10 to 19",
+            "At least 3"
+          ],
+          [
+            "From 20 to 34",
+            "At least 4"
+          ],
+          [
+            "From 35 to 49",
+            "At least 5"
+          ],
+          [
+            "From 50 up",
+            "6"
+          ]
+        ],
+        "sotto": "“More and more”: how many Pokémon a trainer has, based on their highest level. The very first battles are an exception."
+      },
+      "livelli": {
+        "righe": [
+          [
+            "Boss at level 14",
+            "Level 17"
+          ],
+          [
+            "Boss at level 33",
+            "Level 40"
+          ],
+          [
+            "Boss at level 59",
+            "Level 71"
+          ]
+        ],
+        "sotto": "With +20%, outside Hardcore."
+      },
+      "evoluzioni": {
+        "righe": [
+          [
+            "Kadabra: by trading",
+            "At level 37"
+          ],
+          [
+            "Onix: traded with a Metal Coat",
+            "Levels up while holding a Metal Coat"
+          ]
+        ],
+        "sotto": "Two evolutions that were impossible alone."
+      },
+      "mosse": {
+        "righe": [
+          [
+            "Sableye at level 4: Foresight",
+            "A Ghost-type attack"
+          ],
+          [
+            "Charizard at level 77: its last move",
+            "The last one comes before the League"
+          ]
+        ],
+        "sotto": "Two examples from Black 2: new moves change from one game to the next."
+      },
+      "negozi": {
+        "righe": [
+          [
+            "Healing counter",
+            "Balls, Ether, Elixir, Berries"
+          ],
+          [
+            "Battle counter",
+            "Held items and stones"
+          ],
+          [
+            "TM counter",
+            "Only TMs, different every run"
+          ]
+        ],
+        "sotto": "The kind of goods to expect."
+      },
+      "esperienza": {
+        "righe": [
+          [
+            "Normal: 1000 points",
+            "1000 points"
+          ],
+          [
+            "Fast: 1000 points",
+            "750 points"
+          ],
+          [
+            "Very fast: 1000 points",
+            "500 points"
+          ]
+        ],
+        "sotto": "The experience needed for the same level."
+      },
+      "testi": {
+        "righe": [
+          [
+            "Text speed",
+            "Low | Medium | *High*"
+          ]
+        ],
+        "sotto": "The entry to change in the Options. Names may differ in your game."
+      },
+      "box": {
+        "righe": [
+          [
+            "Diamond, Pearl, Platinum",
+            "Press Y while walking"
+          ],
+          [
+            "HeartGold, SoulSilver",
+            "Press A in front of the Pokémon following you, then answer yes"
+          ],
+          [
+            "From Black onwards",
+            "Press Y while walking"
+          ]
+        ],
+        "sotto": "How to open it in each game."
+      },
+      "condividi": {
+        "righe": [
+          [
+            "Whoever fought",
+            "100 points"
+          ],
+          [
+            "Party members still standing",
+            "50 points"
+          ],
+          [
+            "Fainted Pokémon and Eggs",
+            "Nothing"
+          ]
+        ],
+        "sotto": "An opponent worth 100 points."
+      },
+      "scambi": {
+        "righe": [
+          [
+            "Gives you a familiar Pokémon",
+            "Gives you a surprise of similar strength"
+          ]
+        ],
+        "sotto": "Same person, same place."
+      },
+      "tipi": {
+        "righe": [
+          [
+            "Magikarp: Water",
+            "Magikarp: Fire"
+          ]
+        ],
+        "sotto": "A made-up example: yours may be different."
+      }
+    }
   }
 }

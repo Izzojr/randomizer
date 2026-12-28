@@ -49,6 +49,7 @@ export async function controllaNovita(
   const dettagli: Partial<Record<(typeof accese)[number], string>> = {
     scambi: `${r.altri.scambi?.elenco.length ?? 0} scambi${r.altri.scambi?.nomiVecchi ? ", qualche dialogo resta com'era" : ""}`,
     oggetti: `${r.altri.oggetti?.quanti ?? 0} oggetti, ${r.altri.oggetti?.mt.length ?? 0} MT`,
+    mosse: `ultima al livello ${r.mosseUtili?.ultima ?? "?"}, ${r.mosseUtili?.elenchi.reduce((n, e) => n + e.nuove.length, 0) ?? 0} mosse nuove`,
     abilita: r.abilita ? [65, 66, 67].map((n) => r.abilita![n]).join(", ") : "nomi non trovati",
   };
   for (const e of accese) verifica(voci[e].nome, !no.includes(e), dettagli[e] ?? "", true);

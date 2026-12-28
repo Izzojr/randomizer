@@ -1,9 +1,9 @@
-// La guida: un passo alla volta per creare la ROM, e accanto tre stanze sempre aperte: differenze, sfide e partite.
+// La guida: un passo alla volta per creare la ROM, e accanto quattro stanze sempre aperte: guida, differenze, sfide e partite.
 import { riempi, type Testi } from "../i18n/lingua.ts";
 
 export const PASSI = ["gioco", "difficolta", "percorsi", "lotte", "ritocchi", "finale"] as const;
 export type Passo = (typeof PASSI)[number];
-export const STANZE = ["crea", "differenze", "sfide", "diario"] as const;
+export const STANZE = ["crea", "manuale", "differenze", "sfide", "diario"] as const;
 export type Stanza = (typeof STANZE)[number];
 /** `partita`: quella aperta nella stanza delle partite, se ce n'è una. */
 export interface Posto { stanza: Stanza; passo: Passo; partita?: string }

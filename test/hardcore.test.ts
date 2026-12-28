@@ -10,7 +10,7 @@ import { debolezze, efficacia, TIPI } from "../src/dati/tipi.ts";
 import { analizzaFamiglie } from "../src/random/famiglie.ts";
 import { generaRom } from "../src/random/genera.ts";
 import { curva, curvaSelvatici, livelloAllenatore } from "../src/random/livelli.ts";
-import { grandezza, mosseHardcore, REGOLE } from "../src/random/strategia.ts";
+import { grandezza, mosseHardcore, REGOLE, regolePer, type Regole } from "../src/random/strategia.ts";
 import { generaLotte } from "../src/random/lotte.ts";
 import { codiceDa, DIFFICOLTA, opzioniDa, PREDEFINITE, type Opzioni, VARIAZIONI_LIVELLI } from "../src/random/opzioni.ts";
 import { generaPercorsi } from "../src/random/percorsi.ts";
@@ -109,6 +109,39 @@ describe("Hardcore", () => {
       const quattro = [8, 6, 4, 2].map((k) => u16(s, p + passo(scheda[0]!) - k)).filter(Boolean);
       expect(quattro.length).toBeGreaterThan(0);
       expect(quattro.every((m) => mosse.mossa(m).potenza > 0)).toBe(true);
+    }
+  });
+
+  it("dalla versione 6 il rivale ha tre Pokémon già alla seconda sfida e gli altri non pescano dal fondo", () => {
+    const [prima, adesso] = [5, 6].map((versione) => regolePer({ lotte: 4, versione })!) as [Regole, Regole];
+    expect([5, 8, 21].map((l) => grandezza(prima, "rivale", l))).toEqual([2, 2, 4]);
+    expect([5, 8, 21].map((l) => grandezza(adesso, "rivale", l))).toEqual([2, 3, 4]);
+    for (const k of [0, 1] as const) expect(adesso.normali[k][1]).toBeLessThan(prima.normali[k][1]);
+    // Le altre difficoltà non cambiano.
+    for (const lotte of [1, 2, 3]) expect(regolePer({ lotte, versione: 6 })).toBe(regolePer({ lotte, versione: 5 }));
+  });
+
+  it("due Pokémon uguali nella stessa squadra non hanno mosse in comune", () => {
+    for (const ruolo of ["attacco", "potenziamento"] as const) {
+      const primo = mosseHardcore(specie[23]!, 40, mosse, ruolo, false).mosse;
+      const secondo = mosseHardcore(specie[23]!, 40, mosse, ruolo, false, { gemello: primo.slice(0, 2) }).mosse;
+      expect(primo.length).toBeGreaterThan(2);
+      expect(secondo.length).toBeGreaterThan(0);
+      expect(secondo.some((m) => primo.slice(0, 2).includes(m))).toBe(false);
+    }
+  });
+
+  it("con le mosse più utili salgono i boss di metà viaggio, non il primo né quelli del finale", () => {
+    for (const lotte of [3, 4]) {
+      const [senza, con] = [[], ["mosse"]].map((extra) => regolePer({ lotte, versione: 6, extra })!) as [Regole, Regole];
+      const salita = con.obiettivi.map((x, i) => senza.obiettivi[i]! - x);
+      expect([salita[0], ...salita.slice(-2)]).toEqual([0, 0, 0]);
+      expect(salita.slice(1, 8).every((x) => x > 0 && x <= 1.001)).toBe(true);
+      expect({ ...con, obiettivi: [] }).toEqual({ ...senza, obiettivi: [] });
+    }
+    for (const lotte of [0, 1, 2]) expect(regolePer({ lotte, versione: 6, extra: ["mosse"] })).toBeUndefined();
+    for (const versione of [1, 5]) for (const lotte of [3, 4]) {
+      expect(regolePer({ lotte, versione, extra: ["mosse"] })).toBe(regolePer({ lotte, versione }));
     }
   });
 

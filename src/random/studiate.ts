@@ -94,8 +94,11 @@ export function squadraStudiata(
   const posti: Posto[] = posizioni.map((pos, i) => ({ livello: livelli[i]!, originale: u16(squadra, pos + 4), aggiunta: 0 }));
   // I Pokémon in più entrano prima dell'ultimo, che di solito è il più forte.
   const [basso, tetto] = [Math.min(alto - 1, ...livelli), Math.max(1, alto - 1)];
+  // Dalla versione 6 i compagni del rivale, all'inizio, hanno livelli a scalare: tre Pokémon alla pari sarebbero troppi.
+  const aScalare = o.versione >= 6 && grado === "rivale" && alto < LIVELLO_RIVALE_PIENO;
   posti.splice(-1, 0, ...Array.from({ length: quanti }, (_, k) => ({
-    livello: Math.max(1, basso) + Math.floor(caso.numero() * (tetto - Math.max(1, basso) + 1)),
+    livello: aScalare ? Math.max(1, alto - quanti - 1 + k)
+      : Math.max(1, basso) + Math.floor(caso.numero() * (tetto - Math.max(1, basso) + 1)),
     originale: caso.scegli(posizioni.map((pos) => u16(squadra, pos + 4))), aggiunta: k + 1,
   })));
   const finali = posti.map((p) => regole.curva(scala(boss && regole.compagniVicini ? Math.max(p.livello, alto - 2) : p.livello, o.livelli)));
@@ -245,6 +248,7 @@ function arma(
   const ultimo = scelti.length - 1;
   const [inizio, normali, forti] = m.regole.valori;
   const valoriBoss = m.appuntamenti.get(id)?.culmine ? null : m.regole.valoriBoss;
+  const mosseDi = new Map<number, readonly number[]>();
   return scelti.map((numero, i) => {
     const s = m.specie[numero]!;
     const livello = livelli[i]!;
@@ -254,8 +258,9 @@ function arma(
     // Chi porta il clima solo entrando in lotta non spreca un turno.
     if (voluto === "apertura" && struttura!.abilita === abilita) voluto = "disturbo";
     const { mosse, ruolo } = mosseHardcore(s, livello, m.mosse, voluto, usaMt(livello), {
-      campo, apre: struttura?.apre ?? [], finezze: finezzeDi(m, id, i, ultimo, livello),
+      campo, apre: struttura?.apre ?? [], finezze: finezzeDi(m, id, i, ultimo, livello), gemello: mosseDi.get(numero) ?? [],
     });
+    mosseDi.set(numero, mosse);
     const prima = m.mosse.mossa(mosse[0] ?? 0);
     const strumento = grado === "normale"
       ? strumentoComune(s, livello, prima, i === ultimo, strumenti, casuale(m.o.seme, `strumento/${id}/${i}`))
@@ -309,6 +314,10 @@ interface Preparata {
   /** Quanto la difficoltà è lontana da quella voluta. */
   scarto: number;
 }
+/** Da questo livello originale i compagni del rivale sono alla pari con gli altri. */
+const LIVELLO_RIVALE_PIENO = 12;
+/** Quante coppie di Pokémon uguali può avere un boss, se del suo tipo ce ne sono pochi. */
+const COPPIE_UGUALI = 2;
 /** Oltre questo scarto vale la pena di provare un'altra strategia. */
 const TROPPO_LONTANA = 0.6;
 
@@ -364,6 +373,28 @@ function regola(
   while (cure > 0 && stima < voluto - TOLLERANZA) {
     cure--;
     stima = stimaDi(scelta, cure);
+  }
+  // Di alcuni tipi i Pokémon forti sono pochi: dalla versione 6, se non bastano, chi ha un tema può averne due uguali con
+  // mosse e strumenti diversi. Così la palestra tiene il suo tipo e la forza voluta.
+  if (m.o.versione >= 6 && tipo !== null) {
+    for (let n = 0; n < SCAMBI && stima > voluto + TOLLERANZA; n++) {
+      const i = Math.floor(caso.numero() * scelta.length);
+      const altri = scelta.filter((_, k) => k !== i).map((x) => x.specie);
+      const ripetuti = altri.filter((s, k) => altri.indexOf(s) !== k);
+      const unici = ripetuti.length < COPPIE_UGUALI
+        ? altri.filter((s) => ripetuti.includes(s) || !m.specie[s]!.tipi.includes(tipo)) : altri;
+      const usati = new Set([...unici, scelta[i]!.specie]);
+      const nuovo = scegliUno(m, id, i, posti.length, livelli[i]!, "boss", tipo, usati, new Set(), caso, 1, m.pool, struttura);
+      const altra = arma(m, id, classe, scelta.map((x, k) => (k === i ? nuovo : x.specie)), livelli, "boss", struttura, ruoli);
+      if (altra.some((x) => x.mosse.length < Math.min(4, scelta[i]!.mosse.length))) continue;
+      const x = stimaDi(altra);
+      if (scarto(x) < scarto(stima)) [scelta, stima] = [altra, x];
+    }
+  }
+  // Se è ancora troppo facile, dalla versione 6 la Hardcore gli dà una cura in più.
+  if (m.o.versione >= 6 && m.o.lotte === 4 && !dove?.lega && cure === regole.cure && stima > voluto + TOLLERANZA) {
+    const conUna = stimaDi(scelta, cure + 1);
+    if (scarto(conUna) < scarto(stima)) [cure, stima] = [cure + 1, conUna];
   }
   return { scelta, stima, cure, scarto: scarto(stima) };
 }
