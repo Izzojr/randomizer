@@ -169,7 +169,9 @@ const strumenti = (): Byte[] => Array.from({ length: 514 }, (_, id) => {
 });
 
 /** Una ROM finta completa. `margine`: byte che avanzano nel codice compresso. `alberi`: per provarne di sbagliati. `pietra`: nome della Pietraidrica. */
-export function romJohto(profilo: ProfiloQuarta, { margine = 2000, alberi = alberiJohto(), coda = 0x100000, pietra = "" } = {}): Byte {
+export function romJohto(profilo: ProfiloQuarta, {
+  margine = 2000, alberi = alberiJohto(), coda = 0x100000, pietra = "", aperti = {} as Record<number, Byte>, altriTesti = {} as Record<number, Byte>,
+} = {}): Byte {
   const { record, squadre } = squadreJohto();
   const nomi: Record<keyof ProfiloQuarta["testi"], string[]> = {
     specie: elenco(496, "SPECIE"), strumenti: elenco(536, "Strumento"), mosse: elenco(468, "Mossa"),
@@ -180,6 +182,7 @@ export function romJohto(profilo: ProfiloQuarta, { margine = 2000, alberi = albe
   for (const [quali, numero] of Object.entries(profilo.testi) as [keyof typeof nomi, number][]) {
     testi[numero] = cifraQuarta(nomi[quali], quali === "allenatori");
   }
+  for (const [numero, dati] of Object.entries(altriTesti)) testi[Number(numero)] = dati;
   const riga = (frase: string, i: number) => [...codiciDi(frase), ...COLORE([3, 1, 2][i]!), ...codiciDi(`SPECIE ${STARTER[i]}`), ...COLORE(0), 0x1ab];
   testi[profilo.starter.testo] = cifraQuarta(["Ecco", ...["Vuoi ", "Dentro c'è "].flatMap((f) => [0, 1, 2].map((i) => riga(f, i))), "Quale", "Fine"]);
   const capi = profilo.tappe.filter((t) => !t.lega && !t.finale && t.comeTappa === undefined).map((t) => t.boss[0]![0]!);
@@ -230,9 +233,9 @@ export function romJohto(profilo: ProfiloQuarta, { margine = 2000, alberi = albe
     [speciali.alberi]: fintoNarc(alberi), [speciali.safari]: fintoNarc(safariJohto()), [speciali.gara]: garaJohto(),
   }, {
     codice: profilo.codice, coda, capienza: 6,
-    overlay: Array.from({ length: 80 }, (_, i) => (i === SCHERMATA ? chiudiBlz(schermata) : new Uint8Array(4))),
+    overlay: Array.from({ length: 80 }, (_, i) => (i === SCHERMATA ? chiudiBlz(schermata) : aperti[i] ? chiudiBlz(aperti[i]) : new Uint8Array(4))),
   });
   // Come nel gioco, la parte iniziale del codice non è compressa.
   const lungo = PROTETTA + chiudiBlz(codice.subarray(PROTETTA)).length + margine;
-  return conCodice(corpo, chiudiBlzEsatto(codice, lungo, PROTETTA)!, 80, new Map([[SCHERMATA, schermata]]));
+  return conCodice(corpo, chiudiBlzEsatto(codice, lungo, PROTETTA)!, 80, new Map([[SCHERMATA, schermata], ...Object.entries(aperti).map(([i, dati]) => [Number(i), dati] as const)]));
 }

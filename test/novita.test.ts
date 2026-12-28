@@ -1,4 +1,5 @@
 // Le novità che si accendono una per una: comodità, abilità e tipi casuali, oggetti a terra, scambi, sfida "un solo tipo".
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { scriviU16, scriviU32, u16, u32, uguali, type Byte } from "../src/core/binario.ts";
 import { leggiCodice } from "../src/core/codice.ts";
@@ -123,18 +124,42 @@ describe("ritocchi al codice del gioco", () => {
     d.set([3, 1, 0xfe, 0xfc, 6], 41);
     expect(testiQuinta(d, 0x02004000)).toBeNull();
     scriviU32(d, 60, 0x02004000 + 41);
-    expect(testiQuinta(d, 0x02004000)).toEqual([[41, new Uint8Array(4).fill(256 - LETTERE_PER_VOLTA)]]);
+    // Solo la velocità più alta delle tre, e la casella dopo: le prime due restano quelle del gioco.
+    const ritocchi = testiQuinta(d, 0x02004000)!;
+    expect(ritocchi).toEqual([[43, new Uint8Array(2).fill(256 - LETTERE_PER_VOLTA)]]);
+    expect([...applica(d, ritocchi).subarray(41, 46)]).toEqual([3, 1, 240, 240, 6]);
   });
-  it("testi della quarta: riscrive le due funzioni e lascia stare il resto", () => {
+  it.each([[0x29, 0x8d21], [0x25, 0x8ca1]] as const)("testi della quarta (%i): sta nei suoi posti e nient'altro cambia", (posizione, legge) => {
     const d = codiceTesti();
-    const ritocchi = testiQuarta(d, 0x29)!;
-    expect(ritocchi.map(([pos]) => pos)).toEqual([0x40, 0x44, 0x100 + 12, 0x110]);
-    const dopo = applica(d, ritocchi);
-    expect(arrivoDi(dopo, 0x110)).toBe(0x44);
-    expect(arrivoDi(dopo, 0x44 + 14)).toBe(0x200);
-    d.set(chiama(0x180, 0x100), 0x180);
-    d.set([0x60, 0x68, ...chiama(0x18a, 0x204)], 0x188);
-    expect(testiQuarta(d, 0x29)).toBeNull(); // due modi diversi di copiare la finestra: non si sa quale usare
+    const dopo = applica(d, testiQuarta(d, posizione)!);
+    const cambiati = [...d.keys()].filter((i) => d[i] !== dopo[i]);
+    // Le due funzioni delle opzioni, una dopo l'altra, e la fine di quella che disegna.
+    expect(cambiati.every((i) => (i >= SALVA && i < SALVA + 48) || (i >= 0x10c && i < 0x114))).toBe(true);
+    expect(arrivoDi(dopo, 0x10c)).toBe(SALVA + 12);
+    expect(u16(dopo, SALVA + 12)).toBe(legge);
+    // Dalla prima parte della domanda si salta alla seconda, oltre la funzione della velocità.
+    expect(SALVA + 18 + 4 + (u16(dopo, SALVA + 18) & 0x7ff) * 2).toBe(0x40 + 16);
+    expect([u16(dopo, 0x110), u16(dopo, 0x112)]).toEqual([0xd0f8, 0xbd10]);
+  });
+  it("testi della quarta: il codice scritto è quello già provato", () => {
+    // Eseguito in un emulatore di processore, nelle tre velocità, accanto all'originale di Diamante, Platino e HeartGold.
+    const somma = createHash("sha256");
+    for (const posizione of [0x25, 0x29] as const) for (const [pos, dati] of testiQuarta(codiceTesti(), posizione)!) somma.update(`${pos}`).update(dati);
+    expect(somma.digest("hex").slice(0, 16)).toBe("503589a7d9c1227d");
+  });
+  it("testi della quarta: se qualcosa è diverso dal previsto non tocca niente", () => {
+    const rotture: [string, (d: Byte) => void][] = [
+      ["chi salva la scelta chiama altro", (d) => d.set(chiama(SALVA + 4, 0x200), SALVA + 4)],
+      ["chi salva la scelta non la scrive", (d) => scriviU16(d, SALVA + 16, 0x2000)],
+      ["dopo la velocità non c'è posto", (d) => scriviU16(d, 0x40 + 26, 0xb510)],
+      ["la velocità è un'altra", (d) => scriviU16(d, 0x40 + 10, 0x2007)],
+      ["due modi di disegnare", (d) => d.set(d.slice(0x100, 0x114), 0x180)],
+    ];
+    for (const [quale, rompi] of rotture) {
+      const d = codiceTesti();
+      rompi(d);
+      expect(testiQuarta(d, 0x29), quale).toBeNull();
+    }
   });
 });
 
@@ -146,13 +171,14 @@ function barreFinte(): Byte {
   metti(d, 80, "70 BD 90 42 1D DA 00 02");
   return d;
 }
-/** Velocità del testo a 0x40, disegno a 0x100, chi lo usa a 0x150, copia della finestra a 0x200. */
+/** Chi salva la velocità del testo: qui basta che legga, faccia due conti e scriva. */
+const SALVA = 0x40 - 20;
+/** Velocità del testo a 0x40, disegno a 0x100. */
 function codiceTesti(d: Byte = new Uint8Array(0x240)): Byte {
   metti(d, 0x40, "08 B5 00 F0 00 F8 00 28 01 D1 08 20 08 BD 01 28 01 D1 04 20 08 BD 01 20 08 BD");
   metti(d, 0x100, "10 B5 04 1C 20 7A 21 1C 00 F0 00 F8 02 28 F9 D0 10 BD 00 00");
-  d.set(chiama(0x150, 0x100), 0x150);
-  metti(d, 0x15c, "60 68");
-  d.set(chiama(0x15e, 0x200), 0x15e);
+  [0x8803, 0x2201, 0x2202, 0x2203, 0x2204, 0x2205, 0x2206, 0x2207, 0x8001, 0x4770].forEach((p, k) => scriviU16(d, SALVA + k * 2, p));
+  scriviU16(d, 0x40 + 26, 0x46c0);
   return d;
 }
 

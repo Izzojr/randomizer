@@ -8,13 +8,14 @@ import { arrivoDi, chiamateTra } from "../src/core/thumb.ts";
 import { applica } from "../src/dati/comodita.ts";
 import { puntiEsperienzaQuarta, ritocchiEsperienzaQuarta } from "../src/dati/esperienza-quarta.ts";
 import { leggiTestoQuarta } from "../src/dati/testo-quarta.ts";
-import { TUTTI_I_PROFILI, type ProfiloSinnoh } from "../src/giochi/profili.ts";
+import { TUTTI_I_PROFILI, type ProfiloQuarta, type ProfiloSinnoh } from "../src/giochi/profili.ts";
 import { TESTI } from "../src/i18n/lingua.ts";
 import { SPIEGAZIONI, voceNelleOpzioniQuarta } from "../src/random/condivisione.ts";
 import { generaRom } from "../src/random/genera.ts";
 import { PREDEFINITE, type Extra, type Opzioni } from "../src/random/opzioni.ts";
 import { testoRiepilogo } from "../src/random/riepilogo.ts";
 import { cifraQuarta, codiciDi, elenco, romQuarta } from "./dati-quarta.ts";
+import { romJohto } from "./dati-johto.ts";
 import { fintoNarc } from "./finta-rom.ts";
 import { lottaFintaQuarta } from "./lotta-finta-quarta.ts";
 
@@ -87,7 +88,7 @@ const SCHERMATE = {
   platino: schermata(53, { 6: "AUDIO", 13: "SÌ", 14: "NO", 17: "STÉRÉO", 18: "MONO", 46: SPIEGA }),
   heartgold: schermata(60, { 4: "AUDIO", 12: "ON", 13: "OFF", 16: "ESTÉREO", 17: "MONO" }),
 };
-const STRUMENTI = elenco(468, "Strumento").map((s, i) => (i === 216 ? "Condiv. esp." : s));
+const STRUMENTI = elenco(536, "Strumento").map((s, i) => (i === 216 ? "Condiv. esp." : s));
 const archivio = (opzioni: Riga[]): Narc => apriNarc(fintoNarc([["Altro"], opzioni, STRUMENTI].map((righe) => cifraQuarta(righe))));
 
 describe("la voce nelle opzioni della quarta generazione", () => {
@@ -117,14 +118,18 @@ describe("la voce nelle opzioni della quarta generazione", () => {
   });
 });
 
-describe.each(["CPUI", "ADAE"])("creazione della ROM con le due novità: %s", (gioco) => {
-  const profilo = TUTTI_I_PROFILI.find((p) => p.codice === gioco) as ProfiloSinnoh;
-  const forma = gioco === "CPUI";
+describe.each(["CPUI", "ADAE", "IPKI", "IPGE"])("creazione della ROM con le due novità: %s", (gioco) => {
+  const profilo = TUTTI_I_PROFILI.find((p) => p.codice === gioco) as ProfiloQuarta;
+  const forma = gioco !== "ADAE";
+  const [schermate, voceAudio] = profilo.regione === "johto" ? [SCHERMATE.heartgold, 4] : [forma ? SCHERMATE.platino : SCHERMATE.diamante, 6];
   const LOTTA = 30;
   const codice = new Uint8Array(0x20400);
   codice.set(lottaFintaQuarta(BASE + 0x100, forma).codice, 0x100);
-  const crea = (dentro = codice, opzioni = forma ? SCHERMATE.platino : SCHERMATE.diamante) => {
-    const rom = romQuarta(profilo, undefined, { aggiunte: { overlay: { [LOTTA]: dentro }, testi: { 600: cifraQuarta(opzioni), [profilo.testi.strumenti]: cifraQuarta(STRUMENTI) } } });
+  const crea = (dentro = codice, opzioni = schermate) => {
+    const testi = { 600: cifraQuarta(opzioni), [profilo.testi.strumenti]: cifraQuarta(STRUMENTI) };
+    // In HeartGold e SoulSilver il codice della lotta è compresso.
+    const rom = profilo.regione === "johto" ? romJohto(profilo, { aperti: { [LOTTA]: dentro }, altriTesti: testi })
+      : romQuarta(profilo as ProfiloSinnoh, undefined, { aggiunte: { overlay: { [LOTTA]: dentro }, testi } });
     const voce = u32(rom, 0x50) + LOTTA * 32;
     scriviU32(rom, voce + 4, BASE);
     scriviU32(rom, voce + 8, dentro.length);
@@ -143,7 +148,7 @@ describe.each(["CPUI", "ADAE"])("creazione della ROM con le due novità: %s", (g
     const nuova = await riletta(rom);
     const atteso = applica(codice.slice(), ritocchiEsperienzaQuarta(puntiEsperienzaQuarta(codice, BASE)!, BASE, { condividi: true, cattura: true })!);
     expect(Buffer.from(nuova.codice).equals(Buffer.from(atteso))).toBe(true);
-    expect(nuova.righe[6]).toBe("Condiv. esp.");
+    expect(nuova.righe[voceAudio]).toBe("Condiv. esp.");
     for (const lingua of ["it", "en"] as const) {
       const testo = testoRiepilogo(riepilogo, lingua);
       expect(testo).toContain(TESTI[lingua].novita.condividiQuarta);
@@ -153,11 +158,11 @@ describe.each(["CPUI", "ADAE"])("creazione della ROM con le due novità: %s", (g
   it("da sola la cattura non tocca i testi; senza la schermata la condivisione manca e viene detto", async () => {
     const sola = await generaRom(crea(), scelte(["cattura"]));
     expect(sola.riepilogo.comodita).toMatchObject({ fatte: ["cattura"], mancate: [] });
-    expect((await riletta(sola.rom)).righe[6]).toBe("AUDIO");
+    expect((await riletta(sola.rom)).righe[voceAudio]).toBe("AUDIO");
     const senza = await generaRom(crea(codice, ["Altro"]), scelte(["condividi", "cattura"]));
     expect(senza.riepilogo.comodita).toMatchObject({ fatte: ["cattura"], mancate: ["condividi"] });
     const vuota = await generaRom(crea(new Uint8Array(0x20400)), scelte(["condividi", "cattura"]));
     expect(vuota.riepilogo.comodita).toMatchObject({ fatte: [], mancate: ["condividi", "cattura"] });
-    expect((await riletta(vuota.rom)).righe[6]).toBe("AUDIO");
+    expect((await riletta(vuota.rom)).righe[voceAudio]).toBe("AUDIO");
   });
 });

@@ -1135,7 +1135,7 @@
       },
       "testi": {
         "nome": "Instant text",
-        "testo": "Dialogue appears all at once, whatever text speed is set in the game's options. ⚡ Press A to move on, as always."
+        "testo": "In the game's Options, pick the highest text speed, the last of the three: dialogue appears all at once. ⚡ The other two stay normal, so you can change your mind whenever you like."
       },
       "barre": {
         "nome": "Fast HP bars",

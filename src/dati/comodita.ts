@@ -3,8 +3,8 @@
 // MN, MT, corsa e barre: i punti da cambiare vengono da Universal Pokémon Randomizer FVX (GPL-3.0),
 // https://github.com/upr-fvx/universal-pokemon-randomizer-fvx (crediti loro a Mikelan98, AdAstra, totally_anonymous, drayano60).
 // Testi istantanei: scritti da noi leggendo le decompilazioni pokeplatinum, pokediamond, pokeheartgold e pokebw2.
-import { scriviU16, u32, type Byte } from "../core/binario.ts";
-import { arrivoDi, chiama, combaciaQui, modello, trovaTutti, trovaUno } from "../core/thumb.ts";
+import { scriviU16, u16, u32, type Byte } from "../core/binario.ts";
+import { chiama, combaciaQui, modello, trovaTutti, trovaUno } from "../core/thumb.ts";
 
 /** Byte nuovi e posizione nel codice. */
 export type Ritocco = readonly [pos: number, dati: Uint8Array];
@@ -78,11 +78,14 @@ export function barreVeloci(codice: Uint8Array): Ritocco[] | null {
 }
 
 /* ---- Testi istantanei ---- */
+// Solo per chi sceglie "Veloce" nelle opzioni del gioco: le altre velocità restano com'erano.
 
 /** Quante lettere per volta, a fotogramma: una pagina intera compare in un attimo senza appesantire il gioco. */
 export const LETTERE_PER_VOLTA = 16;
-/** Attese tra una lettera e l'altra per le cinque velocità; un numero negativo dice quante lettere scrivere insieme. */
+/** Attese tra una lettera e l'altra; un numero negativo dice quante lettere scrivere insieme. Nelle opzioni si scelgono le prime tre. */
 const ATTESE = [3, 1, -2, -4, 6].map((n) => n & 0xff);
+/** "Veloce", e la casella dopo: quella che il gioco usa quando, scelta "Veloce", un dialogo accelera da solo. */
+const [VELOCE, CASELLE] = [2, 2];
 /**
  * Quinta generazione: cambia la tabella delle velocità. Per essere sicuri che sia lei, qualche istruzione deve puntarci.
  * `base` è l'indirizzo in memoria del primo byte del codice.
@@ -97,47 +100,61 @@ export function testiQuinta(codice: Uint8Array, base: number): Ritocco[] | null 
     return false;
   });
   if (indicate.length !== 1) return null;
-  const veloce = -LETTERE_PER_VOLTA & 0xff;
-  return [[indicate[0]!, byte(veloce, veloce, veloce, veloce)]];
+  return [[indicate[0]! + VELOCE, new Uint8Array(CASELLE).fill(-LETTERE_PER_VOLTA)]];
 }
 
-/** Attesa scelta nelle opzioni: 8, 4 o 1 fotogrammi. La funzione occupa 26 byte. */
+/** Attesa scelta nelle opzioni: 8, 4 o 1 fotogrammi. */
 const VELOCITA = modello("08 B5 BL 00 28 01 D1 08 20 08 BD 01 28 01 D1 04 20 08 BD 01 20 08 BD");
+/** Subito prima sta la funzione che salva la scelta. Occupano 20 e 28 byte, con il riempitivo in fondo. */
+const [SPAZIO_SALVA, SPAZIO_VELOCITA] = [20, 28];
+const RIEMPITIVI = [0x46c0, 0];
+/** Chi salva la scelta legge le opzioni, le cambia e le riscrive: due byte per volta, senza salti né chiamate. */
+function salvaScelta(codice: Uint8Array, pos: number): boolean {
+  if (pos < 0) return false;
+  const parole = Array.from({ length: SPAZIO_SALVA / 2 }, (_, i) => u16(codice, pos + i * 2));
+  const [legge, scrive, torna] = [parole[0]!, parole.at(-2)!, parole.at(-1)!];
+  return (legge & 0xfff8) === 0x8800 && scrive === 0x8001 && torna === 0x4770 && parole.slice(1, -2).every((p) => p < 0x4400 && p !== 0);
+}
 /** Disegna finché c'è un comando da eseguire subito (risposta 2), poi restituisce la risposta. L'ordine dei due dati può cambiare. */
 const DISEGNA = ["20 7A 21 1C", "21 1C 20 7A", "60 7A 21 1C", "21 1C 60 7A"].map((dati) => (
   modello(`10 B5 04 1C ${dati} BL 02 28 F9 D0 10 BD 00 00`)));
-/** `ldr r0, [r4, #4]` e la chiamata che copia la finestra sullo schermo. */
-const COPIA_FINESTRA = modello("60 68 BL");
+
+/** Le stesse due funzioni, più corte. La seconda dà 8, 4 e 1: otto diviso due tante volte quante 0, 1 e 3. */
+const SALVA_CORTA = [0x8802, 0x0912, 0x0112, 0x430a, 0x8002, 0x4770];
+const VELOCITA_CORTA = [0x7801, 0x0789, 0x0f89, 0x0848, 0x1809, 0x2008, 0x40c8, 0x4770];
+const istruzioni = (...parole: number[]) => {
+  const dati = new Uint8Array(parole.length * 2);
+  parole.forEach((p, i) => scriviU16(dati, i * 2, p));
+  return dati;
+};
 /**
- * Quarta generazione. Il gioco disegna una lettera, copia la finestra sullo schermo e aspetta il fotogramma dopo. Qui
- * continua a disegnare finché il testo non finisce o non aspetta un tasto, e copia la finestra una volta sola. Le istruzioni
- * in più stanno nel posto lasciato libero dalla funzione della velocità, che ora risponde sempre "la più alta".
- * `velocita`: posizione, nella scheda del testo, del byte che dice anche se la finestra va copiata.
+ * Quarta generazione. Il gioco disegna una lettera, copia la finestra sullo schermo e aspetta. Con "Veloce" qui continua a
+ * disegnare finché la prossima è una lettera: si ferma prima di un comando, di un'attesa o della fine, così il gioco copia la
+ * finestra come sempre. Una risposta "comando eseguito" chi disegna la ignora, e riprende al fotogramma dopo.
+ * La domanda "si continua?" sta nel posto che avanza dalle due funzioni delle opzioni, riscritte più corte.
+ * `velocita`: posizione, nella scheda del testo, del byte con l'attesa; il bit più alto serve ad altro.
  */
 export function testiQuarta(codice: Uint8Array, velocita: 0x25 | 0x29): Ritocco[] | null {
   const opzione = trovaUno(codice, VELOCITA);
   const disegna = DISEGNA.flatMap((m) => trovaTutti(codice, m));
-  if (opzione < 0 || disegna.length !== 1) return null;
-  const [inizio] = disegna as [number];
-  const copia = trovaTutti(codice, modello("BL")).filter((p) => arrivoDi(codice, p) === inizio).flatMap((p) => {
-    const vicine = Array.from({ length: 24 }, (_, i) => p + 4 + i * 2).filter((q) => combaciaQui(codice, q, COPIA_FINESTRA));
-    return vicine.slice(0, 1).map((q) => arrivoDi(codice, q + 2));
-  });
-  if (new Set(copia).size !== 1) return null;
-
-  const [dopo, fine] = [opzione + 4, inizio + 16];
-  const aggiunta = new Uint8Array(22);
-  [
-    0x1c21, 0x3100 | velocita, 0x7809, 0x09c9, // r1 = "la finestra si copia?"
-    0xd004, 0xb401, 0x6860, // se no si esce; se sì si mette da parte la risposta e si prende la finestra
-  ].forEach((parola, i) => scriviU16(aggiunta, i * 2, parola));
-  aggiunta.set(chiama(dopo + 14, copia[0]!), 14);
-  scriviU16(aggiunta, 18, 0xbc01);
-  scriviU16(aggiunta, 20, 0xbd10);
+  const salva = opzione - SPAZIO_SALVA;
+  if (opzione < 0 || opzione % 4 !== 0 || opzione + SPAZIO_VELOCITA > codice.length || disegna.length !== 1 || !salvaScelta(codice, salva)
+    || !RIEMPITIVI.includes(u16(codice, opzione + SPAZIO_VELOCITA - 2))) return null;
+  const domanda = salva + SALVA_CORTA.length * 2;
+  const seguito = opzione + VELOCITA_CORTA.length * 2;
+  const chiede = disegna[0]! + 12;
   return [
-    [opzione, byte(0x01, 0x20, 0x70, 0x47)], // sempre la velocità più alta
-    [dopo, aggiunta],
-    [inizio + 12, byte(0xc1, 0x07)], // la risposta è pari: c'è ancora da disegnare
-    [fine, chiama(fine, dopo)],
+    [salva, istruzioni(
+      ...SALVA_CORTA,
+      // r1 = l'attesa di questo testo, senza il bit più alto.
+      0x8800 | (velocita - 1) << 5 | 0x21, 0x0449, 0x0e49, 0xe000 | (seguito - (domanda + 6) - 4) >> 1,
+    )],
+    [opzione, istruzioni(
+      ...VELOCITA_CORTA,
+      // r2 = la prossima lettera, zero se è davvero una lettera; poi le tre cose insieme, risposta compresa: si continua solo se fa zero.
+      0x6822, 0x8812, 0x0b52, 0x4311, 0x4301, 0x4770,
+    )],
+    [chiede, chiama(chiede, domanda)],
+    [chiede + 4, istruzioni(0xd0f8, 0xbd10)], // se sì si torna a disegnare, altrimenti si esce con la risposta
   ];
 }
