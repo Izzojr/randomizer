@@ -81,32 +81,32 @@ const LUOGHI = {
   lega: [[180], [4], [47, 48, 49]],
 };
 const FINALE: readonly Tappa[] = [
-  { nome: "Cyrus", boss: [[GALASSIA.cyrusVetta]], altri: [GALASSIA.saturnoBase, GALASSIA.cyrusBase, GALASSIA.martesVetta, GALASSIA.gioviaVetta], luoghi: LUOGHI.vetta, finale: "asso", hardcore: -0.6 },
-  { nome: "Corrado", boss: [[CORRADO]], luoghi: LUOGHI.arenipoli, hardcore: -2.1 },
+  { nome: "Cyrus", boss: [[GALASSIA.cyrusVetta]], altri: [GALASSIA.saturnoBase, GALASSIA.cyrusBase, GALASSIA.martesVetta, GALASSIA.gioviaVetta], luoghi: LUOGHI.vetta, finale: "asso", hardcore: [-0.6, -2.2] },
+  { nome: "Corrado", boss: [[CORRADO]], luoghi: LUOGHI.arenipoli, hardcore: [-2.1, -5] },
   { nome: "Superquattro", boss: [[AARON], [TERRIE], [VULCANO], [LUCIANO]], luoghi: LUOGHI.lega, finale: "compagno", lega: true },
   { nome: "Camilla", boss: [[CAMILLA]], luoghi: [], finale: "asso", culmine: true, lega: true },
 ];
 const INIZIO: readonly Tappa[] = [
-  { nome: "Pedro", boss: [[PEDRO]], luoghi: LUOGHI.mineropoli, hardcore: -0.8 },
-  { nome: "Gardenia", boss: [[GARDENIA]], altri: [GALASSIA.martes], luoghi: LUOGHI.evopoli, hardcore: 0.8 },
+  { nome: "Pedro", boss: [[PEDRO]], luoghi: LUOGHI.mineropoli, hardcore: [-0.8, -1.4] },
+  { nome: "Gardenia", boss: [[GARDENIA]], altri: [GALASSIA.martes], luoghi: LUOGHI.evopoli, hardcore: [0.8, 0.2] },
 ];
 const TAPPE_PLATINO: readonly Tappa[] = [
   ...INIZIO,
-  { nome: "Fannie", boss: [[FANNIE]], altri: [GALASSIA.giovia], luoghi: LUOGHI.cuoripoli, hardcore: 0.4 },
-  { nome: "Marzia", boss: [[MARZIA]], luoghi: LUOGHI.rupepoli, hardcore: -2.4 },
-  { nome: "Omar", boss: [[OMAR]], luoghi: LUOGHI.pratopoli, hardcore: -2.0 },
-  { nome: "Ferruccio", boss: [[FERRUCCIO]], altri: [GALASSIA.cyrusMemoride], luoghi: [...LUOGHI.memoride, ...LUOGHI.canalipoli], hardcore: -2.4 },
-  { nome: "Bianca", boss: [[BIANCA]], altri: [GALASSIA.saturnoLago, GALASSIA.martesLago], luoghi: LUOGHI.nevepoli, hardcore: -2.8 },
+  { nome: "Fannie", boss: [[FANNIE]], altri: [GALASSIA.giovia], luoghi: LUOGHI.cuoripoli, hardcore: [0.4, -0.5] },
+  { nome: "Marzia", boss: [[MARZIA]], luoghi: LUOGHI.rupepoli, hardcore: [-2.4, -3.0] },
+  { nome: "Omar", boss: [[OMAR]], luoghi: LUOGHI.pratopoli, hardcore: [-2.0, -3.9] },
+  { nome: "Ferruccio", boss: [[FERRUCCIO]], altri: [GALASSIA.cyrusMemoride], luoghi: [...LUOGHI.memoride, ...LUOGHI.canalipoli], hardcore: [-2.4, -5.3] },
+  { nome: "Bianca", boss: [[BIANCA]], altri: [GALASSIA.saturnoLago, GALASSIA.martesLago], luoghi: LUOGHI.nevepoli, hardcore: [-2.8, -3.8] },
   ...FINALE,
 ];
 /** In Diamante e Perla Fannie si affronta dopo Omar. */
 const TAPPE_DIAMANTE_PERLA: readonly Tappa[] = [
   ...INIZIO,
-  { nome: "Marzia", boss: [[MARZIA]], altri: [GALASSIA.giovia], luoghi: [...LUOGHI.cuoripoli, ...LUOGHI.rupepoli], hardcore: -1.1 },
-  { nome: "Omar", boss: [[OMAR]], luoghi: LUOGHI.pratopoli, hardcore: -2.5 },
-  { nome: "Fannie", boss: [[FANNIE]], luoghi: LUOGHI.memoride, hardcore: -0.5 },
-  { nome: "Ferruccio", boss: [[FERRUCCIO]], luoghi: LUOGHI.canalipoli, hardcore: -1.5 },
-  { nome: "Bianca", boss: [[BIANCA]], altri: [GALASSIA.saturnoLago, GALASSIA.martesLago], luoghi: LUOGHI.nevepoli, hardcore: -2.8 },
+  { nome: "Marzia", boss: [[MARZIA]], altri: [GALASSIA.giovia], luoghi: [...LUOGHI.cuoripoli, ...LUOGHI.rupepoli], hardcore: [-1.1, -2.4] },
+  { nome: "Omar", boss: [[OMAR]], luoghi: LUOGHI.pratopoli, hardcore: [-2.5, -3.7] },
+  { nome: "Fannie", boss: [[FANNIE]], luoghi: LUOGHI.memoride, hardcore: [-0.5, -2.3] },
+  { nome: "Ferruccio", boss: [[FERRUCCIO]], luoghi: LUOGHI.canalipoli, hardcore: [-1.5, -3.4] },
+  { nome: "Bianca", boss: [[BIANCA]], altri: [GALASSIA.saturnoLago, GALASSIA.martesLago], luoghi: LUOGHI.nevepoli, hardcore: [-2.8, -3.5] },
   ...FINALE,
 ];
 

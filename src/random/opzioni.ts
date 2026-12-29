@@ -85,11 +85,12 @@ export interface Opzioni {
  * diverse tra una partita e l'altra, in Hardcore allenatori normali meno innocui e un terzo Pokémon al rivale; 7: boss più duri in
  * Difficile e soprattutto in Hardcore, ognuno con la sua forza voluta, e negozi riforniti che
  * seguono il viaggio, con un negozio di sole MT; 8: come la 7, ma in Hardcore i Pokémon degli avversari sono allenati anche nei
- * giochi veri, dove la 7 non trovava il punto giusto; 9: come la 8, ma lo sono anche in Nero, Bianco e seguiti.
+ * giochi veri, dove la 7 non trovava il punto giusto; 9: come la 8, ma lo sono anche in Nero, Bianco e seguiti;
+ * 10: boss, rivali e lotte di storia della Hardcore ancora più duri, con punti allenamento che crescono prima.
  */
-export const MOTORE = 9;
+export const MOTORE = 10;
 /** Le versioni che la pagina sa ancora rifare identiche: per la sfida "un solo tipo" la prima non c'è più. */
-const VERSIONI: Record<"libera" | "tema", readonly number[]> = { libera: [1, 3, 4, 5, 6, 7, 8, MOTORE], tema: [2, 3, 4, 5, 6, 7, 8, MOTORE] };
+const VERSIONI: Record<"libera" | "tema", readonly number[]> = { libera: [1, 3, 4, 5, 6, 7, 8, 9, MOTORE], tema: [2, 3, 4, 5, 6, 7, 8, 9, MOTORE] };
 
 export const PREDEFINITE: Omit<Opzioni, "seme"> = {
   percorsi: 3,

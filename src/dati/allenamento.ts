@@ -13,9 +13,14 @@ import type { Ritocco } from "./comodita.ts";
 
 /** Il formato delle squadre che non deve comparire: strumenti sì, mosse scelte no. */
 export const FORMATO_LIBERO = 2;
-/** Punti per statistica: livello × valori / 32, cioè poco meno di un punto per livello ai boss. Chi gioca arriva a 85. */
-const DIVISO = 5;
-export const puntiDi = (livello: number, valori: number) => (livello * valori) >> DIVISO;
+/**
+ * Punti per statistica: livello × valori / 32, cioè poco meno di un punto per livello ai boss. Dalla versione 10 crescono il
+ * doppio più in fretta e si fermano a 85, quanto può averne chi gioca (il gioco ne conta 510 in tutto, su sei statistiche).
+ */
+const [DIVISO, DIVISO_DALLA_DIECI, TETTO] = [5, 4, 85];
+export const puntiDi = (livello: number, valori: number, versione = Infinity) => (
+  versione < 10 ? (livello * valori) >> DIVISO : Math.min(TETTO, (livello * valori) >> DIVISO_DALLA_DIECI)
+);
 
 /** Numeri con cui i giochi chiamano i dati di un Pokémon: gli stessi in tutti, tranne il livello. */
 const DATO = { specie: 5, amicizia: 9, primiPunti: 13, statistiche: 6, valoriPs: 70, livello: { 4: 161, 5: 158 } } as const;
@@ -199,15 +204,16 @@ function esamina(
   return { generazione, gancio: quarto.at(-1)!, spazio, leggi, scrivi: scrive, ricalcola };
 }
 
-/** La funzione nuova al posto del terzo giro, e il quarto che la chiama. Null se non ci sta. */
-export function ritocchiAllenamento(p: PuntiAllenamento): Ritocco[] | null {
+/** La funzione nuova al posto del terzo giro, e il quarto che la chiama. Null se non ci sta. La `versione` è quella del codice della partita. */
+export function ritocchiAllenamento(p: PuntiAllenamento, versione = Infinity): Ritocco[] | null {
   const [pokemon, punti, dato] = [4, 5, 6];
   const m = new Montatore(p.spazio[0]);
   const chiedi = (quale: number) => m.copia(0, pokemon).metti(1, quale).metti(2, 0).chiama(p.leggi);
   // Il Pokémon è sempre il secondo argomento. Gli altri si rimettono a posto prima di chiamare la funzione deviata.
   m.daParte([4, 5, 6]).daParte([0, 1, 2, 3], false).copia(pokemon, 1);
   chiedi(DATO.livello[p.generazione]).copia(punti, 0);
-  chiedi(DATO.valoriPs).moltiplica(0, punti).destra(punti, 0, DIVISO);
+  chiedi(DATO.valoriPs).moltiplica(0, punti).destra(punti, 0, versione < 10 ? DIVISO : DIVISO_DALLA_DIECI);
+  if (versione >= 10) m.confronta(punti, TETTO).saltaSe("nonOltre", "entro").metti(punti, TETTO).qui("entro");
   // La quarta generazione vuole l'indirizzo del numero, non il numero.
   if (p.generazione === 4) m.allargaPila(8).sullaPila(punti, 0);
   m.metti(dato, DATO.primiPunti).qui("statistica").copia(0, pokemon).copia(1, dato);

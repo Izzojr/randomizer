@@ -42,7 +42,7 @@ const DOPPIONE = 0.75;
 
 /** Dove e quando si incontra un boss. */
 /** `altro`: non chiude la tappa, è un rivale o una lotta di storia lungo la strada. */
-export interface Appuntamento { altro?: boolean; tappa: number; finale?: Tappa["finale"]; lega?: boolean; culmine?: boolean; comeTappa?: number; hardcore?: number }
+export interface Appuntamento { altro?: boolean; tappa: number; finale?: Tappa["finale"]; lega?: boolean; culmine?: boolean; comeTappa?: number; hardcore?: Tappa["hardcore"] }
 export interface Mondo {
   o: Opzioni;
   regole: Regole;
@@ -317,7 +317,7 @@ function arma(
     const valori = Math.floor(byte * 31 / 255);
     return {
       specie: numero, livello, mosse, strumento, abilita, posto, byte,
-      valori, allenamento: m.allenati ? puntiDi(livello, valori) : 0, ...(natura ? { natura } : {}),
+      valori, allenamento: m.allenati ? puntiDi(livello, valori, m.o.versione) : 0, ...(natura ? { natura } : {}),
     };
   });
 }
@@ -405,7 +405,7 @@ function regola(
   const cureDiPartenza = cure;
   const dove = m.appuntamenti.get(id);
   const tappa = dove?.tappa ?? regole.obiettivi.length - 1;
-  const suo = m.o.versione >= 7 && m.o.lotte === 4 ? dove?.hardcore : undefined;
+  const suo = m.o.versione >= 7 && m.o.lotte === 4 ? dove?.hardcore?.[m.o.versione >= 10 ? 1 : 0] : undefined;
   const voluto = dove?.lega && dove.finale ? regole.obiettiviLega[dove.finale]
     : (suo ?? regole.obiettivi[Math.min(dove?.comeTappa ?? tappa, regole.obiettivi.length - 1)]!) + (regole.respiro ?? 0)
       + (dove?.altro && m.o.versione >= 7 ? (prima ? regole.importanti?.rivali ?? 0 : regole.importanti?.storia ?? 0) + (m.limiti.inFila?.includes(id) ? IN_FILA : 0) : 0);

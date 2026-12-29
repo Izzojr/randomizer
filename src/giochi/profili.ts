@@ -59,8 +59,8 @@ export interface Tappa {
   culmine?: true;
   /** Dopo la storia: dura quanto la tappa con questo numero, invece di seguire l'ordine. */
   comeTappa?: number;
-  /** Risultato voluto in Hardcore dalla versione 7 (vedi `esitoLotta`), se in questo gioco non vale quello comune. */
-  hardcore?: number;
+  /** Risultato voluto in Hardcore (vedi `esitoLotta`), se in questo gioco non vale quello comune: dalla versione 7 e dalla 10. */
+  hardcore?: readonly [dallaSette: number, dallaDieci: number];
 }
 
 export interface DatiStarter {

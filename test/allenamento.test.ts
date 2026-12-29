@@ -97,11 +97,13 @@ describe("avversari allenati", () => {
   });
 
   it("i punti crescono con il livello e con la bravura dell'allenatore, e restano sotto il massimo del gioco", () => {
-    expect(puntiDi(14, 31)).toBe(13);
-    expect(puntiDi(80, 31)).toBe(77);
-    expect(puntiDi(80, 17)).toBeLessThan(puntiDi(80, 23));
+    expect([puntiDi(14, 31, 9), puntiDi(80, 31, 9)]).toEqual([13, 77]);
+    // Dalla versione 10 crescono il doppio più in fretta, ma non superano mai quelli di chi gioca.
+    expect([puntiDi(14, 31), puntiDi(30, 31), puntiDi(44, 31), puntiDi(80, 31), puntiDi(100, 31)]).toEqual([27, 58, 85, 85, 85]);
+    expect(puntiDi(50, 17)).toBeLessThan(puntiDi(50, 23));
     // Sei statistiche insieme: il gioco ne conta al massimo 510.
-    expect(puntiDi(87, 31) * 6).toBeLessThanOrEqual(510);
+    expect(puntiDi(87, 31, 9) * 6).toBeLessThanOrEqual(510);
+    for (let livello = 1; livello <= 100; livello++) expect(puntiDi(livello, 31) * 6).toBeLessThanOrEqual(510);
     expect(FORMATO_LIBERO).toBe(2);
   });
 
@@ -128,7 +130,7 @@ describe("avversari allenati", () => {
       expect(riepilogo.allenati).toBe(true);
       expect(testoRiepilogo(riepilogo)).toContain("AVVERSARI ALLENATI: anche i Pokémon");
       const attesi = squadreFinte(forma).codice;
-      for (const [pos, dati] of ritocchiAllenamento(puntiAllenamento(attesi, forma === "unima" ? 5 : 4)!)!) attesi.set(dati, pos);
+      for (const [pos, dati] of ritocchiAllenamento(puntiAllenamento(attesi, forma === "unima" ? 5 : 4)!, 7)!) attesi.set(dati, pos);
       expect(dopo.subarray(dove, dove + attesi.length)).toEqual(attesi);
       expect(dopo.length).toBe(prima.length);
     });

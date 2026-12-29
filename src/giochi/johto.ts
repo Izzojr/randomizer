@@ -76,14 +76,14 @@ const LUOGHI = {
   lega: [[67], [70], [43, 44, 46, 48], [...tra(30, 37), 84], [104], [132], [103], [110, 134, 135]],
 };
 const JOHTO: readonly Tappa[] = [
-  { nome: "Valerio", boss: [[VALERIO]], luoghi: LUOGHI.violapoli, hardcore: -0.7 },
-  { nome: "Raffaello", boss: [[RAFFAELLO]], altri: [ROCKET.protonPozzo], luoghi: LUOGHI.azalina, hardcore: -2.1 },
-  { nome: "Chiara", boss: [[CHIARA]], luoghi: LUOGHI.fiordoropoli, hardcore: -1.2 },
-  { nome: "Angelo", boss: [[ANGELO]], luoghi: LUOGHI.amarantopoli, hardcore: -1.8 },
-  { nome: "Furio", boss: [[FURIO]], luoghi: LUOGHI.fiorlisopoli, hardcore: -3.5 },
-  { nome: "Jasmine", boss: [[JASMINE]], luoghi: LUOGHI.olivinopoli, hardcore: -2.4 },
-  { nome: "Alfredo", boss: [[ALFREDO]], altri: [ROCKET.petrelBase, ROCKET.arianaBase], luoghi: LUOGHI.mogania, hardcore: -2.7 },
-  { nome: "Sandra", boss: [[SANDRA]], altri: [ROCKET.protonTorre, ROCKET.petrelTorre, ROCKET.arianaTorre, ROCKET.archer], luoghi: LUOGHI.ebanopoli, hardcore: -3.4 },
+  { nome: "Valerio", boss: [[VALERIO]], luoghi: LUOGHI.violapoli, hardcore: [-0.7, -1.6] },
+  { nome: "Raffaello", boss: [[RAFFAELLO]], altri: [ROCKET.protonPozzo], luoghi: LUOGHI.azalina, hardcore: [-2.1, -3.1] },
+  { nome: "Chiara", boss: [[CHIARA]], luoghi: LUOGHI.fiordoropoli, hardcore: [-1.2, -1.5] },
+  { nome: "Angelo", boss: [[ANGELO]], luoghi: LUOGHI.amarantopoli, hardcore: [-1.8, -2.7] },
+  { nome: "Furio", boss: [[FURIO]], luoghi: LUOGHI.fiorlisopoli, hardcore: [-3.5, -5.5] },
+  { nome: "Jasmine", boss: [[JASMINE]], luoghi: LUOGHI.olivinopoli, hardcore: [-2.4, -4.5] },
+  { nome: "Alfredo", boss: [[ALFREDO]], altri: [ROCKET.petrelBase, ROCKET.arianaBase], luoghi: LUOGHI.mogania, hardcore: [-2.7, -4.7] },
+  { nome: "Sandra", boss: [[SANDRA]], altri: [ROCKET.protonTorre, ROCKET.petrelTorre, ROCKET.arianaTorre, ROCKET.archer], luoghi: LUOGHI.ebanopoli, hardcore: [-3.4, -6] },
   { nome: "Superquattro", boss: [[PINO], [KOGA], [BRUNO], [KAREN]], luoghi: LUOGHI.lega, finale: "compagno", lega: true },
   { nome: "Lance", boss: [[LANCE]], luoghi: [], finale: "asso", culmine: true, lega: true },
 ];

@@ -148,6 +148,9 @@ const HARDCORE_7: Regole = {
   normali: [HARDCORE_6.normali[0], [0.1, 0.5]], valori: [40, 140, 190], scelti: 0.25,
 };
 const HARDCORE_7_SENZA: Regole = { ...HARDCORE_7, respiro: 0.4 };
+/** Versione 10 (richiesta dell'utente, 29 dicembre: "scendi pure a 20"): circa una vittoria su cinque, un po' di più alla prima palestra. */
+const HARDCORE_10: Regole = { ...HARDCORE_7, obiettivi: [-1, -0.3, 2.3, -0.6, -2.2, -1.4, -1.5, -1.9, -1.7, -3.2] };
+const HARDCORE_10_SENZA: Regole = { ...HARDCORE_10, respiro: 0.8 };
 /** Un gradino in più anche in Difficile, che altrimenti resterebbe vicina alla Normale. */
 const SALITA_DIFFICILE = [0.2, 0.8, 0.8, 0.8, 0.8, 1.2, 1.2, 0.8, 0, 0];
 const DIFFICILE_7: Regole = {
@@ -158,6 +161,7 @@ export function regolePer(
 ): Regole | undefined {
   // Dalla 7 gli obiettivi non cambiano con "Mosse più utili", perché la stima sa già che mosse ha chi gioca.
   // Senza, però, in Hardcore le prime palestre diventavano un muro (25-35%).
+  if (versione >= 10 && lotte === 4) return extra.includes("mosse") ? HARDCORE_10 : HARDCORE_10_SENZA;
   if (versione >= 7 && lotte >= 3) return lotte === 3 ? DIFFICILE_7 : extra.includes("mosse") ? HARDCORE_7 : HARDCORE_7_SENZA;
   const mosseUtili = versione >= 6 && extra.includes("mosse");
   if (lotte === 3 && mosseUtili) return DIFFICILE_MOSSE;
